@@ -139,7 +139,7 @@ bool _paintedCommitmentCovers(
   return outline.contains(render.globalToLocal(nearest));
 }
 
-bool _paintedSeatPlateCoversBack(
+bool _paintedRoundedCarriersOverlap(
   WidgetTester tester,
   Finder plate,
   Finder card,
@@ -164,7 +164,7 @@ bool _paintedSeatPlateCoversBack(
 
   // A quarter-point grid distinguishes actual painted carrier intersection
   // from harmless rounded corner bounds. Both carriers are rounded and the
-  // registered opponent backs are not rotated.
+  // registered opponent cards are not rotated.
   for (var x = overlap.left + .1; x < overlap.right; x += .25) {
     for (var y = overlap.top + .1; y < overlap.bottom; y += .25) {
       final point = Offset(x, y);
@@ -375,13 +375,261 @@ void main() {
                 for (var j = 0; j < backs.evaluate().length; j++) {
                   final card = backs.at(j);
                   expect(
-                    _paintedSeatPlateCoversBack(tester, plate, card),
+                    _paintedRoundedCarriersOverlap(tester, plate, card),
                     isFalse,
                     reason:
                         '$phase @$scale×: ${plate.evaluate().single.widget.key} covers opponent card $j',
                   );
                 }
               }
+              expect(tester.takeException(), isNull);
+            }
+          }
+        });
+      }
+    }
+  });
+
+  test('far revealed commitment clearance preserves every other anchor', () {
+    final registered = TableGeometryV1.registered(
+      act0PremiumTableSceneProfileV1.register(const Size(393, 852)),
+    );
+    for (var i = 0; i < registered.betAnchors.length; i++) {
+      final normal = registered.normalizedViewportPoint(
+        registered.betAnchors[i],
+      );
+      expect(registered.commitmentPoint(i, farRevealedHeadsUp: false), normal);
+      if (i != 3) {
+        expect(registered.commitmentPoint(i, farRevealedHeadsUp: true), normal);
+      }
+    }
+    final preview = TableGeometryV1.preview(
+      viewport: const Size(393, 852),
+      seatCount: 9,
+    );
+    for (var i = 0; i < preview.betAnchors.length; i++) {
+      expect(
+        preview.commitmentPoint(i, farRevealedHeadsUp: true),
+        preview.normalizedViewportPoint(preview.betAnchors[i]),
+      );
+    }
+  });
+
+  group('registered far revealed opponent commitment clears cards', () {
+    const family = 'Act0RevealedCardRoboto';
+    const symbols = 'Act0RevealedCardSymbols';
+    setUpAll(() async {
+      final configFile = File('.dart_tool/package_config.json').absolute;
+      final config = jsonDecode(await configFile.readAsString()) as Map;
+      final flutter = (config['packages'] as List).cast<Map>().singleWhere(
+        (package) => package['name'] == 'flutter',
+      );
+      final sdk = Directory.fromUri(
+        configFile.uri.resolve(flutter['rootUri'] as String),
+      ).parent.parent;
+      final loader = FontLoader(family);
+      for (final weight in ['Regular', 'Medium', 'Bold', 'Black']) {
+        final bytes = await File(
+          '${sdk.path}/bin/cache/artifacts/material_fonts/Roboto-$weight.ttf',
+        ).readAsBytes();
+        loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      }
+      await loader.load();
+      // Roboto lacks the four suit codepoints. Use the same platform font
+      // convention used by other source-truth tests, not missing glyphs.
+      final suitFont = [
+        File('/System/Library/Fonts/Supplemental/Arial.ttf'),
+        File('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
+      ].firstWhere((file) => file.existsSync());
+      await (FontLoader(symbols)..addFont(
+            Future.value(ByteData.sublistView(await suitFont.readAsBytes())),
+          ))
+          .load();
+    });
+
+    const ownerByTask = {
+      'w11_multiway_dirty_outs': 'co',
+      'w12_bad_call_good_result': 'bb',
+      'w12_day7_clean_outs_two_pair': 'bb',
+    };
+    for (final entry in ownerByTask.entries) {
+      final taskId = entry.key;
+      final owner = entry.value;
+      final row = [
+        ...catalogTasks,
+        ...day7CatalogTasks,
+      ].singleWhere((item) => item.task.taskId == taskId);
+      final task = row.task;
+      final source = task.runner;
+      final authoredSeat = source.table.seats.singleWhere(
+        (seat) => seat.seatId == owner,
+      );
+      for (final (size, top, bottom) in [
+        (const Size(393, 852), 59.0, 34.0),
+        (const Size(360, 780), 47.0, 34.0),
+        (const Size(375, 667), 20.0, 0.0),
+        (const Size(430, 932), 59.0, 34.0),
+      ]) {
+        testWidgets('$taskId · ${size.width}×${size.height}', (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          expect(
+            await tester.runAsync(
+              () => Act0F7SceneGateV1.premiumStore.warmUp(),
+            ),
+            isNotNull,
+          );
+          Offset? referenceChip;
+          Rect? referenceTable;
+          for (final scale in [1.0, 1.3]) {
+            for (final phase in [
+              Act0LessonPhaseV1.drill,
+              Act0LessonPhaseV1.review,
+            ]) {
+              tester.platformDispatcher.textScaleFactorTestValue = scale;
+              await tester.pumpWidget(
+                MaterialApp(
+                  locale: const Locale('en'),
+                  theme: ThemeData(
+                    fontFamily: family,
+                    fontFamilyFallback: const [symbols],
+                  ),
+                  home: Scaffold(
+                    body: SafeArea(
+                      child: Act0LessonRunnerShellV1(
+                        runner: source.copyWith(
+                          phase: phase,
+                          teachingStepIndex: source.teachingSteps.length,
+                          selectedOptionId: phase == Act0LessonPhaseV1.review
+                              ? source.options.first.id
+                              : null,
+                        ),
+                        worldNumber: row.world.worldNumber,
+                        selectedWorldId: row.world.worldId,
+                        selectedLessonId: row.lesson.lessonId,
+                        selectedTaskId: taskId,
+                        selectedTaskTitle: task.title,
+                        selectedTaskFamily: task.resolvedTaskFamily,
+                        compositionFamily: task.resolvedCompositionFamily,
+                        tablePresentation: task.tablePresentation,
+                        onBack: () {},
+                        onContinueTheory: () {},
+                        onContinueReview: () {},
+                        onChooseOption: (_) {},
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+              await pumpSourceChoreographyToDecisionV1(tester, source.table);
+              expect(
+                find.byKey(const Key('act0_f7_baked_room_cast_hero')),
+                findsOneWidget,
+              );
+              final commitment = find.byKey(
+                Key('act0_shell_bet_chip_owner_$owner'),
+              );
+              expect(commitment, findsOneWidget);
+              final carrier = find
+                  .descendant(
+                    of: commitment,
+                    matching: find.byWidgetPredicate(
+                      (widget) =>
+                          widget is Container &&
+                          widget.decoration is BoxDecoration,
+                    ),
+                  )
+                  .first;
+              final cards = [
+                for (var i = 0; i < 2; i++)
+                  find.byKey(Key('act0_shell_card_${owner}_$i')),
+              ];
+              expect(
+                find.descendant(
+                  of: commitment,
+                  matching: find.text(authoredSeat.bet!.amountLabel),
+                ),
+                findsOneWidget,
+              );
+              final chipBounds = _visibleBounds(tester, carrier);
+              final tableBounds = _paintedTableBounds(tester);
+              referenceChip ??= chipBounds.center;
+              referenceTable ??= tableBounds;
+              _expectStationaryTable(
+                referenceTable,
+                tableBounds,
+                stage: '$taskId $phase @$scale×',
+              );
+              expect(
+                (chipBounds.center - referenceChip).distance,
+                lessThanOrEqualTo(.5),
+                reason: 'Commitment moved through decision/review',
+              );
+              Rect? cardPair;
+              final conflicts = <String>[];
+              for (final card in cards) {
+                expect(card, findsOneWidget);
+                final cardBounds = _visibleBounds(tester, card);
+                cardPair = cardPair?.expandToInclude(cardBounds) ?? cardBounds;
+                // Clear the actual rounded card face, not merely a wrapper.
+                // A chip carrier covering visible rank/suit text is a failure.
+                if (_paintedRoundedCarriersOverlap(tester, carrier, card)) {
+                  conflicts.add(
+                    'chip covers card ${card.evaluate().single.widget.key}',
+                  );
+                }
+                if (_visibleTextBounds(tester, card).any(
+                  (ink) => _paintedCommitmentCovers(tester, commitment, ink),
+                )) {
+                  conflicts.add(
+                    'chip covers visible card text ${card.evaluate().single.widget.key}',
+                  );
+                }
+              }
+              final overlays = find.byWidgetPredicate((widget) {
+                final key = widget.key;
+                return key is ValueKey<String> &&
+                    ((key.value.startsWith('act0_shell_seat_identity_') ||
+                            key.value.startsWith('act0_shell_hero_identity_') ||
+                            key.value.startsWith('act0_shell_card_board_') ||
+                            key.value.startsWith(
+                              'act0_shell_bet_chip_owner_',
+                            ) ||
+                            key.value.startsWith('act0_f7_dealer_anchor_') ||
+                            const {
+                              'act0_shell_center_pot_stat',
+                              'act0_shell_center_to_call_stat',
+                              'act0_f7_street',
+                              'act0_f7_clue',
+                            }.contains(key.value)) &&
+                        key.value != 'act0_shell_bet_chip_owner_$owner');
+              });
+              for (var i = 0; i < overlays.evaluate().length; i++) {
+                final overlay = overlays.at(i);
+                final key = overlay.evaluate().single.widget.key;
+                final painted = _paintedTableLabel(overlay, key);
+                final bounds = _visibleBounds(tester, painted);
+                if (_paintedCommitmentCovers(tester, commitment, bounds)) {
+                  conflicts.add('chip covers $key');
+                }
+                if (key is ValueKey<String> &&
+                    (key.value.startsWith('act0_shell_seat_identity_') ||
+                        key.value.startsWith('act0_shell_hero_identity_')) &&
+                    key.value != 'act0_shell_seat_identity_$owner') {
+                  // Keep the carrier attached to its owner's visible cards,
+                  // not visually nearer any other player's identity.
+                  expect(
+                    (chipBounds.center - cardPair!.center).distance,
+                    lessThan((chipBounds.center - bounds.center).distance),
+                    reason: 'Commitment nearer another seat: $key',
+                  );
+                }
+              }
+              expect(conflicts, isEmpty, reason: '$taskId $phase @$scale×');
               expect(tester.takeException(), isNull);
             }
           }
