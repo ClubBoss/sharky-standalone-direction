@@ -623,6 +623,9 @@ class _Act0TableV1 extends StatelessWidget {
     final slots = geometry.seatAnchors
         .map(geometry.normalizedViewportPoint)
         .toList();
+    final identitySlots = [
+      for (var i = 0; i < seats.length; i++) geometry.seatIdentityPoint(i),
+    ];
     final commitments = [
       for (var i = 0; i < seats.length; i++)
         Act0SceneCommitmentAnchorV1(
@@ -735,7 +738,7 @@ class _Act0TableV1 extends StatelessWidget {
             onChooseSeat: onChooseSeat,
             tableWidth: geometry.viewport.width,
             tableHeight: geometry.viewport.height,
-            seatSlots: slots,
+            seatSlots: identitySlots,
             visualVariant: visualVariant,
             identityPolicy: identityPolicy,
             showCards: false,
