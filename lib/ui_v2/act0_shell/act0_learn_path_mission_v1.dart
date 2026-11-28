@@ -305,11 +305,17 @@ class _CurrentMissionCardV1 extends StatelessWidget {
               visualVariant: _missionVisualVariantForV1(lesson, task),
             ),
     );
-    return Act0SkinCardV1(
+    return Container(
       key: detailMode
           ? const Key('act0_shell_lesson_detail_hero')
           : const Key('act0_shell_current_mission_card'),
-      emphasized: onStart != null,
+      padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
+      decoration: Act0SkinTokensV1.cardDecoration(
+        color: Act0SkinTokensV1.academyRaised,
+        borderColor: onStart != null
+            ? Act0SkinTokensV1.accentEdge
+            : Act0SkinTokensV1.academyLine,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

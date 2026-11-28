@@ -620,7 +620,7 @@ class _Act0LearnPathShellV1State extends State<Act0LearnPathShellV1> {
           Positioned.fill(
             child: ColoredBox(
               key: const Key('act0_shell_learn_page_background'),
-              color: Act0SkinTokensV1.background,
+              color: Act0SkinTokensV1.academyBackground,
             ),
           ),
           NotificationListener<ScrollNotification>(
