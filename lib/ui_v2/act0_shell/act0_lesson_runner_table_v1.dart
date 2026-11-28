@@ -626,11 +626,35 @@ class _Act0TableV1 extends StatelessWidget {
     final identitySlots = [
       for (var i = 0; i < seats.length; i++) geometry.seatIdentityPoint(i),
     ];
+    final farOpponent = geometry.registeredCardClearance && seats.length == 6
+        ? seats[3]
+        : null;
+    final farRevealedHeadsUp =
+        farOpponent != null &&
+        !farOpponent.isHero &&
+        farOpponent.isOccupied &&
+        farOpponent.isInHand &&
+        !farOpponent.isFolded &&
+        farOpponent.cardsVisibleMode == Act0CardsVisibleModeV1.faceUp &&
+        farOpponent.holeCards.length == 2 &&
+        // Both neighboring slots must be folded, not merely absent from the
+        // live count. No stale side commitment can occupy the clearance.
+        seats[2].isFolded &&
+        seats[4].isFolded &&
+        seats
+                .where(
+                  (seat) => seat.isOccupied && seat.isInHand && !seat.isFolded,
+                )
+                .length ==
+            2;
     final commitments = [
       for (var i = 0; i < seats.length; i++)
         Act0SceneCommitmentAnchorV1(
           seatId: seats[i].seatId,
-          anchor: geometry.normalizedViewportPoint(geometry.betAnchors[i]),
+          anchor: geometry.commitmentPoint(
+            i,
+            farRevealedHeadsUp: farRevealedHeadsUp,
+          ),
         ),
     ];
     Widget at(String key, Offset anchor, Widget child) {

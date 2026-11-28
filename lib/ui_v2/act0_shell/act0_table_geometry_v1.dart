@@ -114,6 +114,20 @@ class TableGeometryV1 {
     return Offset(cleared.dx / viewport.width, cleared.dy / viewport.height);
   }
 
+  /// A revealed far opponent's two cards occupy the central space where
+  /// that seat's commitment normally sits. In the heads-up registered
+  /// layout the adjacent flank is empty of live cards/commitments, so place
+  /// this carrier beside the owner's cards and above the central cue.
+  /// Other seats, procedural layouts and concealed-card scenes keep their
+  /// existing anchors.
+  Offset commitmentPoint(int slot, {required bool farRevealedHeadsUp}) {
+    final point = map(betAnchors[slot]);
+    final cleared = registeredCardClearance && slot == 3 && farRevealedHeadsUp
+        ? point + const Offset(40, -12)
+        : point;
+    return Offset(cleared.dx / viewport.width, cleared.dy / viewport.height);
+  }
+
   Offset holeCardsAnchor(
     int slot, {
     required bool revealedOpponent,
