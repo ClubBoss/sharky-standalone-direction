@@ -71,6 +71,44 @@ bool _hasOverlap(Rect left, Rect right, {double tolerance = .5}) {
   return intersection.width > tolerance && intersection.height > tolerance;
 }
 
+enum _V3TableFrameStatus {
+  rendered,
+  intentionallyTablelessNotApplicable,
+  missingRequiredTable,
+  unexpectedTableForTablelessSource,
+}
+
+_V3TableFrameStatus _v3TableFrameStatus({
+  required bool sourceHidesTable,
+  required int checkedTableFrames,
+}) {
+  if (sourceHidesTable) {
+    return checkedTableFrames == 0
+        ? _V3TableFrameStatus.intentionallyTablelessNotApplicable
+        : _V3TableFrameStatus.unexpectedTableForTablelessSource;
+  }
+  return checkedTableFrames == 0
+      ? _V3TableFrameStatus.missingRequiredTable
+      : _V3TableFrameStatus.rendered;
+}
+
+String _v3TableFrameStatusLabel(_V3TableFrameStatus status) => switch (status) {
+  _V3TableFrameStatus.rendered => 'rendered',
+  _V3TableFrameStatus.intentionallyTablelessNotApplicable =>
+    'intentionally_tableless_not_applicable',
+  _V3TableFrameStatus.missingRequiredTable => 'missing_required_table',
+  _V3TableFrameStatus.unexpectedTableForTablelessSource =>
+    'unexpected_table_for_tableless_source',
+};
+
+String? _v3TableFrameIssue(_V3TableFrameStatus status) => switch (status) {
+  _V3TableFrameStatus.missingRequiredTable =>
+    'Source table has no rendered table frame',
+  _V3TableFrameStatus.unexpectedTableForTablelessSource =>
+    'Tableless source unexpectedly rendered a table frame',
+  _ => null,
+};
+
 Iterable<Rect> _visibleTextBounds(WidgetTester tester, Finder root) sync* {
   final text = find.descendant(
     of: root,
@@ -1023,6 +1061,30 @@ void main() {
       for (final row in rows)
         if (row.task.runner.table.seats.isNotEmpty) (route: route, row: row),
   ];
+  if (sweep) {
+    test('V3 optional table-frame status stays explicit and fail-closed', () {
+      expect(
+        _v3TableFrameStatus(sourceHidesTable: true, checkedTableFrames: 0),
+        _V3TableFrameStatus.intentionallyTablelessNotApplicable,
+      );
+      expect(
+        _v3TableFrameStatus(sourceHidesTable: false, checkedTableFrames: 0),
+        _V3TableFrameStatus.missingRequiredTable,
+      );
+      expect(
+        _v3TableFrameIssue(_V3TableFrameStatus.missingRequiredTable),
+        'Source table has no rendered table frame',
+      );
+      expect(
+        _v3TableFrameStatus(sourceHidesTable: false, checkedTableFrames: 1),
+        _V3TableFrameStatus.rendered,
+      );
+      expect(
+        _v3TableFrameStatus(sourceHidesTable: true, checkedTableFrames: 1),
+        _V3TableFrameStatus.unexpectedTableForTablelessSource,
+      );
+    });
+  }
   test('V3 registers tables from every world and Day 7', () {
     expect(geometryTasks.map((item) => item.row.world.worldNumber).toSet(), {
       for (var world = 1; world <= 12; world++) world,
@@ -1426,8 +1488,13 @@ void main() {
           );
         }
       }
-      if (sweep && checkedTableFrames == 0) {
-        geometryErrors.add('Source table has no rendered table frame');
+      final tableFrameStatus = _v3TableFrameStatus(
+        sourceHidesTable: source.hideTable,
+        checkedTableFrames: checkedTableFrames,
+      );
+      final tableFrameIssue = _v3TableFrameIssue(tableFrameStatus);
+      if (sweep && tableFrameIssue != null) {
+        geometryErrors.add(tableFrameIssue);
       }
       if (capture != null) {
         final folder = Directory(capture)..createSync(recursive: true);
@@ -1457,6 +1524,7 @@ void main() {
             ),
             'checkedTableFrames': checkedTableFrames,
             'checkedCardFrames': checkedCardFrames,
+            'tableFrameStatus': _v3TableFrameStatusLabel(tableFrameStatus),
             'issues': [...widgetErrors, ...geometryErrors],
             'boundsOnly': boundsOnly.toList(),
             'cosmetic': cosmetic.toList(),
