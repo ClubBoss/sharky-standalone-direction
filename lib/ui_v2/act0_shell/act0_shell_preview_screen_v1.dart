@@ -2939,6 +2939,8 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
         !_showWelcome &&
         !isPlayRunner &&
         _blockCompletionSummary == null;
+    final showLearnHeader = showTopBar && _tab == Act0ShellTabV1.learn;
+    final useDarkAcademyChrome = premiumAcademy || showLearnHeader;
     final firstValueTodayCarry =
         _tab == Act0ShellTabV1.home &&
             !_showPlacement &&
@@ -3192,7 +3194,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
               _showWelcome ||
               (_tab == Act0ShellTabV1.profile && premiumAcademy)
           ? Act0SkinTokensV1.background
-          : premiumAcademy || _showPlacement
+          : useDarkAcademyChrome || _showPlacement
           ? Act0AcademyLeafPaletteV1.ink
           : academySurface
           ? Act0AcademyDesignTokensV1.pageSurface
@@ -3210,9 +3212,9 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                   onBack: closePlacement,
                 ),
               ),
-            if (showTopBar && _tab == Act0ShellTabV1.learn)
+            if (showLearnHeader)
               ColoredBox(
-                color: Act0SkinTokensV1.surface,
+                color: Act0SkinTokensV1.academyBackground,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: Act0SkinTokensV1.screenGutter,
@@ -5272,7 +5274,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
           ? null
           : _BottomNavV1(
               current: _tab,
-              premium: premiumAcademy,
+              premium: useDarkAcademyChrome,
               academy: academySurface,
               reviewHasDot: reviewNavHasDot,
               onSelected: _selectShellTabV1,
@@ -5313,7 +5315,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
     // fixed text scale inside the runner.
     if (academySurface) {
       return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: premiumAcademy || _showWelcome || _showPlacement
+        value: useDarkAcademyChrome || _showWelcome || _showPlacement
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
         child: route,

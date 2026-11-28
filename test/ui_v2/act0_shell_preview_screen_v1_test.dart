@@ -275,6 +275,13 @@ void main() {
 
     expect(find.byKey(const Key('act0_shell_learn_screen')), findsOneWidget);
     expect(
+      tester
+          .widget<Scaffold>(find.byKey(const Key('act0_shell_preview_screen')))
+          .backgroundColor,
+      Act0SkinTokensV1.academyBackground,
+    );
+    expect(find.byKey(const Key('act0_learn_starting_hands')), findsOneWidget);
+    expect(
       find.byKey(const Key('act0_shell_current_mission_card')),
       findsOneWidget,
     );
