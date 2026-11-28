@@ -3484,10 +3484,14 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             text: learningRailText,
             compact: isRefinedDev2,
           );
+    final usesPagedW1TableTheory =
+        _usesCanonicalIntegratedLearningSceneV1 &&
+        isTeaching &&
+        widget.selectedTaskId == 'first_table_guide_one_clear_choice';
     final effectiveLearningRailPages =
         _usesCanonicalIntegratedLearningSceneV1 && isTheory
         ? <String>[hint.trim().isNotEmpty ? hint : prompt]
-        : _usesCanonicalIntegratedLearningSceneV1 && isTeaching
+        : usesPagedW1TableTheory
         ? learningRailSupportSegments.isNotEmpty
               ? learningRailSupportSegments
               : <String>[prompt]
@@ -4765,7 +4769,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           : showAsm05ModelAssumptions
           ? '${runner.caption} ${runner.hint}'
           : isTheory || isTeaching
-          ? activeLearningRailPage
+          ? usesPagedW1TableTheory
+                ? activeLearningRailPage
+                : hint
           : isReview
           ? act0AcademyW1InstructionV1(
               context,
@@ -4817,6 +4823,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         headline: headline,
         support: support,
         scrollSupport: showAsm05ModelAssumptions || showDecisionPremise,
+        theorySupportMaxLines: usesPagedW1TableTheory ? 5 : 4,
         focusPointsUp: focusPointsUp,
         showCoach: widget.showDecisionCoach,
         focusLabel: focusLabel,

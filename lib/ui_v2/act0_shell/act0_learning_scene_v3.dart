@@ -145,6 +145,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
     required this.headline,
     required this.support,
     this.scrollSupport = false,
+    this.theorySupportMaxLines = 4,
     this.showCoach = true,
     this.focusPointsUp = false,
     this.focusLabel,
@@ -166,6 +167,8 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
   final String support;
   // Opt in only for complete source-owned model premises, never answer hints.
   final bool scrollSupport;
+  // Keep the shared guide compact unless one reviewed route needs more room.
+  final int theorySupportMaxLines;
   final bool showCoach;
   final bool focusPointsUp;
   final String? focusLabel;
@@ -325,7 +328,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
               constraints: BoxConstraints(
                 maxHeight:
                     (phase == Act0LearningScenePhaseV3.theory
-                        ? 5
+                        ? theorySupportMaxLines
                         : (enlarged ? 3 : 2)) *
                     scaler.scale(11.4) *
                     1.16,
