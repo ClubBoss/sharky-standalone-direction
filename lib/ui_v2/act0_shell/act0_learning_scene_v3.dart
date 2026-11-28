@@ -325,7 +325,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
               constraints: BoxConstraints(
                 maxHeight:
                     (phase == Act0LearningScenePhaseV3.theory
-                        ? 4
+                        ? 5
                         : (enlarged ? 3 : 2)) *
                     scaler.scale(11.4) *
                     1.16,

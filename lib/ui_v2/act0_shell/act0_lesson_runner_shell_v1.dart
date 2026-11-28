@@ -3487,6 +3487,10 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     final effectiveLearningRailPages =
         _usesCanonicalIntegratedLearningSceneV1 && isTheory
         ? <String>[hint.trim().isNotEmpty ? hint : prompt]
+        : _usesCanonicalIntegratedLearningSceneV1 && isTeaching
+        ? learningRailSupportSegments.isNotEmpty
+              ? learningRailSupportSegments
+              : <String>[prompt]
         : learningRailPages.isNotEmpty
         ? learningRailPages
         : learningRailSupportSegments;
@@ -3499,6 +3503,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     final hasNextSupportSegment =
         cappedSupportSegmentIndex < effectiveLearningRailPages.length - 1;
     final hasPreviousSupportSegment = cappedSupportSegmentIndex > 0;
+    final activeLearningRailPage = effectiveLearningRailPages.isEmpty
+        ? hint
+        : effectiveLearningRailPages[cappedSupportSegmentIndex];
     final hasEarlierTheory =
         hasPreviousSupportSegment || runner.teachingStepIndex > 0;
     final useNextTheoryLabel =
@@ -3646,9 +3653,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       teachingStepIndex: runner.teachingStepIndex,
       taskFamily: widget.selectedTaskFamily,
       prompt: prompt,
-      supportLine: effectiveLearningRailPages.isEmpty
-          ? hint
-          : effectiveLearningRailPages[cappedSupportSegmentIndex],
+      supportLine: activeLearningRailPage,
     );
     final promptCoachLine = act0RuntimePromptCoachLineV1(
       context,
@@ -4760,7 +4765,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           : showAsm05ModelAssumptions
           ? '${runner.caption} ${runner.hint}'
           : isTheory || isTeaching
-          ? hint
+          ? activeLearningRailPage
           : isReview
           ? act0AcademyW1InstructionV1(
               context,

@@ -6,6 +6,7 @@ import 'package:poker_analyzer/services/app_settings_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_durable_learning_time_contract_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_durable_retention_contract_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_learning_scene_v3.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_preview_screen_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_w1_rules_check_v1.dart';
@@ -130,6 +131,67 @@ void main() {
       expect(find.text('Your start'), findsNothing);
       await _saved(tester);
       await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'later W1 theory pages change visible copy without an inner text scroll',
+    (tester) async {
+      usePhone(tester);
+      await _mount(tester);
+      await _tapKey(tester, 'act0_shell_w1_start_basics');
+      await tester.pump(const Duration(milliseconds: 900));
+      await _tapKey(tester, 'act0_shell_continue_cta');
+      await _tapKey(tester, 'act0_shell_option_bottom');
+      await _tapKey(tester, 'act0_shell_feedback_continue_cta');
+
+      Act0LessonRunnerShellV1 current() =>
+          tester.widget(find.byType(Act0LessonRunnerShellV1));
+      Act0LearningSceneGuideV3 guide() =>
+          tester.widget(find.byType(Act0LearningSceneGuideV3));
+      void expectReadablePage() {
+        final scroll = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(
+              const Key('act0_learning_scene_v3_theory_support_scroll'),
+            ),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(scroll.position.maxScrollExtent, 0);
+      }
+
+      expect(current().selectedTaskId, 'first_table_guide_one_clear_choice');
+      expect(current().runner.activeTeachingStep, isNotNull);
+      expect(guide().headline, 'Your cards and the board.');
+
+      final visiblePages = <String>{guide().support};
+      expectReadablePage();
+      var reachedDecision = false;
+      for (var step = 0; step < 6; step++) {
+        final previous = guide().support;
+        await tester.pump(const Duration(milliseconds: 900));
+        await _tapKey(tester, 'act0_shell_continue_cta');
+        if (current().runner.activeTeachingStep == null) {
+          reachedDecision = true;
+          expect(
+            tester
+                .widget<Text>(
+                  find.byKey(const Key('act0_integrated_scene_prompt')),
+                )
+                .data,
+            'Which description matches the cards on this table?',
+          );
+          break;
+        }
+        final next = guide().support;
+        expect(next, isNot(previous));
+        visiblePages.add(next);
+        expectReadablePage();
+      }
+
+      expect(visiblePages, hasLength(greaterThan(1)));
+      expect(reachedDecision, isTrue);
     },
   );
 
