@@ -378,7 +378,7 @@ void main() {
                     _paintedSeatPlateCoversBack(tester, plate, card),
                     isFalse,
                     reason:
-                        '$phase @${scale}×: ${plate.evaluate().single.widget.key} covers opponent card $j',
+                        '$phase @$scale×: ${plate.evaluate().single.widget.key} covers opponent card $j',
                   );
                 }
               }
