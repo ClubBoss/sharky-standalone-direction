@@ -145,13 +145,22 @@ class Act0AcademyHomeLeafV1 extends StatelessWidget {
                     icon: const Icon(Icons.settings_outlined),
                   ),
           ),
-          const SizedBox(height: 20),
-          _HomeGreetingV1(returningAfterBreak: input.returningAfterBreak),
-          if (input.dayGoalDone == null)
-            _LearningCycleV1(currentPhase: input.phase),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          if (input.returningAfterBreak) ...[
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                'Welcome back',
+                style: TextStyle(
+                  color: Act0AcademyLeafPaletteV1.textMuted,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (next != null) ...[
-            Act0AcademyNextActionCardV1(action: next),
+            _HomeNextActionV1(action: next, artwork: input.backdrop),
             const SizedBox(height: 10),
           ],
           if (input.onSkipRefresh != null)
@@ -179,6 +188,26 @@ class Act0AcademyHomeLeafV1 extends StatelessWidget {
                 ),
               ),
             ),
+          const SizedBox(height: 12),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              'Learning rhythm',
+              style: TextStyle(
+                color: Act0AcademyLeafPaletteV1.textMuted,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          // The persisted daily goal is independent of the learning guide.
+          // Its source phase can differ from the actual next action.
+          _LearningCycleV1(
+            currentPhase: input.phase,
+            guideOnly: input.dayGoalDone != null,
+          ),
+          const SizedBox(height: 18),
           if (input.onStartWarmup != null)
             Act0SkinSecondaryButtonV1(
               label: 'Warm-up · 5 min',
@@ -206,50 +235,120 @@ class Act0AcademyHomeLeafV1 extends StatelessWidget {
   }
 }
 
-class _HomeGreetingV1 extends StatelessWidget {
-  const _HomeGreetingV1({required this.returningAfterBreak});
+/// Home-only composition. The shared Practice/Review card stays unchanged.
+/// Artwork occupies a small side zone, never the page or the button.
+class _HomeNextActionV1 extends StatelessWidget {
+  const _HomeNextActionV1({required this.action, required this.artwork});
 
-  final bool returningAfterBreak;
+  final Act0AcademyHomeNextActionV1 action;
+  final ImageProvider? artwork;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      // Min height keeps the donor rhythm; text scaling may grow it.
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 204),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              returningAfterBreak ? 'Welcome back' : 'Welcome,',
-              style: const TextStyle(
-                color: Act0AcademyLeafPaletteV1.textMuted,
-                fontSize: 16,
-              ),
+    final subtitle = action.subtitle.trim();
+    final duplicateTitle =
+        action.title.trim() == action.ctaLabel.trim() && subtitle.isNotEmpty;
+    return Container(
+      key: const Key('act0_academy_home_leaf_next_card'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Act0AcademyLeafPaletteV1.inkRaised,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Act0AcademyLeafPaletteV1.rule),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final showArt =
+                  artwork != null &&
+                  constraints.maxWidth >= 300 &&
+                  MediaQuery.textScalerOf(context).scale(16) <= 20.8 &&
+                  action.title.length + subtitle.length <= 115;
+              final artWidth = showArt ? constraints.maxWidth * 0.34 : 0.0;
+              return Stack(
+                children: [
+                  if (showArt)
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      right: 0,
+                      width: artWidth,
+                      child: ExcludeSemantics(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image(
+                            key: const Key('act0_home_bounded_action_art'),
+                            image: artwork!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      right: showArt ? artWidth + 12 : 0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'YOUR NEXT STEP',
+                          style: TextStyle(
+                            color: Act0AcademyLeafPaletteV1.aqua,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          duplicateTitle ? subtitle : action.title,
+                          key: const Key('act0_academy_home_leaf_next_title'),
+                          style: const TextStyle(
+                            color: Act0AcademyLeafPaletteV1.text,
+                            fontSize: 25,
+                            height: 1.15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.6,
+                          ),
+                        ),
+                        if (!duplicateTitle && subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            action.subtitle,
+                            key: const Key(
+                              'act0_academy_home_leaf_next_subtitle',
+                            ),
+                            style: const TextStyle(
+                              color: Act0AcademyLeafPaletteV1.textMuted,
+                              fontSize: 15,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 14),
+          Theme(
+            data: Theme.of(
+              context,
+            ).copyWith(splashFactory: InkRipple.splashFactory),
+            child: Act0SkinPrimaryButtonV1(
+              controlKey: const Key('act0_academy_home_leaf_cta'),
+              label: action.ctaLabel,
+              onPressed: action.onPressed,
             ),
-            const SizedBox(height: 4),
-            const Text(
-              "Let's learn",
-              style: TextStyle(
-                color: Act0AcademyLeafPaletteV1.text,
-                fontSize: 28,
-                height: 1.15,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.4,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Build your\npoker edge.',
-              style: TextStyle(
-                color: Act0AcademyLeafPaletteV1.textMuted,
-                fontSize: 16,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -339,12 +438,14 @@ class Act0AcademyNextActionCardV1 extends StatelessWidget {
 }
 
 class _LearningCycleV1 extends StatelessWidget {
-  const _LearningCycleV1({required this.currentPhase});
+  const _LearningCycleV1({required this.currentPhase, required this.guideOnly});
 
   final Act0AcademyHomePhaseV1? currentPhase;
+  final bool guideOnly;
 
   @override
   Widget build(BuildContext context) {
+    final displayedPhase = guideOnly ? null : currentPhase;
     return Semantics(
       container: true,
       label:
@@ -357,16 +458,19 @@ class _LearningCycleV1 extends StatelessWidget {
             left: 55,
             right: 55,
             child: Container(
+              key: const Key('act0_academy_home_leaf_cycle_connector'),
               height: 2,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Color(0x8035DAD2),
-                    Color(0xFF54E6DF),
-                    Color(0xFF163542),
-                  ],
-                ),
-              ),
+              decoration: guideOnly
+                  ? const BoxDecoration(color: Act0AcademyLeafPaletteV1.rule)
+                  : const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Color(0x8035DAD2),
+                          Color(0xFF54E6DF),
+                          Color(0xFF163542),
+                        ],
+                      ),
+                    ),
             ),
           ),
           Row(
@@ -374,21 +478,21 @@ class _LearningCycleV1 extends StatelessWidget {
             children: [
               _CycleStageV1(
                 number: 1,
-                isCurrent: currentPhase == Act0AcademyHomePhaseV1.recall,
+                isCurrent: displayedPhase == Act0AcademyHomePhaseV1.recall,
                 label: 'Recall',
                 description: 'Past lesson',
                 glyph: Act0AcademyLeafGlyphKindV1.recall,
               ),
               _CycleStageV1(
                 number: 2,
-                isCurrent: currentPhase == Act0AcademyHomePhaseV1.learn,
+                isCurrent: displayedPhase == Act0AcademyHomePhaseV1.learn,
                 label: 'Learn',
                 description: 'New concept',
                 glyph: Act0AcademyLeafGlyphKindV1.learn,
               ),
               _CycleStageV1(
                 number: 3,
-                isCurrent: currentPhase == Act0AcademyHomePhaseV1.apply,
+                isCurrent: displayedPhase == Act0AcademyHomePhaseV1.apply,
                 label: 'Apply',
                 description: 'Try a hand',
                 glyph: Act0AcademyLeafGlyphKindV1.practice,

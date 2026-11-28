@@ -100,6 +100,7 @@ Widget act0AcademyHomeRuntimeV1(
       earnedLessonCount: earnedLessons,
       courseLessonCount: totalLessons,
       phase: phase,
+      backdrop: const AssetImage(act0AcademyLeafLoungeBackdropAssetV1),
       nextAction:
           dailyAction ??
           Act0AcademyHomeNextActionV1(
