@@ -615,11 +615,13 @@ class _Act0TableV1 extends StatelessWidget {
     final repairCallout = table.focusCalloutLabel.isNotEmpty
         ? table.focusCalloutLabel
         : interactiveCalloutLabel;
+    bool ordinaryCueLabel(String value) =>
+        value.isNotEmpty &&
+        value != 'Blinds posted' &&
+        value != 'Action on hero';
     final showClue =
         (showFocusBadge || _isSafePriorActionTableCueV1(label)) &&
-        label.isNotEmpty &&
-        label != 'Blinds posted' &&
-        label != 'Action on hero';
+        ordinaryCueLabel(label);
     final slots = geometry.seatAnchors
         .map(geometry.normalizedViewportPoint)
         .toList();
@@ -629,6 +631,28 @@ class _Act0TableV1 extends StatelessWidget {
     final farOpponent = geometry.registeredCardClearance && seats.length == 6
         ? seats[3]
         : null;
+    // A far posted blind and the ordinary two-line clue share the narrow
+    // upper-center lane. Moving the commitment upward would cover its own
+    // cards on compact phones. Reserve the empty preflop board lane for the
+    // cue/street pair using the source cue's existing eligibility, even when
+    // the cue is temporarily hidden; keep repair/late/completion modes and
+    // every card, commitment and pot anchor unchanged.
+    final reservePreflopCueLane =
+        farOpponent != null &&
+        !farOpponent.isHero &&
+        farOpponent.isOccupied &&
+        !farOpponent.isFolded &&
+        farOpponent.bet?.kind == Act0SeatBetKindV1.post &&
+        table.boardCards.isEmpty &&
+        table.streetLabel == 'Preflop' &&
+        (streetLabelOverride ?? table.streetLabel) == 'Preflop' &&
+        ordinaryCueLabel(table.centerLabel.trim()) &&
+        completionSummary == null &&
+        lateRouteSignal == null &&
+        !(showRepairCallout && repairCallout.isNotEmpty);
+    final cueLaneOffset = reservePreflopCueLane
+        ? const Offset(0, 15)
+        : Offset.zero;
     final farRevealedHeadsUp =
         farOpponent != null &&
         !farOpponent.isHero &&
@@ -657,8 +681,13 @@ class _Act0TableV1 extends StatelessWidget {
           ),
         ),
     ];
-    Widget at(String key, Offset anchor, Widget child) {
-      final point = geometry.map(anchor);
+    Widget at(
+      String key,
+      Offset anchor,
+      Widget child, {
+      Offset logicalOffset = Offset.zero,
+    }) {
+      final point = geometry.map(anchor) + logicalOffset;
       return Positioned(
         left: point.dx,
         top: point.dy,
@@ -846,6 +875,7 @@ class _Act0TableV1 extends StatelessWidget {
             ).toUpperCase(),
             compact: true,
           ),
+          logicalOffset: cueLaneOffset,
         ),
         at(
           'act0_f7_pot_price',
@@ -918,6 +948,7 @@ class _Act0TableV1 extends StatelessWidget {
                       clueMotion: attention,
                     ),
             ),
+            logicalOffset: cueLaneOffset,
           ),
       ],
     );

@@ -638,6 +638,353 @@ void main() {
     }
   });
 
+  group('registered empty preflop status lane clears far blind', () {
+    const family = 'Act0PreflopCueRoboto';
+    setUpAll(() async {
+      final configFile = File('.dart_tool/package_config.json').absolute;
+      final config = jsonDecode(await configFile.readAsString()) as Map;
+      final flutter = (config['packages'] as List).cast<Map>().singleWhere(
+        (package) => package['name'] == 'flutter',
+      );
+      final sdk = Directory.fromUri(
+        configFile.uri.resolve(flutter['rootUri'] as String),
+      ).parent.parent;
+      final loader = FontLoader(family);
+      for (final weight in ['Regular', 'Medium', 'Bold', 'Black']) {
+        final bytes = await File(
+          '${sdk.path}/bin/cache/artifacts/material_fonts/Roboto-$weight.ttf',
+        ).readAsBytes();
+        loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      }
+      await loader.load();
+    });
+
+    Act0SeatStateV1? farPostedBlind(Act0TableStateV1 table) {
+      if (table.tableFormat != Act0TableFormatV1.sixMax ||
+          table.seats.length != 6 ||
+          table.boardCards.isNotEmpty ||
+          table.streetLabel != 'Preflop') {
+        return null;
+      }
+      final label = table.centerLabel.trim();
+      if (label.isEmpty ||
+          label == 'Blinds posted' ||
+          label == 'Action on hero') {
+        return null;
+      }
+      final heroes = table.seats.where((seat) => seat.isHero).toList();
+      if (heroes.length != 1) return null;
+      final order = table.canonicalSeatOrder;
+      final heroIndex = order.indexOf(heroes.single.seatLabel.toUpperCase());
+      if (order.length != 6 || heroIndex < 0) return null;
+      final far = table.seats
+          .where(
+            (seat) =>
+                seat.seatLabel.toUpperCase() == order[(heroIndex + 3) % 6],
+          )
+          .firstOrNull;
+      return far != null &&
+              !far.isHero &&
+              far.isOccupied &&
+              !far.isFolded &&
+              far.bet?.kind == Act0SeatBetKindV1.post
+          ? far
+          : null;
+    }
+
+    const reproduced = {
+      'positions_utg',
+      'blinds_missing_post_amount',
+      'blinds_first_actor',
+      'blinds_last_actor',
+      'blinds_review',
+      'positions_early_late',
+    };
+    final candidates = [
+      for (final row in [
+        ...catalogTasks,
+        ...day7CatalogTasks,
+        ...rulesCheckCatalogTasks,
+      ])
+        if (farPostedBlind(row.task.runner.table) case final far?)
+          (row: row, seat: far),
+    ];
+    test('includes all six known far-blind cue conflicts', () {
+      expect(
+        candidates.map((item) => item.row.task.taskId).toSet(),
+        containsAll(reproduced),
+      );
+    });
+    for (final item in candidates) {
+      final row = item.row, task = item.row.task, far = item.seat;
+      final source = task.runner;
+      for (final (size, top, bottom) in [
+        (const Size(393, 852), 59.0, 34.0),
+        (const Size(360, 780), 47.0, 34.0),
+        (const Size(375, 667), 20.0, 0.0),
+        (const Size(430, 932), 59.0, 34.0),
+      ]) {
+        testWidgets('${task.taskId} · ${size.width}×${size.height}', (
+          tester,
+        ) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          expect(
+            await tester.runAsync(
+              () => Act0F7SceneGateV1.premiumStore.warmUp(),
+            ),
+            isNotNull,
+          );
+          for (final scale in [1.0, 1.3]) {
+            Rect? referenceTable;
+            Offset? referenceStreet;
+            Offset? referenceCommitment;
+            for (final phase in [
+              if (source.teachingSteps.isNotEmpty) Act0LessonPhaseV1.theory,
+              if (task.entryPhase != Act0LessonPhaseV1.theory &&
+                  source.options.isNotEmpty) ...[
+                Act0LessonPhaseV1.drill,
+                Act0LessonPhaseV1.review,
+              ],
+            ]) {
+              tester.platformDispatcher.textScaleFactorTestValue = scale;
+              await tester.pumpWidget(
+                MaterialApp(
+                  locale: const Locale('en'),
+                  theme: ThemeData(fontFamily: family),
+                  home: Scaffold(
+                    body: SafeArea(
+                      child: Act0LessonRunnerShellV1(
+                        runner: source.copyWith(
+                          phase: phase,
+                          teachingStepIndex: phase == Act0LessonPhaseV1.theory
+                              ? 0
+                              : source.teachingSteps.length,
+                          selectedOptionId: phase == Act0LessonPhaseV1.review
+                              ? source.options.first.id
+                              : null,
+                        ),
+                        worldNumber: row.world.worldNumber,
+                        selectedWorldId: row.world.worldId,
+                        selectedLessonId: row.lesson.lessonId,
+                        selectedTaskId: task.taskId,
+                        selectedTaskTitle: task.title,
+                        selectedTaskFamily: task.resolvedTaskFamily,
+                        compositionFamily: task.resolvedCompositionFamily,
+                        tablePresentation: task.tablePresentation,
+                        tableIdentityPolicy:
+                            row.lesson.lessonId == 'what_poker_is'
+                            ? Act0TableIdentityPolicyV1.learnerOnly
+                            : null,
+                        onBack: () {},
+                        onContinueTheory: () {},
+                        onContinueReview: () {},
+                        onChooseOption: (_) {},
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+              await pumpSourceChoreographyToDecisionV1(tester, source.table);
+              final registered = find.byKey(
+                const Key('act0_f7_baked_room_cast_hero'),
+              );
+              final commitment = find.byKey(
+                Key('act0_shell_bet_chip_owner_${far.seatId}'),
+              );
+              final ordinaryCue = find.byKey(
+                const Key('act0_shell_wave1b_table_signal_chip'),
+              );
+              if (reproduced.contains(task.taskId) &&
+                  phase != Act0LessonPhaseV1.theory) {
+                expect(registered, findsOneWidget);
+                expect(commitment, findsOneWidget);
+                expect(ordinaryCue, findsOneWidget);
+              }
+              if (registered.evaluate().isEmpty ||
+                  commitment.evaluate().isEmpty)
+                continue;
+              // Teaching pages may switch to a different authored table.
+              // The ordinary decision/review path must remain stationary.
+              final street = find.byKey(const Key('act0_f7_street'));
+              final carrier = find
+                  .descendant(
+                    of: commitment,
+                    matching: find.byWidgetPredicate(
+                      (w) => w is Container && w.decoration is BoxDecoration,
+                    ),
+                  )
+                  .first;
+              final chipBounds = _visibleBounds(tester, carrier);
+              final streetBounds = _visibleBounds(tester, street);
+              final tableBounds = _paintedTableBounds(tester);
+              // The same clue widget can render the ordinary authored cue
+              // or an interactive teaching/repair callout. Read the actual
+              // renderer mode, using the established table-test convention,
+              // rather than guessing from the displayed copy.
+              final dynamic renderedTable = tester.widget(
+                find.byWidgetPredicate(
+                  (w) => w.runtimeType.toString() == '_Act0TableV1',
+                ),
+              );
+              final actualTable = renderedTable.table as Act0TableStateV1;
+              final repairText = actualTable.focusCalloutLabel.isNotEmpty
+                  ? actualTable.focusCalloutLabel
+                  : renderedTable.interactiveCalloutLabel as String;
+              final excluded =
+                  renderedTable.completionSummary != null ||
+                  renderedTable.lateRouteSignal != null ||
+                  (renderedTable.showRepairCallout == true &&
+                      repairText.isNotEmpty) ||
+                  farPostedBlind(actualTable) == null ||
+                  (renderedTable.streetLabelOverride ??
+                          actualTable.streetLabel) !=
+                      'Preflop';
+              final painter =
+                  tester.widget<CustomPaint>(registered).painter!
+                      as Act0F7RegisteredScenePainterV1;
+              final render = tester.renderObject<RenderBox>(registered);
+              Offset global(Offset anchor) =>
+                  render.localToGlobal(painter.registration.map(anchor));
+              final originalStreet = global(
+                painter.registration.profile.streetAnchor,
+              );
+              if (excluded) {
+                expect(
+                  (streetBounds.center - originalStreet).distance,
+                  lessThanOrEqualTo(.5),
+                  reason: 'Excluded repair/late/suppressed frame moved street',
+                );
+                final clue = find.byKey(const Key('act0_f7_clue'));
+                if (clue.evaluate().isNotEmpty) {
+                  final originalClue = global(
+                    painter.registration.profile.clueAnchor,
+                  );
+                  expect(
+                    (_visibleBounds(tester, clue).center - originalClue)
+                        .distance,
+                    lessThanOrEqualTo(.5),
+                    reason: 'Excluded callout moved',
+                  );
+                }
+                expect(tester.takeException(), isNull);
+                continue;
+              }
+              if (phase != Act0LessonPhaseV1.theory &&
+                  ordinaryCue.evaluate().isNotEmpty) {
+                referenceTable ??= tableBounds;
+                referenceStreet ??= streetBounds.center;
+                referenceCommitment ??= chipBounds.center;
+                _expectStationaryTable(
+                  referenceTable,
+                  tableBounds,
+                  stage: '${task.taskId} $phase @$scale×',
+                );
+                expect(
+                  (streetBounds.center - referenceStreet).distance,
+                  lessThanOrEqualTo(.5),
+                  reason: 'Street moved through decision/review',
+                );
+                expect(
+                  (chipBounds.center - referenceCommitment).distance,
+                  lessThanOrEqualTo(.5),
+                  reason: 'Far commitment moved',
+                );
+              }
+              expect(
+                find.descendant(
+                  of: commitment,
+                  matching: find.text(far.bet!.amountLabel),
+                ),
+                findsOneWidget,
+              );
+              if (ordinaryCue.evaluate().isEmpty) {
+                expect(
+                  (streetBounds.center - originalStreet - const Offset(0, 15))
+                      .distance,
+                  lessThanOrEqualTo(.5),
+                  reason:
+                      'Reserved lane must stay stable while ordinary cue is hidden',
+                );
+                expect(tester.takeException(), isNull);
+                continue;
+              }
+              expect(find.byKey(const Key('act0_f7_clue')), findsOneWidget);
+              final cueText = find.byKey(
+                const Key('act0_shell_wave1b_table_signal_text'),
+              );
+              expect(cueText, findsOneWidget);
+              if (reproduced.contains(task.taskId) &&
+                  phase != Act0LessonPhaseV1.theory) {
+                final paragraph = tester.renderObject<RenderParagraph>(
+                  find.descendant(of: cueText, matching: find.byType(RichText)),
+                );
+                expect(paragraph.text.toPlainText(), source.table.centerLabel);
+                expect(paragraph.didExceedMaxLines, isFalse);
+              }
+              final conflicts = <String>[];
+              // The two real painted carriers may not share the far blind's
+              // space. Text is additionally checked against every visible
+              // commitment, including other seats in a matched-pass frame.
+              if (_paintedRoundedCarriersOverlap(tester, carrier, ordinaryCue))
+                conflicts.add('far blind carrier overlaps ordinary cue');
+              final cueBounds = _visibleBounds(tester, ordinaryCue);
+              if (_hasOverlap(cueBounds, streetBounds))
+                conflicts.add('cue overlaps street');
+              final cueInk = _visibleTextBounds(tester, ordinaryCue).toList();
+              final sceneObjects = find.byWidgetPredicate((w) {
+                final key = w.key;
+                return key is ValueKey<String> &&
+                    (key.value.startsWith('act0_shell_bet_chip_owner_') ||
+                        key.value.startsWith('act0_shell_card_') ||
+                        key.value == 'act0_shell_face_down_card' ||
+                        key.value.startsWith('act0_shell_seat_identity_') ||
+                        key.value.startsWith('act0_shell_hero_identity_') ||
+                        const {
+                          'act0_shell_center_pot_stat',
+                          'act0_shell_center_to_call_stat',
+                        }.contains(key.value));
+              });
+              for (var i = 0; i < sceneObjects.evaluate().length; i++) {
+                final object = sceneObjects.at(i);
+                final key = object.evaluate().single.widget.key;
+                final bounds = _visibleBounds(tester, object);
+                if (_hasOverlap(streetBounds, bounds))
+                  conflicts.add('street overlaps $key');
+                if (key is ValueKey<String> &&
+                    key.value.startsWith('act0_shell_bet_chip_owner_')) {
+                  final ink = _visibleTextBounds(tester, object).toList();
+                  if (cueInk.any(
+                    (line) => ink.any((other) => _hasOverlap(line, other)),
+                  ))
+                    conflicts.add('cue text overlaps commitment text $key');
+                } else if (_hasOverlap(cueBounds, bounds)) {
+                  conflicts.add('cue overlaps $key');
+                }
+              }
+              expect(
+                conflicts,
+                isEmpty,
+                reason: '${task.taskId} $phase @$scale×',
+              );
+              expect(
+                (streetBounds.center - originalStreet - const Offset(0, 15))
+                    .distance,
+                lessThanOrEqualTo(.5),
+                reason: 'Ordinary cue and street share the reserved lane',
+              );
+              expect(tester.takeException(), isNull);
+            }
+          }
+        });
+      }
+    }
+  });
+
   final capture = Platform.environment['ACT0_V3_CAPTURE_DIR'];
   final captureScale = Platform.environment['ACT0_V3_CAPTURE_LARGE_TEXT'] == '1'
       ? 1.3
