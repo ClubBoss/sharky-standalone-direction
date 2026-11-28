@@ -95,6 +95,25 @@ class TableGeometryV1 {
     return Offset(point.dx / viewport.width, point.dy / viewport.height);
   }
 
+  /// Keep the registered opponent nameplates clear of their own card backs.
+  /// The upper flank plates move outward; the far plate moves upward. Cards,
+  /// source image and commitment anchors stay unchanged. Apply the offsets
+  /// by slot rather than visibility so a plate does not jump on fold/reveal.
+  /// Offsets are logical pixels rather than a new art calibration.
+  Offset seatIdentityPoint(int slot) {
+    final point = map(seatAnchors[slot]);
+    final clearance = registeredCardClearance
+        ? switch (slot) {
+            2 => const Offset(-15, 0),
+            3 => const Offset(0, -7),
+            4 => const Offset(15, 0),
+            _ => Offset.zero,
+          }
+        : Offset.zero;
+    final cleared = point + clearance;
+    return Offset(cleared.dx / viewport.width, cleared.dy / viewport.height);
+  }
+
   Offset holeCardsAnchor(
     int slot, {
     required bool revealedOpponent,

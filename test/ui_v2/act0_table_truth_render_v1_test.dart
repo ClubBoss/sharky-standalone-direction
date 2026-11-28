@@ -139,6 +139,41 @@ bool _paintedCommitmentCovers(
   return outline.contains(render.globalToLocal(nearest));
 }
 
+bool _paintedSeatPlateCoversBack(
+  WidgetTester tester,
+  Finder plate,
+  Finder card,
+) {
+  final overlap = _visibleBounds(
+    tester,
+    plate,
+  ).intersect(_visibleBounds(tester, card));
+  if (overlap.width <= .5 || overlap.height <= .5) return false;
+
+  bool contains(Finder finder, Offset point) {
+    final box = tester.renderObject<RenderBox>(finder);
+    final local = box.globalToLocal(point);
+    final bounds = Offset.zero & box.size;
+    final decoration =
+        tester.widget<Container>(finder).decoration as BoxDecoration;
+    final radii = decoration.borderRadius?.resolve(TextDirection.ltr);
+    return radii == null
+        ? bounds.contains(local)
+        : radii.toRRect(bounds).scaleRadii().contains(local);
+  }
+
+  // A quarter-point grid distinguishes actual painted carrier intersection
+  // from harmless rounded corner bounds. Both carriers are rounded and the
+  // registered opponent backs are not rotated.
+  for (var x = overlap.left + .1; x < overlap.right; x += .25) {
+    for (var y = overlap.top + .1; y < overlap.bottom; y += .25) {
+      final point = Offset(x, y);
+      if (contains(plate, point) && contains(card, point)) return true;
+    }
+  }
+  return false;
+}
+
 void _expectStationaryTable(
   Rect reference,
   Rect actual, {
@@ -226,6 +261,133 @@ void main() {
       stage: 'retry feedback at 1.3×',
     );
     expect(tester.takeException(), isNull);
+  });
+
+  group('registered seat nameplates clear opponent card backs', () {
+    const family = 'Act0TableGeometryRoboto';
+    setUpAll(() async {
+      // Match production-like font metrics without changing the existing
+      // Ahem tests or depending on a platform-specific font installation.
+      final configFile = File('.dart_tool/package_config.json').absolute;
+      final config = jsonDecode(await configFile.readAsString()) as Map;
+      final flutter = (config['packages'] as List).cast<Map>().singleWhere(
+        (package) => package['name'] == 'flutter',
+      );
+      final sdk = Directory.fromUri(
+        configFile.uri.resolve(flutter['rootUri'] as String),
+      ).parent.parent;
+      final loader = FontLoader(family);
+      for (final weight in ['Regular', 'Medium', 'Bold', 'Black']) {
+        final bytes = await File(
+          '${sdk.path}/bin/cache/artifacts/material_fonts/Roboto-$weight.ttf',
+        ).readAsBytes();
+        loader.addFont(Future.value(ByteData.sublistView(bytes)));
+      }
+      await loader.load();
+    });
+
+    for (final taskId in [
+      'what_poker_is_theory',
+      'w1_chips_starting_pot',
+      'blinds_review',
+    ]) {
+      final row = catalogTasks.singleWhere(
+        (item) => item.task.taskId == taskId,
+      );
+      final task = row.task;
+      final source = task.runner;
+      for (final (size, top, bottom) in [
+        (const Size(393, 852), 59.0, 34.0),
+        (const Size(360, 780), 47.0, 34.0),
+        (const Size(375, 667), 20.0, 0.0),
+      ]) {
+        testWidgets('$taskId · ${size.width}×${size.height}', (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          expect(
+            await tester.runAsync(
+              () => Act0F7SceneGateV1.premiumStore.warmUp(),
+            ),
+            isNotNull,
+          );
+          for (final scale in [1.0, 1.3]) {
+            for (final phase in [
+              if (source.teachingSteps.isNotEmpty) Act0LessonPhaseV1.theory,
+              if (task.entryPhase != Act0LessonPhaseV1.theory)
+                Act0LessonPhaseV1.drill,
+            ]) {
+              tester.platformDispatcher.textScaleFactorTestValue = scale;
+              await tester.pumpWidget(
+                MaterialApp(
+                  locale: const Locale('en'),
+                  theme: ThemeData(fontFamily: family),
+                  home: Scaffold(
+                    body: SafeArea(
+                      child: Act0LessonRunnerShellV1(
+                        runner: source.copyWith(
+                          phase: phase,
+                          teachingStepIndex: phase == Act0LessonPhaseV1.theory
+                              ? 0
+                              : source.teachingSteps.length,
+                          sizingConfig: const Act0SizingConfigV1.disabled(),
+                        ),
+                        worldNumber: row.world.worldNumber,
+                        selectedWorldId: row.world.worldId,
+                        selectedLessonId: row.lesson.lessonId,
+                        selectedTaskId: taskId,
+                        selectedTaskTitle: task.title,
+                        selectedTaskFamily: task.resolvedTaskFamily,
+                        compositionFamily: task.resolvedCompositionFamily,
+                        tablePresentation: task.tablePresentation,
+                        tableIdentityPolicy:
+                            row.lesson.lessonId == 'what_poker_is'
+                            ? Act0TableIdentityPolicyV1.learnerOnly
+                            : null,
+                        onBack: () {},
+                        onContinueTheory: () {},
+                        onContinueReview: () {},
+                        onChooseOption: (_) {},
+                        onSelectSizingPreset: (_) {},
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+              await pumpSourceChoreographyToDecisionV1(tester, source.table);
+              expect(
+                find.byKey(const Key('act0_f7_baked_room_cast_hero')),
+                findsOneWidget,
+              );
+              final backs = find.byKey(const Key('act0_shell_face_down_card'));
+              final plates = find.byWidgetPredicate((widget) {
+                final key = widget.key;
+                return key is ValueKey<String> &&
+                    key.value.startsWith('act0_shell_seat_identity_');
+              });
+              expect(backs, findsWidgets);
+              expect(plates, findsWidgets);
+              for (var i = 0; i < plates.evaluate().length; i++) {
+                final plate = plates.at(i);
+                for (var j = 0; j < backs.evaluate().length; j++) {
+                  final card = backs.at(j);
+                  expect(
+                    _paintedSeatPlateCoversBack(tester, plate, card),
+                    isFalse,
+                    reason:
+                        '$phase @$scale×: ${plate.evaluate().single.widget.key} covers opponent card $j',
+                  );
+                }
+              }
+              expect(tester.takeException(), isNull);
+            }
+          }
+        });
+      }
+    }
   });
 
   final capture = Platform.environment['ACT0_V3_CAPTURE_DIR'];
