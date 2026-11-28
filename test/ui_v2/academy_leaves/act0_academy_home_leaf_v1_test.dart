@@ -15,13 +15,21 @@ final Uint8List _pixelPng = base64Decode(
 
 Future<void> _pumpHome(
   WidgetTester tester,
-  Act0AcademyHomeLeafInputV1 input,
-) async {
-  tester.view.physicalSize = const Size(393, 852);
+  Act0AcademyHomeLeafInputV1 input, {
+  Size viewport = const Size(393, 852),
+  double textScale = 1,
+}) async {
+  tester.view.physicalSize = viewport;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: Scaffold(body: Act0AcademyHomeLeafV1(input: input)),
     ),
   );
@@ -36,6 +44,9 @@ Act0AcademyHomeLeafInputV1 _input({
   int streakDays = 0,
   ImageProvider? backdrop,
   VoidCallback? onStartWarmup,
+  bool? dayGoalDone,
+  String? resumeLabel,
+  VoidCallback? onResumeLesson,
 }) => Act0AcademyHomeLeafInputV1(
   courseTitle: 'Poker Basics',
   streakDays: streakDays,
@@ -46,6 +57,9 @@ Act0AcademyHomeLeafInputV1 _input({
   phase: phase,
   backdrop: backdrop,
   onStartWarmup: onStartWarmup,
+  dayGoalDone: dayGoalDone,
+  resumeLabel: resumeLabel,
+  onResumeLesson: onResumeLesson,
 );
 
 void main() {
@@ -201,6 +215,113 @@ void main() {
       find.byKey(const Key('act0_academy_leaf_backdrop_image')),
       findsNothing,
     );
+  });
+
+  for (final done in [false, true]) {
+    testWidgets('learning guide remains truthful with day goal $done', (
+      tester,
+    ) async {
+      for (final phase in Act0AcademyHomePhaseV1.values) {
+        await _pumpHome(tester, _input(dayGoalDone: done, phase: phase));
+        final goal = tester.widget<Text>(
+          find.byKey(const Key('act0_home_today_goal')),
+        );
+        expect(
+          goal.data,
+          contains(done ? 'goal complete' : 'one lesson or review'),
+        );
+        expect(find.text('Learning rhythm'), findsOneWidget);
+        for (final n in [1, 2, 3]) {
+          expect(
+            find.byKey(Key('act0_academy_home_leaf_stage_$n')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(Key('act0_academy_home_leaf_active_stage_$n')),
+            findsNothing,
+          );
+        }
+        expect(
+          find.bySemanticsLabel(RegExp('Current training phase:')),
+          findsNothing,
+        );
+        expect(
+          find.bySemanticsLabel(RegExp('No step is marked complete')),
+          findsOneWidget,
+        );
+        final connector = tester.widget<Container>(
+          find.byKey(const Key('act0_academy_home_leaf_cycle_connector')),
+        );
+        final decoration = connector.decoration! as BoxDecoration;
+        expect(decoration.gradient, isNull);
+        expect(decoration.color, Act0AcademyLeafPaletteV1.rule);
+      }
+    });
+  }
+
+  testWidgets('compact Home preserves primary and secondary actions', (
+    tester,
+  ) async {
+    var primary = 0;
+    var resume = 0;
+    await _pumpHome(
+      tester,
+      _input(
+        nextAction: Act0AcademyHomeNextActionV1(
+          title: 'Quick review',
+          subtitle: 'Recall the button position.',
+          ctaLabel: 'Quick review',
+          onPressed: () => primary++,
+        ),
+        backdrop: MemoryImage(_pixelPng),
+        dayGoalDone: false,
+        resumeLabel: 'Continue lesson',
+        onResumeLesson: () => resume++,
+      ),
+      viewport: const Size(375, 667),
+    );
+    expect(find.text('Quick review'), findsOneWidget);
+    expect(find.text('Recall the button position.'), findsOneWidget);
+    final cta = find.byKey(const Key('act0_academy_home_leaf_cta'));
+    expect(cta, findsOneWidget);
+    expect(tester.getRect(cta).bottom, lessThan(667));
+    final art = find.byKey(const Key('act0_home_bounded_action_art'));
+    expect(art, findsOneWidget);
+    expect(tester.getRect(art).bottom, lessThan(tester.getRect(cta).top));
+    expect(
+      find.byKey(const Key('act0_academy_leaf_backdrop_image')),
+      findsNothing,
+    );
+    await tester.tap(cta);
+    expect(primary, 1);
+    final resumeButton = find.byKey(const Key('act0_home_resume_lesson'));
+    await tester.ensureVisible(resumeButton);
+    await tester.tap(resumeButton);
+    expect(resume, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('large text suppresses art but retains source action', (
+    tester,
+  ) async {
+    await _pumpHome(
+      tester,
+      _input(
+        nextAction: Act0AcademyHomeNextActionV1(
+          title: 'Position',
+          subtitle: 'Find the button.',
+          ctaLabel: 'Continue',
+          onPressed: () {},
+        ),
+        backdrop: MemoryImage(_pixelPng),
+      ),
+      viewport: const Size(375, 667),
+      textScale: 1.6,
+    );
+    expect(find.byKey(const Key('act0_home_bounded_action_art')), findsNothing);
+    expect(find.text('Find the button.'), findsOneWidget);
+    expect(find.byKey(const Key('act0_academy_home_leaf_cta')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('fits the 393x852 reference viewport without layout errors', (
