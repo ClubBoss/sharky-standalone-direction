@@ -3484,9 +3484,17 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             text: learningRailText,
             compact: isRefinedDev2,
           );
+    final usesPagedW1TableTheory =
+        _usesCanonicalIntegratedLearningSceneV1 &&
+        isTeaching &&
+        widget.selectedTaskId == 'first_table_guide_one_clear_choice';
     final effectiveLearningRailPages =
         _usesCanonicalIntegratedLearningSceneV1 && isTheory
         ? <String>[hint.trim().isNotEmpty ? hint : prompt]
+        : usesPagedW1TableTheory
+        ? learningRailSupportSegments.isNotEmpty
+              ? learningRailSupportSegments
+              : <String>[prompt]
         : learningRailPages.isNotEmpty
         ? learningRailPages
         : learningRailSupportSegments;
@@ -3499,6 +3507,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     final hasNextSupportSegment =
         cappedSupportSegmentIndex < effectiveLearningRailPages.length - 1;
     final hasPreviousSupportSegment = cappedSupportSegmentIndex > 0;
+    final activeLearningRailPage = effectiveLearningRailPages.isEmpty
+        ? hint
+        : effectiveLearningRailPages[cappedSupportSegmentIndex];
     final hasEarlierTheory =
         hasPreviousSupportSegment || runner.teachingStepIndex > 0;
     final useNextTheoryLabel =
@@ -3646,9 +3657,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       teachingStepIndex: runner.teachingStepIndex,
       taskFamily: widget.selectedTaskFamily,
       prompt: prompt,
-      supportLine: effectiveLearningRailPages.isEmpty
-          ? hint
-          : effectiveLearningRailPages[cappedSupportSegmentIndex],
+      supportLine: activeLearningRailPage,
     );
     final promptCoachLine = act0RuntimePromptCoachLineV1(
       context,
@@ -4760,7 +4769,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           : showAsm05ModelAssumptions
           ? '${runner.caption} ${runner.hint}'
           : isTheory || isTeaching
-          ? hint
+          ? usesPagedW1TableTheory
+                ? activeLearningRailPage
+                : hint
           : isReview
           ? act0AcademyW1InstructionV1(
               context,
@@ -4812,6 +4823,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         headline: headline,
         support: support,
         scrollSupport: showAsm05ModelAssumptions || showDecisionPremise,
+        theorySupportMaxLines: usesPagedW1TableTheory ? 5 : 4,
         focusPointsUp: focusPointsUp,
         showCoach: widget.showDecisionCoach,
         focusLabel: focusLabel,
