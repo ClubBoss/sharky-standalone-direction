@@ -5199,8 +5199,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                               key: dockLongDecision
                                   ? const Key('act0_r55_long_question_shelf')
                                   : null,
-                              reverse:
-                                  !dockLongDecision && showStreetReplayInline,
+                              reverse: !masterTable && showStreetReplayInline,
                               physics: const ClampingScrollPhysics(),
                               child: buildIntegratedLowerSurface(),
                             ),

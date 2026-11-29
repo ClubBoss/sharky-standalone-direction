@@ -356,6 +356,16 @@ bool _masterTableFitsV1(
             hasPrice: price,
           ),
         );
+        if (!hero && !back) {
+          // Exposed cards need more clearance than the small card backs.
+          // Reserve the stacked identity and its action marker on that seat.
+          final plate = viewportPoint(geometry.seatIdentityPoint(i));
+          final plateHeight = 10 + 34 * scale;
+          if ((center.dy - plate.dy).abs() <
+              (plateHeight + cardWidth * ratio) / 2 + 2) {
+            return false;
+          }
+        }
         if (!add(
           center,
           visible.length * cardWidth + (visible.length - 1) * pairGap,
