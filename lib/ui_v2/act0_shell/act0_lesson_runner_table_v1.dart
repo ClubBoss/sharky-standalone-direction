@@ -902,7 +902,7 @@ class _Act0TableV1 extends StatelessWidget {
           geometry.potAnchor,
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: geometry.referenceWidth * (hasPrice ? .60 : .23),
+              maxWidth: geometry.potLaneWidth(hasPrice),
             ),
             // The fixed rail between board and hero has room for one row.
             // Allow long values to wrap within their own pill.

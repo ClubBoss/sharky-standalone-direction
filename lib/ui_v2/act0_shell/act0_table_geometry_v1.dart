@@ -94,6 +94,11 @@ class TableGeometryV1 {
   final bool registeredCardClearance;
   final bool masterTable;
 
+  // The master plate gives both central values a fixed lane between the
+  // upper-flank commitments. Narrower labels keep their natural width.
+  double potLaneWidth(bool hasPrice) =>
+      referenceWidth * (hasPrice ? (masterTable ? .46 : .60) : .23);
+
   Offset normalizedViewportPoint(Offset anchor) {
     final point = map(anchor);
     return Offset(point.dx / viewport.width, point.dy / viewport.height);
@@ -406,14 +411,20 @@ bool _masterTableFitsV1(
     }
     final pot = act0RuntimeLocalizedPotLabelV1(context, table.potLabel);
     final call = act0RuntimeLocalizedToCallLabelV1(context, table.toCallLabel);
-    final potWidth =
-        textWidth(pot, 9) + 25 + (price ? textWidth(call, 9) + 28 : 0);
+    final potTextWidth = textWidth(pot, 9.6) + 16;
+    final callTextWidth = textWidth(call, 9.6) + 16;
+    final potWidth = potTextWidth + (price ? callTextWidth + 5 : 0);
+    final potLane = geometry.potLaneWidth(price);
+    final statLane = price ? (potLane - 5) / 2 : potLane;
+    final wraps =
+        potTextWidth > statLane || (price && callTextWidth > statLane);
     if (!add(
       geometry.map(profile.potAnchor),
-      math.min(potWidth, artWidth * (price ? .60 : .25)),
-      8 + 12 * scale,
-    ))
+      math.min(potWidth, potLane),
+      8 + (wraps ? 24 : 12) * scale,
+    )) {
       return false;
+    }
     final ordinary = table.centerLabel.trim();
     final hasCue =
         ordinary.isNotEmpty &&

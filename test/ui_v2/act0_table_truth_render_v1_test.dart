@@ -1322,6 +1322,17 @@ void main() {
             );
           }
         }
+        if (kAct0R58MasterTable && id == 'w4_checkpoint_price') {
+          final baked = tester.widget<CustomPaint>(
+            find.byKey(const Key('act0_f7_baked_room_cast_hero')),
+          );
+          final painter = baked.painter! as Act0F7RegisteredScenePainterV1;
+          expect(
+            painter.registration.profile.id,
+            act0R58MasterTableProfileV1.id,
+            reason: '${state.label} @${state.scale}',
+          );
+        }
         checkedTableFrames++;
         final actual = _paintedTableBounds(tester);
         reference ??= actual;
