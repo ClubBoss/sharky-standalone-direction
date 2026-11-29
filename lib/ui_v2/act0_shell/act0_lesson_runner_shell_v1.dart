@@ -4879,18 +4879,29 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       );
     }
 
-    Widget buildRunnerScreen({Act0SceneRegistrationV1? registration}) {
+    Widget buildRunnerScreen({
+      Act0SceneRegistrationV1? registration,
+      Size? sceneViewport,
+    }) {
       final registeredScene = registration != null;
       final masterTable =
           registration != null &&
           registration.profile.framing == Act0SceneFramingV1.masterTable;
-      // The action shelf must leave the registered table readable even
+      final dockLongDecision =
+          sceneViewport != null &&
+          isDrill &&
+          !isTeaching &&
+          !hasSeatTargets &&
+          !isExplicitAnswer &&
+          (question.runes.length > 80 || runner.table.showDecisionPremise) &&
+          (sceneViewport.height < 690 || media.textScaler.scale(1) >= 1.3);
+      // The action shelf must leave the table readable even
       // when later Act0 worlds show a long street replay above the answers.
       final decisionShelfMaxHeight =
           registration == null ||
               widget.worldNumber < 1 ||
               widget.worldNumber > act0LastCurriculumWorldV1
-          ? null
+          ? (dockLongDecision ? sceneViewport.height * 0.22 : null)
           : math.max(
               0.0,
               registration.viewport.height -
@@ -4909,15 +4920,6 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           runner.selectedOptionId == null &&
           hasSeatTargets &&
           runner.table.decisionSeatId != null;
-      final dockLongDecision =
-          masterTable &&
-          isDrill &&
-          !isTeaching &&
-          !hasSeatTargets &&
-          !isExplicitAnswer &&
-          question.runes.length > 80 &&
-          (registration.viewport.height < 690 ||
-              media.textScaler.scale(1) >= 1.3);
       final dockIntegratedFeedbackGuide =
           _usesCanonicalIntegratedLearningSceneV1 &&
           usesSharedActiveRunnerAllocation &&
@@ -5194,12 +5196,14 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                             ),
                             child: SingleChildScrollView(
                               primary: false,
-                              // Start at the answers when the preceding
-                              // hand history needs more room.
+                              // Start at the question when it is in the shelf.
                               key: dockLongDecision
                                   ? const Key('act0_r55_long_question_shelf')
                                   : null,
-                              reverse: !masterTable && showStreetReplayInline,
+                              reverse:
+                                  !masterTable &&
+                                  !dockLongDecision &&
+                                  showStreetReplayInline,
                               physics: const ClampingScrollPhysics(),
                               child: buildIntegratedLowerSurface(),
                             ),
@@ -5373,6 +5377,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           ),
           foregroundBuilder: (context, registered) => LayoutBuilder(
             builder: (context, constraints) => buildRunnerScreen(
+              sceneViewport: constraints.biggest,
               registration: registered
                   ? sceneProfile.register(constraints.biggest)
                   : null,

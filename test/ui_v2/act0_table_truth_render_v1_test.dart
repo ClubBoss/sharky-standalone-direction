@@ -1560,6 +1560,7 @@ void main() {
         String lesson,
         String id, {
         bool feedback = false,
+        double textScale = 1,
       }) async {
         final task = Act0ShellStateV1.sample
             .lessonById(lesson)
@@ -1567,6 +1568,12 @@ void main() {
             .firstWhere((t) => t.taskId == id);
         await t.pumpWidget(
           MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
             home: Scaffold(
               body: Act0LessonRunnerShellV1(
                 key: ValueKey('$id:$feedback'),
@@ -1626,6 +1633,25 @@ void main() {
         find.byKey(const Key('act0_shell_bet_chip_owner_hj')),
         findsNothing,
       );
+      t.view.physicalSize = const Size(375, 667);
+      t.view.padding = const FakeViewPadding(top: 20);
+      await mount('price_checkpoint', 'w4_checkpoint_price', textScale: 1.6);
+      final shelf = find.byKey(const Key('act0_r55_long_question_shelf'));
+      expect(shelf, findsOneWidget);
+      final task = Act0ShellStateV1.sample
+          .lessonById('price_checkpoint')
+          .taskList
+          .firstWhere((task) => task.taskId == 'w4_checkpoint_price');
+      expect(
+        find.descendant(of: shelf, matching: find.text(task.runner.question)),
+        findsOneWidget,
+      );
+      for (final option in task.runner.options) {
+        final choice = find.byKey(Key('act0_shell_option_${option.id}'));
+        await t.ensureVisible(choice);
+        await t.pumpAndSettle();
+        expect(choice.hitTestable(), findsOneWidget);
+      }
     },
   );
 }
