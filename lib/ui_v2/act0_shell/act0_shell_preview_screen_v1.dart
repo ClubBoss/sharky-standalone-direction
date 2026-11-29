@@ -5156,7 +5156,12 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                         onDeleteLocalData: _usesPersistedProgress
                             ? _requestDeleteLocalDataV1
                             : null,
-                        worlds: state.worlds,
+                        worlds: worlds
+                            .where(
+                              (world) =>
+                                  world.worldId != act0LiveRoomModuleIdV1,
+                            )
+                            .toList(growable: false),
                         independentAnswers: _learningEvidenceHistoryV1.records
                             .where(
                               (record) =>
