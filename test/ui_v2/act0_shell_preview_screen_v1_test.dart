@@ -13,6 +13,7 @@ import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_you_
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_preview_screen_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/skin/act0_skin_tokens_v1.dart';
 
 import '../support/act0_widget_test_theme_v1.dart';
 
@@ -274,6 +275,13 @@ void main() {
 
     expect(find.byKey(const Key('act0_shell_learn_screen')), findsOneWidget);
     expect(
+      tester
+          .widget<Scaffold>(find.byKey(const Key('act0_shell_preview_screen')))
+          .backgroundColor,
+      Act0SkinTokensV1.academyBackground,
+    );
+    expect(find.byKey(const Key('act0_learn_starting_hands')), findsOneWidget);
+    expect(
       find.byKey(const Key('act0_shell_current_mission_card')),
       findsOneWidget,
     );
@@ -301,6 +309,26 @@ void main() {
       findsNothing,
     );
     expect(find.text('0%'), findsOneWidget);
+    final pageBackground = tester.widget<ColoredBox>(
+      find.byKey(const Key('act0_shell_learn_page_background')),
+    );
+    expect(pageBackground.color, Act0SkinTokensV1.academyBackground);
+    final missionCard = tester.widget<Container>(
+      find.byKey(const Key('act0_shell_current_mission_card')),
+    );
+    expect(
+      (missionCard.decoration! as BoxDecoration).color,
+      Act0SkinTokensV1.academyRaised,
+    );
+    expect(
+      tester.widget<Text>(find.text('0%')).style!.color,
+      Act0SkinTokensV1.academyAccent,
+    );
+    final journeySurface = tester.widget<DecoratedBox>(journey);
+    expect(
+      (journeySurface.decoration as BoxDecoration).color,
+      Act0SkinTokensV1.academyRaised,
+    );
     final routeBoard = tester.widget<Text>(
       find.byKey(const Key('act0_shell_learn_route_board')),
     );
@@ -309,6 +337,7 @@ void main() {
     final fullPath = find.byKey(
       const Key('act0_shell_learn_v5_view_full_path'),
     );
+    expect(tester.getSize(fullPath).height, greaterThanOrEqualTo(44));
     await tester.ensureVisible(fullPath);
     await tester.pumpAndSettle();
     expect(fullPath.hitTestable(), findsOneWidget);
@@ -325,6 +354,39 @@ void main() {
     expect(find.widgetWithText(TextButton, 'Show less'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
   });
+
+  testWidgets(
+    'Learn mission and full path remain reachable at 375×667 with large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.4;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        wave2SurfaceHost(Act0ControlledDemoCaptureSurfaceV1.wave2LearnFresh),
+      );
+      await tester.pumpAndSettle();
+
+      final missionCta = find.byKey(
+        const Key('act0_shell_current_mission_cta'),
+      );
+      await tester.ensureVisible(missionCta);
+      await tester.pumpAndSettle();
+      expect(missionCta.hitTestable(), findsOneWidget);
+      final fullPath = find.byKey(
+        const Key('act0_shell_learn_v5_view_full_path'),
+      );
+      await tester.ensureVisible(fullPath);
+      await tester.pumpAndSettle();
+      expect(fullPath.hitTestable(), findsOneWidget);
+      await tester.tap(fullPath);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextButton, 'Show less'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Wave 2 Learn progressed keeps proof without current duplicate', (
     tester,

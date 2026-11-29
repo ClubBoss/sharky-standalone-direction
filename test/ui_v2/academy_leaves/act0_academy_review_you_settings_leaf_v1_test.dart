@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_review_leaf_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_home_leaf_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/skin/act0_skin_tokens_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_settings_leaf_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_you_leaf_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_achievement_seed_consumer_v1.dart';
@@ -102,6 +104,63 @@ void main() {
       );
       expect(identical(dueStarted.single, due), isTrue);
       expect(repaired, ['t1']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('source action owns the primary review emphasis', (
+      tester,
+    ) async {
+      var sourcePresses = 0;
+      final repaired = <String>[];
+      final dueStarted = <Act0DueReviewItemV1>[];
+      final due = _due('t9');
+      await _pump(
+        tester,
+        Act0AcademyReviewLeafV1(
+          input: Act0AcademyReviewLeafInputV1(
+            nextAction: Act0AcademyHomeNextActionV1(
+              title: 'Source action',
+              subtitle: 'Source reason',
+              ctaLabel: 'Continue',
+              onPressed: () => sourcePresses++,
+            ),
+            openMistakes: [_mistake('t1')],
+            dueItems: [due],
+            onRepairMistake: (m) => repaired.add(m.taskId),
+            onStartDueReview: dueStarted.add,
+          ),
+        ),
+      );
+      final primary = find.byKey(const Key('act0_academy_home_leaf_cta'));
+      expect(
+        tester
+            .widget<FilledButton>(primary)
+            .style!
+            .backgroundColor!
+            .resolve({}),
+        Act0SkinTokensV1.accent,
+      );
+      await tester.tap(primary);
+      expect(sourcePresses, 1);
+      for (final key in [
+        'act0_academy_review_leaf_repair_cta',
+        'act0_academy_review_leaf_start_due',
+      ]) {
+        final button = find.byKey(Key(key));
+        await _reveal(tester, button);
+        expect(
+          tester
+              .widget<FilledButton>(button)
+              .style!
+              .backgroundColor!
+              .resolve({}),
+          Act0SkinTokensV1.academyRaised,
+        );
+        await tester.tap(button);
+      }
+      expect(repaired, ['t1']);
+      expect(identical(dueStarted.single, due), isTrue);
+      expect(sourcePresses, 1);
       expect(tester.takeException(), isNull);
     });
 

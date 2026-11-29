@@ -182,7 +182,10 @@ class _WorldContextStripV5 extends StatelessWidget {
             Act0SkinTokensV1.gapMd,
             Act0SkinTokensV1.gapMd,
           ),
-          decoration: Act0SkinTokensV1.cardDecoration(),
+          decoration: Act0SkinTokensV1.cardDecoration(
+            color: Act0SkinTokensV1.academyRaised,
+            borderColor: Act0SkinTokensV1.academyLine,
+          ),
           child: Row(
             children: [
               if (world.worldId != act0LiveRoomModuleIdV1) ...[
@@ -191,14 +194,14 @@ class _WorldContextStripV5 extends StatelessWidget {
                   height: compact ? 32 : 36,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Act0SkinTokensV1.accent.withValues(
+                    color: Act0SkinTokensV1.academyAccent.withValues(
                       alpha: Act0SkinTokensV1.tintSoft,
                     ),
                     borderRadius: BorderRadius.circular(
                       Act0SkinTokensV1.radiusControl,
                     ),
                     border: Border.all(
-                      color: Act0SkinTokensV1.accent.withValues(
+                      color: Act0SkinTokensV1.academyAccent.withValues(
                         alpha: Act0SkinTokensV1.edgeSoft,
                       ),
                     ),
@@ -206,7 +209,7 @@ class _WorldContextStripV5 extends StatelessWidget {
                   child: Text(
                     '${world.worldNumber}',
                     style: Act0SkinTokensV1.headline.copyWith(
-                      color: Act0SkinTokensV1.accent,
+                      color: Act0SkinTokensV1.academyAccent,
                     ),
                   ),
                 ),
@@ -231,7 +234,7 @@ class _WorldContextStripV5 extends StatelessWidget {
                                     : 'Текущий мир · W${world.worldNumber}',
                               ),
                               style: Act0SkinTokensV1.sectionLabel.copyWith(
-                                color: Act0SkinTokensV1.accent,
+                                color: Act0SkinTokensV1.academyAccent,
                               ),
                             ),
                           ),
@@ -269,7 +272,7 @@ class _WorldContextStripV5 extends StatelessWidget {
                         Text(
                           '$progressPercent%',
                           style: Act0SkinTokensV1.sectionLabel.copyWith(
-                            color: Act0SkinTokensV1.accent,
+                            color: Act0SkinTokensV1.academyAccent,
                           ),
                         ),
                       ],
@@ -318,12 +321,11 @@ class _WorldContextStripV5 extends StatelessWidget {
                             ? Act0SkinTokensV1.gapSm
                             : Act0SkinTokensV1.gapSm,
                       ),
-                      foregroundColor: Act0SkinTokensV1.accent,
-                      backgroundColor: Act0SkinTokensV1.accent.withValues(
-                        alpha: Act0SkinTokensV1.tintSubtle,
-                      ),
+                      foregroundColor: Act0SkinTokensV1.academyAccent,
+                      backgroundColor: Act0SkinTokensV1.academyAccent
+                          .withValues(alpha: Act0SkinTokensV1.tintSubtle),
                       side: BorderSide(
-                        color: Act0SkinTokensV1.accent.withValues(
+                        color: Act0SkinTokensV1.academyAccent.withValues(
                           alpha: Act0SkinTokensV1.edgeSoft,
                         ),
                       ),
@@ -336,7 +338,7 @@ class _WorldContextStripV5 extends StatelessWidget {
                     icon: Icon(
                       Icons.map_rounded,
                       size: 15,
-                      color: Act0SkinTokensV1.accent,
+                      color: Act0SkinTokensV1.academyAccent,
                     ),
                     label: compact
                         ? const SizedBox.shrink()
@@ -422,7 +424,7 @@ class _JourneyPreviewV5 extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                   horizontal: Act0SkinTokensV1.gapSm,
                 ),
-                minimumSize: const Size(0, 30),
+                minimumSize: const Size(0, 44),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 textStyle: Act0SkinTokensV1.sectionLabel,
               ),
@@ -457,7 +459,10 @@ class _JourneyPreviewV5 extends StatelessWidget {
           ),
         DecoratedBox(
           key: const Key('act0_shell_journey_preview_surface_v5'),
-          decoration: Act0SkinTokensV1.cardDecoration(),
+          decoration: Act0SkinTokensV1.cardDecoration(
+            color: Act0SkinTokensV1.academyRaised,
+            borderColor: Act0SkinTokensV1.academyLine,
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               0,
@@ -634,14 +639,14 @@ class _JourneyPreviewRowV5 extends StatelessWidget {
         ? Act0SkinTokensV1.okSoft
         : isNextUp
         ? Act0SkinTokensV1.accentSoft
-        : Act0SkinTokensV1.surface;
+        : Act0SkinTokensV1.academyRaised;
     final border = isCurrent
         ? Act0SkinTokensV1.accent.withValues(alpha: Act0SkinTokensV1.edgeSoft)
         : isEarnedCompleted
         ? Act0SkinTokensV1.ok.withValues(alpha: Act0SkinTokensV1.edgeSoft)
         : isNextUp
         ? Act0SkinTokensV1.accent.withValues(alpha: Act0SkinTokensV1.edgeSoft)
-        : Act0SkinTokensV1.line;
+        : Act0SkinTokensV1.academyLine;
 
     return Opacity(
       opacity: opacity,
