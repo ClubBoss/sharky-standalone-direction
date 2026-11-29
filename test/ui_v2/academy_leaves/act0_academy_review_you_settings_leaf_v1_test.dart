@@ -51,10 +51,17 @@ Act0AchievementSeedV1 _seed(String id, {int? seq}) => Act0AchievementSeedV1(
   eligibilityState: 'eligible',
 );
 
-Future<void> _pump(WidgetTester tester, Widget child) async {
-  tester.view.physicalSize = const Size(393, 852);
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  Size size = const Size(393, 852),
+  double scale = 1,
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.pumpWidget(MaterialApp(home: Scaffold(body: child)));
   await tester.pump();
 }
@@ -445,6 +452,46 @@ void main() {
   });
 
   group('Settings leaf', () {
+    testWidgets(
+      'compact large text keeps preferences and data actions reachable',
+      (tester) async {
+        final actions = <String>[];
+        await _pump(
+          tester,
+          Act0AcademySettingsLeafV1(
+            input: Act0AcademySettingsLeafInputV1(
+              practiceReminderEnabled: false,
+              onPracticeReminderChanged: (_) => actions.add('reminder'),
+              hapticsEnabled: true,
+              onHapticsChanged: (_) => actions.add('haptics'),
+              onRecoveryOptions: () => actions.add('recovery'),
+              onDeleteLocalData: () => actions.add('delete confirmation'),
+            ),
+          ),
+          size: const Size(375, 667),
+          scale: 1.4,
+        );
+        for (final id in [
+          'act0_academy_settings_practice_reminder',
+          'act0_academy_settings_leaf_haptics',
+          'act0_academy_settings_leaf_recovery',
+          'act0_settings_delete_local_data',
+        ]) {
+          final action = find.byKey(Key(id));
+          await _reveal(tester, action);
+          expect(action.hitTestable(), findsOneWidget);
+          await tester.tap(action);
+        }
+        expect(actions, [
+          'reminder',
+          'haptics',
+          'recovery',
+          'delete confirmation',
+        ]);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('toggles reflect and forward the persisted values', (
       tester,
     ) async {

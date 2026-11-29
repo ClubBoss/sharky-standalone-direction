@@ -114,6 +114,25 @@ void main() {
   void usePhone(WidgetTester tester) =>
       useViewport(tester, size: const Size(393, 852));
 
+  testWidgets('both entry choices fit a compact screen with large text', (
+    tester,
+  ) async {
+    useViewport(tester, size: const Size(375, 667), textScale: 1.4);
+    await _mount(tester);
+    for (final id in [
+      'act0_shell_w1_start_basics',
+      'act0_shell_w1_start_check',
+    ]) {
+      final action = find.byKey(Key(id));
+      expect(action.hitTestable(), findsOneWidget);
+      expect(tester.getSize(action).height, greaterThanOrEqualTo(44));
+    }
+    expect(find.text('Stop any time, no penalty'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _tapKey(tester, 'act0_shell_w1_start_check');
+    expect(find.text('Rules check · 1 of 10'), findsOneWidget);
+  });
+
   testWidgets(
     'basics opens one lesson explanation and then the first scored decision',
     (tester) async {
