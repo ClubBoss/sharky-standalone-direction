@@ -2199,10 +2199,7 @@ class _BetChipV1 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showLabelPill =
-        !(compact &&
-            bet.kind == Act0SeatBetKindV1.post &&
-            (bet.label == 'SB' || bet.label == 'BB'));
+    final showLabelPill = !(compact && _isPostedBlindV1(bet));
     final color = switch (bet.kind) {
       Act0SeatBetKindV1.post => Act0ShellTokensV1.gold,
       Act0SeatBetKindV1.call => Act0ShellTokensV1.info,

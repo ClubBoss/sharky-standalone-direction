@@ -392,6 +392,13 @@ const act0R58MasterTableProfileV1 = Act0SceneProfileV1(
   controlShelfTop: .855,
 );
 
+/// Small blind-post markers sit by the upper owner's hand, clear of the
+/// lower portrait. Larger action markers retain the live betting lane.
+const act0R58UpperBlindPostAnchorsV1 = {
+  2: Offset(325 / 965, 660 / 1630),
+  4: Offset(735 / 965, 660 / 1630),
+};
+
 /// Portrait regions in the R58 plate, excluding the live data overlays.
 const act0R58PortraitRegionsV1 = [
   Rect.zero,

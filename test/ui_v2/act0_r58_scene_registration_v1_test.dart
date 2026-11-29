@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_scene_profile_v1.dart';
 
 void main() {
@@ -43,4 +45,60 @@ void main() {
       }
     },
   );
+
+  test('R58 upper blinds clear the lower players’ portraits', () {
+    const profile = act0R58MasterTableProfileV1;
+    const post = Act0SeatBetStateV1(
+      kind: Act0SeatBetKindV1.post,
+      label: 'SB',
+      amountLabel: '0.5 BB',
+    );
+    const bet = Act0SeatBetStateV1(
+      kind: Act0SeatBetKindV1.bet,
+      label: 'Bet',
+      amountLabel: '3 BB',
+    );
+    for (final view in [const Size(393, 759), const Size(375, 635)]) {
+      final registration = profile.register(view);
+      final geometry = TableGeometryV1.registered(registration);
+      for (final (owner, neighbor) in [(2, 1), (4, 5)]) {
+        final ownerCards = registration.map(
+          profile.holeCardAnchorsFromHero[owner],
+        );
+        final blind = geometry.commitmentPoint(
+          owner,
+          farRevealedHeadsUp: false,
+          bet: post,
+        );
+        final commitment = Offset(
+          blind.dx * view.width,
+          blind.dy * view.height,
+        );
+        final portrait = act0R58PortraitRegionsV1[neighbor];
+        Offset mapPixels(Offset point) => registration.map(
+          Offset(
+            point.dx / profile.sourceSize.width,
+            point.dy / profile.sourceSize.height,
+          ),
+        );
+        final portraitBounds = Rect.fromPoints(
+          mapPixels(portrait.topLeft),
+          mapPixels(portrait.bottomRight),
+        );
+        // Reserve the compact blind marker at 1.3×.
+        final marker = Rect.fromCenter(
+          center: commitment,
+          width: 40,
+          height: 28,
+        );
+
+        expect(commitment.dy, lessThan(ownerCards.dy));
+        expect(marker.overlaps(portraitBounds), isFalse);
+        expect(
+          geometry.commitmentPoint(owner, farRevealedHeadsUp: false, bet: bet),
+          geometry.normalizedViewportPoint(profile.betAnchorsFromHero[owner]),
+        );
+      }
+    }
+  });
 }

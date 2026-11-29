@@ -686,6 +686,9 @@ class _Act0TableV1 extends StatelessWidget {
           anchor: geometry.commitmentPoint(
             i,
             farRevealedHeadsUp: farRevealedHeadsUp,
+            bet: active == seats[i].seatId
+                ? betOverride ?? seats[i].bet
+                : seats[i].bet,
           ),
         ),
     ];

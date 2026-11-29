@@ -129,8 +129,14 @@ class TableGeometryV1 {
   /// this carrier beside the owner's cards and above the central cue.
   /// Other seats, procedural layouts and concealed-card scenes keep their
   /// existing anchors.
-  Offset commitmentPoint(int slot, {required bool farRevealedHeadsUp}) {
-    final point = map(betAnchors[slot]);
+  Offset commitmentPoint(
+    int slot, {
+    required bool farRevealedHeadsUp,
+    Act0SeatBetStateV1? bet,
+  }) {
+    final postedBlind = masterTable && _isPostedBlindV1(bet);
+    final anchor = postedBlind ? act0R58UpperBlindPostAnchorsV1[slot] : null;
+    final point = map(anchor ?? betAnchors[slot]);
     final cleared = registeredCardClearance && slot == 3 && farRevealedHeadsUp
         ? point + const Offset(40, -12)
         : point;
@@ -257,6 +263,11 @@ class Act0NineSeatDebugScopeV1 extends InheritedWidget {
       enabled != oldWidget.enabled;
 }
 
+bool _isPostedBlindV1(Act0SeatBetStateV1? bet) =>
+    bet != null &&
+    bet.kind == Act0SeatBetKindV1.post &&
+    (bet.label == 'SB' || bet.label == 'BB');
+
 /// Applies the same registration, seat order, and visible-fact slots used by
 /// the painter to every frame of a task before selecting the R58 plate.
 /// Uncertified combinations retain their existing renderer.
@@ -379,11 +390,13 @@ bool _masterTableFitsV1(
           return false;
       }
       if (seat.bet case final bet? when !seat.isFolded) {
-        final named =
-            bet.kind != Act0SeatBetKindV1.post ||
-            (bet.label != 'SB' && bet.label != 'BB');
+        final named = !_isPostedBlindV1(bet);
         final center = viewportPoint(
-          geometry.commitmentPoint(i, farRevealedHeadsUp: farRevealedHeadsUp),
+          geometry.commitmentPoint(
+            i,
+            farRevealedHeadsUp: farRevealedHeadsUp,
+            bet: bet,
+          ),
         );
         final width = math.max(
           textWidth(bet.amountLabel, 7.8),
