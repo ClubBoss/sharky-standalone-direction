@@ -331,6 +331,7 @@ void main() {
           );
         }
         await tester.ensureVisible(ownHands);
+        await tester.pumpAndSettle();
         await tap(tester, ownHands);
         await tap(tester, importButton);
         final saved = await _savedProgress(tester);

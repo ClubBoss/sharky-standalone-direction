@@ -24,6 +24,9 @@ abstract final class Act0AcademyLeafPaletteV1 {
   static const text = Act0SkinTokensV1.academyOnSurface;
   static const textMuted = Act0SkinTokensV1.academyMuted;
   static const rule = Act0SkinTokensV1.academyLine;
+  static const sectionRule = BoxDecoration(
+    border: Border(top: BorderSide(color: rule)),
+  );
   static const repair = Act0SkinTokensV1.academyWarn;
 }
 
