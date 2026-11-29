@@ -208,15 +208,18 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
       Act0LearningScenePhaseV3.theory ||
       Act0LearningScenePhaseV3.tableTask => null,
     };
-    final sharkyMoment = switch (phase) {
-      Act0LearningScenePhaseV3.feedbackWrong => Act0SkinSharkyMomentV1.mistake,
-      Act0LearningScenePhaseV3.feedbackCorrect
-          when feedbackGrade == Act0SkinFeedbackGradeV1.repaired =>
-        Act0SkinSharkyMomentV1.selfFix,
-      Act0LearningScenePhaseV3.feedbackCorrect when isAssistedFeedback =>
-        Act0SkinSharkyMomentV1.hint,
-      _ => null,
-    };
+    final sharkyMoment =
+        approvedReaction ??
+        switch (phase) {
+          Act0LearningScenePhaseV3.feedbackWrong =>
+            Act0SkinSharkyMomentV1.mistake,
+          Act0LearningScenePhaseV3.feedbackCorrect
+              when feedbackGrade == Act0SkinFeedbackGradeV1.repaired =>
+            Act0SkinSharkyMomentV1.selfFix,
+          Act0LearningScenePhaseV3.feedbackCorrect when isAssistedFeedback =>
+            Act0SkinSharkyMomentV1.hint,
+          _ => null,
+        };
     final showSpokenSurface =
         showCoach && feedbackRingTone != null && isEvidenceBacked;
     final compactFeedback = focusPointsUp && feedbackRingTone != null;
@@ -426,7 +429,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
         if (showCoach && sharkyMoment != null) ...[
           Act0SkinSharkyExpressionV1(
             key: const Key('act0_shell_learning_scene_sharky_avatar'),
-            moment: approvedReaction ?? sharkyMoment,
+            moment: sharkyMoment,
             useApprovedReaction: approvedReaction != null,
           ),
           const SizedBox(width: Act0SkinTokensV1.gapSm),

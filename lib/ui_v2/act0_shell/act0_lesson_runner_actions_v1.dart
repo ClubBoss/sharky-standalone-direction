@@ -1699,11 +1699,13 @@ class _TheoryRecallSheetV1 extends StatelessWidget {
     required this.label,
     required this.title,
     required this.bodyBlocks,
+    required this.showReaction,
   });
 
   final String label;
   final String title;
   final List<String> bodyBlocks;
+  final bool showReaction;
 
   @override
   Widget build(BuildContext context) {
@@ -1721,67 +1723,77 @@ class _TheoryRecallSheetV1 extends StatelessWidget {
               color: Act0ShellTokensV1.info.withValues(alpha: 0.26),
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: Act0ShellTokensV1.label.copyWith(
-                        color: Act0ShellTokensV1.info,
-                        fontSize: 10.4,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.18,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (showReaction) ...[
+                      const Act0SkinSharkyExpressionV1(
+                        moment: Act0SkinSharkyMomentV1.hint,
+                        useApprovedReaction: true,
+                      ),
+                      const SizedBox(width: Act0SkinTokensV1.gapSm),
+                    ],
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: Act0ShellTokensV1.label.copyWith(
+                          color: Act0ShellTokensV1.info,
+                          fontSize: 10.4,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.18,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    key: const Key('act0_shell_theory_recall_close_cta'),
-                    onPressed: () => Navigator.of(context).pop(),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 28,
-                      height: 28,
+                    IconButton(
+                      key: const Key('act0_shell_theory_recall_close_cta'),
+                      onPressed: () => Navigator.of(context).pop(),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 48,
+                      ),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      color: Act0ShellTokensV1.textMuted,
                     ),
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    color: Act0ShellTokensV1.textMuted,
+                  ],
+                ),
+                if (title.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    title.trim(),
+                    key: const Key('act0_shell_theory_recall_title'),
+                    style: Act0ShellTokensV1.body.copyWith(
+                      color: Act0ShellTokensV1.text,
+                      fontSize: 16,
+                      height: 1.08,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ],
-              ),
-              if (title.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  title.trim(),
-                  key: const Key('act0_shell_theory_recall_title'),
-                  style: Act0ShellTokensV1.body.copyWith(
-                    color: Act0ShellTokensV1.text,
-                    fontSize: 16,
-                    height: 1.08,
-                    fontWeight: FontWeight.w900,
+                for (var i = 0; i < bodyBlocks.length; i++) ...[
+                  SizedBox(height: i == 0 ? 8 : 6),
+                  Text(
+                    bodyBlocks[i],
+                    key: i == 0
+                        ? const Key('act0_shell_theory_recall_body')
+                        : null,
+                    style: Act0ShellTokensV1.body.copyWith(
+                      color: Act0ShellTokensV1.textMuted,
+                      fontSize: 13,
+                      height: 1.14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
+                ],
               ],
-              for (var i = 0; i < bodyBlocks.length; i++) ...[
-                SizedBox(height: i == 0 ? 8 : 6),
-                Text(
-                  bodyBlocks[i],
-                  key: i == 0
-                      ? const Key('act0_shell_theory_recall_body')
-                      : null,
-                  style: Act0ShellTokensV1.body.copyWith(
-                    color: Act0ShellTokensV1.textMuted,
-                    fontSize: 13,
-                    height: 1.14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

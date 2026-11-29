@@ -3219,6 +3219,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       backgroundColor: Colors.transparent,
       isScrollControlled: false,
       builder: (context) => _TheoryRecallSheetV1(
+        showReaction: widget.showDecisionCoach && !widget.rapidReviewMode,
         label: act0RuntimeTheoryRecallLabelV1(context),
         title: safeIdea.title,
         bodyBlocks: bodyBlocks,
@@ -4674,6 +4675,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     Widget buildIntegratedPrompt({
       bool focusPointsUp = false,
       bool masterTable = false,
+      bool fullTextInShelf = false,
     }) {
       // Academy scene copy only; legacy table locale helpers remain frozen.
       final isRu = act0AcademyLanguageV1(context) == 'ru';
@@ -4864,7 +4866,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         eyebrow: purpose,
         headline: headline,
         support: support,
-        scrollSupport: showAsm05ModelAssumptions || showDecisionPremise,
+        scrollSupport:
+            !fullTextInShelf &&
+            (showAsm05ModelAssumptions || showDecisionPremise),
         theorySupportMaxLines: usesPagedW1TableTheory ? 5 : 4,
         focusPointsUp: focusPointsUp,
         showCoach: widget.showDecisionCoach,
@@ -4876,7 +4880,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     Widget buildRunnerScreen({Act0SceneRegistrationV1? registration}) {
       final registeredScene = registration != null;
       final masterTable =
-          registration?.profile.framing == Act0SceneFramingV1.masterTable;
+          registration != null &&
+          registration.profile.framing == Act0SceneFramingV1.masterTable;
       // The action shelf must leave the registered table readable even
       // when later Act0 worlds show a long street replay above the answers.
       final decisionShelfMaxHeight =
@@ -4902,6 +4907,15 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           runner.selectedOptionId == null &&
           hasSeatTargets &&
           runner.table.decisionSeatId != null;
+      final dockLongDecision =
+          masterTable &&
+          isDrill &&
+          !isTeaching &&
+          !hasSeatTargets &&
+          !isExplicitAnswer &&
+          question.runes.length > 80 &&
+          (registration.viewport.height < 690 ||
+              media.textScaler.scale(1) >= 1.3);
       final dockIntegratedFeedbackGuide =
           _usesCanonicalIntegratedLearningSceneV1 &&
           usesSharedActiveRunnerAllocation &&
@@ -4912,6 +4926,19 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         final actionDock = buildRunnerActionDock(
           sceneAttachedShelf: usesSceneAttachedShelfV1,
         );
+        if (dockLongDecision) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              buildIntegratedPrompt(
+                focusPointsUp: true,
+                masterTable: true,
+                fullTextInShelf: true,
+              ),
+              actionDock,
+            ],
+          );
+        }
         if (!dockIntegratedFeedbackGuide) return actionDock;
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -5040,6 +5067,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           if (_usesCanonicalIntegratedLearningSceneV1 &&
               usesSharedActiveRunnerAllocation &&
               !dockIntegratedFeedbackGuide &&
+              !dockLongDecision &&
               (isTheory || isDrill || (isReview && !isExplicitAnswer))) ...[
             const SizedBox(height: Act0ShellTokensV1.gapXs),
             // Seat decisions use a passive guide here. Let taps in its
@@ -5166,7 +5194,11 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                               primary: false,
                               // Start at the answers when the preceding
                               // hand history needs more room.
-                              reverse: showStreetReplayInline,
+                              key: dockLongDecision
+                                  ? const Key('act0_r55_long_question_shelf')
+                                  : null,
+                              reverse:
+                                  !dockLongDecision && showStreetReplayInline,
                               physics: const ClampingScrollPhysics(),
                               child: buildIntegratedLowerSurface(),
                             ),

@@ -137,4 +137,32 @@ void main() {
       expectSlot(tester, slot);
     }
   });
+
+  testWidgets('A source-confirmed recheck can use the repair reaction', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Act0LearningSceneGuideV3(
+            phase: Act0LearningScenePhaseV3.feedbackCorrect,
+            sharkyState: Act0SharkyCompanionStateV1.confirm,
+            feedbackGrade: Act0SkinFeedbackGradeV1.correct,
+            approvedReaction: Act0SkinSharkyMomentV1.selfFix,
+            eyebrow: 'Correct read',
+            headline: 'Recheck confirmed',
+            support: 'The same clue is marked.',
+          ),
+        ),
+      ),
+    );
+    expectSlot(tester, Act0SkinSharkyMomentV1.selfFix);
+    final image = tester.widget<Image>(
+      find.descendant(of: expression, matching: find.byType(Image)),
+    );
+    expect(
+      (image.image as AssetImage).assetName,
+      endsWith('r59/sharky-self-repair-56pt@3x.png'),
+    );
+  });
 }
