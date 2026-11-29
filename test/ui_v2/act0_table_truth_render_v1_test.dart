@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_gate_v1.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/app_root.dart';
@@ -1561,6 +1562,7 @@ void main() {
         String id, {
         bool feedback = false,
         double textScale = 1,
+        Locale locale = const Locale('en'),
       }) async {
         final task = Act0ShellStateV1.sample
             .lessonById(lesson)
@@ -1568,6 +1570,9 @@ void main() {
             .firstWhere((t) => t.taskId == id);
         await t.pumpWidget(
           MaterialApp(
+            locale: locale,
+            supportedLocales: const [Locale('en'), Locale('ru')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(
                 context,
@@ -1652,6 +1657,20 @@ void main() {
         await t.pumpAndSettle();
         expect(choice.hitTestable(), findsOneWidget);
       }
+      await mount(
+        'price_checkpoint',
+        'w4_checkpoint_price',
+        textScale: 1.6,
+        locale: const Locale('ru'),
+      );
+      expect(shelf, findsOneWidget);
+      expect(
+        find.descendant(
+          of: shelf,
+          matching: find.textContaining(RegExp('[А-Яа-яЁё]')),
+        ),
+        findsWidgets,
+      );
     },
   );
 }

@@ -4673,6 +4673,14 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       );
     }
 
+    // Both a played hand and an authored hypothetical can need caption facts.
+    final showDecisionPremise =
+        isDrill &&
+        !isTeaching &&
+        runner.selectedOptionId == null &&
+        (runner.table.decisionSeatId != null ||
+            runner.table.showDecisionPremise);
+
     Widget buildIntegratedPrompt({
       bool focusPointsUp = false,
       bool masterTable = false,
@@ -4804,14 +4812,6 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             'asm05_new_known_holes_turn_call_10',
             'asm05_new_known_holes_turn_call_40',
           }.contains(widget.selectedTaskId);
-      // A played hand and an explicitly authored hypothetical scenario can
-      // both require caption facts. Feedback and hints have their own slots.
-      final showDecisionPremise =
-          isDrill &&
-          !isTeaching &&
-          runner.selectedOptionId == null &&
-          (runner.table.decisionSeatId != null ||
-              runner.table.showDecisionPremise);
       final support = showDecisionPremise
           ? act0LearnerFacingPremisesV1(runner.caption)
           : showAsm05ModelAssumptions
@@ -4893,7 +4893,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           !isTeaching &&
           !hasSeatTargets &&
           !isExplicitAnswer &&
-          (question.runes.length > 80 || runner.table.showDecisionPremise) &&
+          (question.runes.length > 80 || showDecisionPremise) &&
           (sceneViewport.height < 690 || media.textScaler.scale(1) >= 1.3);
       // The action shelf must leave the table readable even
       // when later Act0 worlds show a long street replay above the answers.
