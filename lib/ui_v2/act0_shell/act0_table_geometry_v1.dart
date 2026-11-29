@@ -21,6 +21,8 @@ class TableGeometryV1 {
         boardCardWidth: registration.profile.boardCardWidth,
         heroCardTilt: registration.profile.heroCardTilt,
         registeredCardClearance: true,
+        masterTable:
+            registration.profile.framing == Act0SceneFramingV1.masterTable,
       );
 
   /// Placeholder ring, starting at the hero and continuing in source order.
@@ -80,6 +82,7 @@ class TableGeometryV1 {
     required this.boardCardWidth,
     required this.heroCardTilt,
     this.registeredCardClearance = false,
+    this.masterTable = false,
   });
 
   final Size viewport;
@@ -89,6 +92,7 @@ class TableGeometryV1 {
   final Offset boardAnchor, potAnchor, streetAnchor, clueAnchor;
   final double heroCardWidth, opponentCardWidth, boardCardWidth, heroCardTilt;
   final bool registeredCardClearance;
+  final bool masterTable;
 
   Offset normalizedViewportPoint(Offset anchor) {
     final point = map(anchor);
@@ -102,7 +106,7 @@ class TableGeometryV1 {
   /// Offsets are logical pixels rather than a new art calibration.
   Offset seatIdentityPoint(int slot) {
     final point = map(seatAnchors[slot]);
-    final clearance = registeredCardClearance
+    final clearance = registeredCardClearance && !masterTable
         ? switch (slot) {
             2 => const Offset(-15, 0),
             3 => const Offset(0, -7),

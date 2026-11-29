@@ -1925,3 +1925,51 @@ class _SeatPlacementV1 extends StatelessWidget {
     );
   }
 }
+
+/// Fixed soft masks over the photographed cast. Source fold state controls
+/// only opacity. Live commitments, names and cards are painted above them.
+class _R58FoldedPortraitsV1 extends StatelessWidget {
+  const _R58FoldedPortraitsV1({
+    required this.registration,
+    required this.seats,
+  });
+
+  final Act0SceneRegistrationV1 registration;
+  final List<Act0SeatStateV1> seats;
+
+  @override
+  Widget build(BuildContext context) {
+    final sourceSize = registration.profile.sourceSize;
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          for (var index = 1; index < seats.length; index++)
+            if (seats[index].isFolded || !seats[index].isInHand)
+              Positioned.fromRect(
+                rect: registration.mapRect(
+                  Rect.fromLTRB(
+                    act0R58PortraitRegionsV1[index].left / sourceSize.width,
+                    act0R58PortraitRegionsV1[index].top / sourceSize.height,
+                    act0R58PortraitRegionsV1[index].right / sourceSize.width,
+                    act0R58PortraitRegionsV1[index].bottom / sourceSize.height,
+                  ),
+                ),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      radius: .48,
+                      colors: [
+                        Color(0xBD020E13),
+                        Color(0x80020E13),
+                        Color(0x00020E13),
+                      ],
+                      stops: [0, .48, 1],
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}

@@ -4671,7 +4671,10 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       );
     }
 
-    Widget buildIntegratedPrompt({bool focusPointsUp = false}) {
+    Widget buildIntegratedPrompt({
+      bool focusPointsUp = false,
+      bool masterTable = false,
+    }) {
       // Academy scene copy only; legacy table locale helpers remain frozen.
       final isRu = act0AcademyLanguageV1(context) == 'ru';
       final phase = isTheory || isTeaching
@@ -4819,7 +4822,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           : (runner.lessonId == 'w10_vs_nit_open_wider' ||
                 runner.lessonId == 'w10_overbluff_punish')
           ? runner.caption
-          : hasSeatTargets
+          : hasSeatTargets || masterTable
           ? ''
           : (isRu && act0AcademyW1InstructionTaskV1(widget.selectedTaskId)
                 ? '\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u043D\u044B\u0439 \u0432\u0430\u0440\u0438\u0430\u043D\u0442 \u043D\u0438\u0436\u0435.'
@@ -4872,6 +4875,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
 
     Widget buildRunnerScreen({Act0SceneRegistrationV1? registration}) {
       final registeredScene = registration != null;
+      final masterTable =
+          registration?.profile.framing == Act0SceneFramingV1.masterTable;
       // The action shelf must leave the registered table readable even
       // when later Act0 worlds show a long street replay above the answers.
       final decisionShelfMaxHeight =
@@ -4930,7 +4935,10 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                       ),
                       primary: false,
                       physics: const ClampingScrollPhysics(),
-                      child: buildIntegratedPrompt(focusPointsUp: true),
+                      child: buildIntegratedPrompt(
+                        focusPointsUp: true,
+                        masterTable: masterTable,
+                      ),
                     ),
                   ),
                   if (isReview && feedbackExplanation.trim().isNotEmpty)
@@ -5042,7 +5050,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                   !isTeaching &&
                   hasSeatTargets &&
                   runner.table.decisionSeatId == null,
-              child: buildIntegratedPrompt(),
+              child: buildIntegratedPrompt(masterTable: masterTable),
             ),
           ],
           if (taskCycleEnvelope.usesFixedLowerSlot &&
@@ -5117,15 +5125,22 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: <Color>[
-                              Act0ShellTokensV1.surface2.withValues(
-                                alpha: 0.62,
-                              ),
-                              Act0ShellTokensV1.surface2.withValues(
-                                alpha: 0.95,
-                              ),
-                              Act0ShellTokensV1.surface,
-                            ],
+                            colors: masterTable
+                                ? [
+                                    Act0SkinTokensV1.academyBackground
+                                        .withValues(alpha: .4),
+                                    Act0SkinTokensV1.academyBackground,
+                                    Act0SkinTokensV1.academyBackground,
+                                  ]
+                                : [
+                                    Act0ShellTokensV1.surface2.withValues(
+                                      alpha: 0.62,
+                                    ),
+                                    Act0ShellTokensV1.surface2.withValues(
+                                      alpha: 0.95,
+                                    ),
+                                    Act0ShellTokensV1.surface,
+                                  ],
                             stops: const <double>[0, 0.34, 1],
                           ),
                           border: Border(
@@ -5228,8 +5243,25 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           ),
       },
     );
+    // R58's painted stage was reviewed on these two source compositions.
+    // Other lessons keep their established table until their denser overlays
+    // clear the same checks. Keep this per task, independent of its phase.
+    final usesMasterTable =
+        kAct0R58MasterTable &&
+        const {
+          'what_poker_is_theory',
+          'what_poker_is_find_hero',
+          'first_table_guide_one_clear_choice',
+          'w1_shared_card_access',
+          'first_table_guide_shared_cards_repair',
+          'w4_checkpoint_price',
+        }.contains(widget.selectedTaskId);
+    final sceneProfile = usesMasterTable
+        ? act0R58MasterTableProfileV1
+        : act0PremiumTableSceneProfileV1;
     return Act0F7SceneGateV1(
       source: source,
+      profile: sceneProfile,
       enabled:
           kAct0F7TableScenePreview &&
           Localizations.localeOf(context).languageCode == 'en',
@@ -5238,18 +5270,31 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         key: const Key('act0_f7_registered_scene'),
         builder: (context, constraints) {
           final registration = profile.register(constraints.biggest);
+          final masterTable = profile.framing == Act0SceneFramingV1.masterTable;
+          final sceneBackground = masterTable
+              ? Act0SkinTokensV1.academyBackground
+              : Act0ShellTokensV1.surface;
           final scrimBottom = profile.headerScrimBottom;
           final shelfTop = profile.controlShelfTop;
           return Stack(
             fit: StackFit.expand,
             children: [
+              if (masterTable) ColoredBox(color: sceneBackground),
               TableSkinScopeV1.of(context).registeredFelt(image, registration),
+              if (masterTable)
+                _R58FoldedPortraitsV1(
+                  registration: registration,
+                  seats: _visualSeatOrder(presentationTable.seats),
+                ),
               if (scrimBottom != null)
                 Positioned(
                   left: 0,
                   right: 0,
                   top: 0,
-                  height: registration.map(Offset(0, scrimBottom)).dy,
+                  height: registration
+                      .map(Offset(0, scrimBottom))
+                      .dy
+                      .clamp(0.0, registration.viewport.height),
                   child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
@@ -5257,8 +5302,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Act0ShellTokensV1.surface.withValues(alpha: .86),
-                            Act0ShellTokensV1.surface.withValues(alpha: 0),
+                            sceneBackground.withValues(alpha: .86),
+                            sceneBackground.withValues(alpha: 0),
                           ],
                         ),
                       ),
@@ -5269,17 +5314,20 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 Positioned(
                   left: 0,
                   right: 0,
-                  top: registration.map(Offset(0, shelfTop)).dy,
+                  top: registration
+                      .map(Offset(0, shelfTop))
+                      .dy
+                      .clamp(0.0, registration.viewport.height),
                   bottom: 0,
-                  child: const IgnorePointer(
+                  child: IgnorePointer(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Color(0x00000000),
-                            Act0ShellTokensV1.surface,
+                            sceneBackground.withValues(alpha: 0),
+                            sceneBackground,
                           ],
                         ),
                       ),
@@ -5296,7 +5344,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       foregroundBuilder: (context, registered) => LayoutBuilder(
         builder: (context, constraints) => buildRunnerScreen(
           registration: registered
-              ? act0PremiumTableSceneProfileV1.register(constraints.biggest)
+              ? sceneProfile.register(constraints.biggest)
               : null,
         ),
       ),

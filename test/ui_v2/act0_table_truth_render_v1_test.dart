@@ -243,7 +243,13 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     expect(
-      await tester.runAsync(() => Act0F7SceneGateV1.premiumStore.warmUp()),
+      await tester.runAsync(
+        () =>
+            (kAct0R58MasterTable
+                    ? Act0F7SceneGateV1.masterTableStore
+                    : Act0F7SceneGateV1.premiumStore)
+                .warmUp(),
+      ),
       isNotNull,
     );
 
