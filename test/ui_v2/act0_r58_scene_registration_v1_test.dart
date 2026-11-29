@@ -92,8 +92,16 @@ void main() {
           height: 28,
         );
 
+        final cardWidth =
+            registration.destinationRect.width * profile.opponentCardWidth;
+        final cardBacks = Rect.fromCenter(
+          center: ownerCards,
+          width: cardWidth * (2 + 4 / 22),
+          height: cardWidth * 1.16,
+        );
         expect(commitment.dy, lessThan(ownerCards.dy));
         expect(marker.overlaps(portraitBounds), isFalse);
+        expect(marker.overlaps(cardBacks), isFalse);
         expect(
           geometry.commitmentPoint(owner, farRevealedHeadsUp: false, bet: bet),
           geometry.normalizedViewportPoint(profile.betAnchorsFromHero[owner]),

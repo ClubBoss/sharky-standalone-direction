@@ -396,7 +396,7 @@ const act0R58MasterTableProfileV1 = Act0SceneProfileV1(
 /// lower portrait. Larger action markers retain the live betting lane.
 const act0R58UpperBlindPostAnchorsV1 = {
   2: Offset(325 / 965, 660 / 1630),
-  4: Offset(735 / 965, 660 / 1630),
+  4: Offset(693 / 965, 644 / 1630),
 };
 
 /// Portrait regions in the R58 plate, excluding the live data overlays.
