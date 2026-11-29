@@ -20,6 +20,13 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_table_presentation_config_v
 import '../support/act0_catalog_snapshot_v1.dart';
 import '../support/act0_source_choreography_test_wait_v1.dart';
 
+Future<ui.Image?> _warmRegisteredArt() async {
+  if (kAct0R58MasterTable) {
+    expect(await Act0F7SceneGateV1.masterTableStore.warmUp(), isNotNull);
+  }
+  return Act0F7SceneGateV1.premiumStore.warmUp();
+}
+
 Rect _paintedTableBounds(WidgetTester tester) {
   final plate = find.byKey(const Key('act0_f7_baked_room_cast_hero'));
   if (plate.evaluate().isEmpty) {
@@ -242,16 +249,7 @@ void main() {
     tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    expect(
-      await tester.runAsync(
-        () =>
-            (kAct0R58MasterTable
-                    ? Act0F7SceneGateV1.masterTableStore
-                    : Act0F7SceneGateV1.premiumStore)
-                .warmUp(),
-      ),
-      isNotNull,
-    );
+    expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
 
     await tester.pumpWidget(const AppRoot());
     await tester.pumpAndSettle();
@@ -356,12 +354,7 @@ void main() {
           tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
           addTearDown(tester.view.reset);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          expect(
-            await tester.runAsync(
-              () => Act0F7SceneGateV1.premiumStore.warmUp(),
-            ),
-            isNotNull,
-          );
+          expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
           for (final scale in [1.0, 1.3]) {
             for (final phase in [
               if (source.teachingSteps.isNotEmpty) Act0LessonPhaseV1.theory,
@@ -525,12 +518,7 @@ void main() {
           tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
           addTearDown(tester.view.reset);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          expect(
-            await tester.runAsync(
-              () => Act0F7SceneGateV1.premiumStore.warmUp(),
-            ),
-            isNotNull,
-          );
+          expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
           Offset? referenceChip;
           Rect? referenceTable;
           for (final scale in [1.0, 1.3]) {
@@ -781,12 +769,7 @@ void main() {
           tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
           addTearDown(tester.view.reset);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          expect(
-            await tester.runAsync(
-              () => Act0F7SceneGateV1.premiumStore.warmUp(),
-            ),
-            isNotNull,
-          );
+          expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
           for (final scale in [1.0, 1.3]) {
             Rect? referenceTable;
             Offset? referenceStreet;
@@ -1135,10 +1118,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
       addTearDown(tester.view.reset);
-      expect(
-        await tester.runAsync(() => Act0F7SceneGateV1.premiumStore.warmUp()),
-        isNotNull,
-      );
+      expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
 
       final source = task.runner;
       final wrong = source.options

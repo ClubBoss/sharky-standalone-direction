@@ -19,6 +19,7 @@ class _SeatNodeV1 extends StatelessWidget {
     this.showCards = true,
     this.showDealerMarker = true,
     this.registeredScene = false,
+    this.masterTable = false,
   });
 
   final Act0SeatStateV1 seat;
@@ -43,7 +44,7 @@ class _SeatNodeV1 extends StatelessWidget {
   /// column's dead vertical space only. No type size, no plate width, no
   /// content changes.
   final bool compactInformativeColumn;
-  final bool showCards, showDealerMarker, registeredScene;
+  final bool showCards, showDealerMarker, registeredScene, masterTable;
 
   @override
   Widget build(BuildContext context) {
@@ -78,11 +79,17 @@ class _SeatNodeV1 extends StatelessWidget {
         ? Act0ShellTokensV1.info
         : hero
         ? Act0ShellTokensV1.text
+        : masterTable
+        ? (folded
+              ? Act0SkinTokensV1.academyMuted
+              : Act0SkinTokensV1.academyOnSurface)
         : isPassive
         ? (refined ? Act0ShellTokensV1.textDim : Act0ShellTokensV1.textMuted)
         : (refined ? Act0ShellTokensV1.textMuted : Act0ShellTokensV1.text);
     final subLabelColor = hero
         ? Act0ShellTokensV1.textMuted
+        : masterTable
+        ? Act0SkinTokensV1.academyMuted
         : isPassive
         ? (refined
               ? Act0ShellTokensV1.textDim.withValues(alpha: 0.65)
@@ -131,7 +138,7 @@ class _SeatNodeV1 extends StatelessWidget {
     final occupiedOpacity = !seat.isOccupied
         ? 0.42
         : folded || !seat.isInHand
-        ? 0.58
+        ? (masterTable ? .88 : .58)
         : 1.0;
     final node = Container(
       key: Key('act0_shell_seat_node_${seat.seatId}'),

@@ -149,6 +149,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
     this.theorySupportMaxLines = 4,
     this.showCoach = true,
     this.focusPointsUp = false,
+    this.academyComposition = false,
     this.focusLabel,
     this.progressLabel,
   });
@@ -173,6 +174,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
   final int theorySupportMaxLines;
   final bool showCoach;
   final bool focusPointsUp;
+  final bool academyComposition;
   final String? focusLabel;
   final String? progressLabel;
 
@@ -231,11 +233,17 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
         color: hasReason ? Act0ShellTokensV1.textMuted : Act0ShellTokensV1.text,
         fontSize: hasReason
             ? 12
+            : academyComposition
+            ? 17
             : showSpokenSurface
             ? 16.4
             : 16.0,
-        fontWeight: hasReason ? FontWeight.w700 : FontWeight.w900,
-        height: showSpokenSurface ? 1.10 : 1.08,
+        fontWeight: hasReason
+            ? FontWeight.w700
+            : academyComposition
+            ? FontWeight.w800
+            : FontWeight.w900,
+        height: academyComposition || showSpokenSurface ? 1.12 : 1.08,
       ),
     );
 

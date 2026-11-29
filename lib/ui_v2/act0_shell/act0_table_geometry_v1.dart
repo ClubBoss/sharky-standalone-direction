@@ -251,3 +251,196 @@ class Act0NineSeatDebugScopeV1 extends InheritedWidget {
   bool updateShouldNotify(Act0NineSeatDebugScopeV1 oldWidget) =>
       enabled != oldWidget.enabled;
 }
+
+/// Applies the same registration, seat order, and visible-fact slots used by
+/// the painter to every frame of a task before selecting the R58 plate.
+/// Uncertified combinations retain their existing renderer.
+bool _masterTableFitsV1(
+  BuildContext context,
+  Size viewport,
+  Act0F7SceneSourceV1 source,
+) {
+  const profile = act0R58MasterTableProfileV1;
+  if (viewport.width < 350 ||
+      viewport.height < 600 ||
+      viewport.height < viewport.width ||
+      !act0F7SceneCompatibilityV1(source, profile: profile).canUsePng) {
+    return false;
+  }
+  final geometry = TableGeometryV1.registered(profile.register(viewport));
+  final actualScale = MediaQuery.textScalerOf(context).scale(9) / 9;
+  // Reserve the enlarged-text footprint up front within the usual range so
+  // Decision and Feedback share the same camera even if text size changes.
+  final scale = math.max(1.3, actualScale);
+  final scaler = TextScaler.linear(scale);
+  final usable = (Offset.zero & viewport).deflate(.5);
+  final artWidth = geometry.referenceWidth;
+  final heroWidth = artWidth * profile.heroCardWidth;
+  final opponentWidth = artWidth * profile.opponentCardWidth;
+  final boardWidth = artWidth * profile.boardCardWidth;
+
+  // Keep card characters legible and keep the reserved space for the three
+  // learning controls below the hero carrier in a compact viewport.
+  if (heroWidth < 27 || boardWidth < 21 || scale > 1.75) return false;
+
+  double textWidth(String value, double size) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: value,
+        style: TextStyle(fontSize: size, fontWeight: FontWeight.w800),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  bool fits(Act0TableStateV1 table) {
+    final seats = _visualSeatOrder(table.seats);
+    final price = table.toCallLabel.trim().isNotEmpty;
+    final board = table.boardCards.length;
+    final far = seats[3];
+    final farRevealedHeadsUp =
+        far.isOccupied &&
+        far.isInHand &&
+        !far.isFolded &&
+        far.cardsVisibleMode == Act0CardsVisibleModeV1.faceUp &&
+        far.holeCards.length == 2 &&
+        seats[2].isFolded &&
+        seats[4].isFolded &&
+        seats.where((s) => s.isOccupied && s.isInHand && !s.isFolded).length ==
+            2;
+    final geometryBoxes = <Rect>[];
+    bool add(Offset center, double width, double height) {
+      final bounds = Rect.fromCenter(
+        center: center,
+        width: width,
+        height: height,
+      );
+      if (!usable.contains(bounds.topLeft) ||
+          !usable.contains(bounds.bottomRight) ||
+          geometryBoxes.any(bounds.overlaps)) {
+        return false;
+      }
+      geometryBoxes.add(bounds);
+      return true;
+    }
+
+    Offset viewportPoint(Offset normalized) =>
+        Offset(normalized.dx * viewport.width, normalized.dy * viewport.height);
+
+    for (var i = 0; i < seats.length; i++) {
+      final seat = seats[i];
+      final hero = seat.isHero;
+      final live = seat.isOccupied && seat.isInHand && !seat.isFolded;
+      final visible = hero ? table.heroCards : seat.holeCards;
+      if (visible.isNotEmpty &&
+          (hero ||
+              (live && seat.cardsVisibleMode != Act0CardsVisibleModeV1.none))) {
+        final back =
+            !hero && seat.cardsVisibleMode == Act0CardsVisibleModeV1.faceDown;
+        final cardWidth = hero ? heroWidth : opponentWidth;
+        final pairGap =
+            4 * cardWidth / (back ? 22 : Act0ShellTokensV1.heroCardWidth);
+        final ratio = back
+            ? 1.16
+            : Act0ShellTokensV1.heroCardHeight /
+                  Act0ShellTokensV1.heroCardWidth;
+        final center = geometry.map(
+          geometry.holeCardsAnchor(
+            i,
+            revealedOpponent: !hero && !back,
+            hasPrice: price,
+          ),
+        );
+        if (!add(
+          center,
+          visible.length * cardWidth + (visible.length - 1) * pairGap,
+          cardWidth * ratio,
+        ))
+          return false;
+      }
+      if (seat.bet case final bet? when !seat.isFolded) {
+        final named =
+            bet.kind != Act0SeatBetKindV1.post ||
+            (bet.label != 'SB' && bet.label != 'BB');
+        final center = viewportPoint(
+          geometry.commitmentPoint(i, farRevealedHeadsUp: farRevealedHeadsUp),
+        );
+        final width = math.max(
+          textWidth(bet.amountLabel, 7.8),
+          named ? textWidth(bet.label, 6.1) + 8 : 13.0,
+        );
+        if (!add(
+          center,
+          width + 12,
+          (named ? 22 + 14 * scale : 19 + 8 * scale),
+        ))
+          return false;
+      }
+    }
+    if (board > 0) {
+      final gap = boardWidth * 5 / Act0ShellTokensV1.boardCardWidth;
+      final center = geometry.map(profile.boardAnchor);
+      for (var i = 0; i < board; i++) {
+        if (!add(
+          center.translate((i - 2) * (boardWidth + gap), 0),
+          boardWidth,
+          boardWidth * 43 / 31,
+        ))
+          return false;
+      }
+    }
+    final pot = act0RuntimeLocalizedPotLabelV1(context, table.potLabel);
+    final call = act0RuntimeLocalizedToCallLabelV1(context, table.toCallLabel);
+    final potWidth =
+        textWidth(pot, 9) + 25 + (price ? textWidth(call, 9) + 28 : 0);
+    if (!add(
+      geometry.map(profile.potAnchor),
+      math.min(potWidth, artWidth * (price ? .60 : .25)),
+      8 + 12 * scale,
+    ))
+      return false;
+    final ordinary = table.centerLabel.trim();
+    final hasCue =
+        ordinary.isNotEmpty &&
+        ordinary != 'Blinds posted' &&
+        ordinary != 'Action on hero';
+    final cueOffset =
+        board == 0 && hasCue && far.bet?.kind == Act0SeatBetKindV1.post
+        ? 15.0
+        : 0.0;
+    if (!add(
+      geometry.map(profile.streetAnchor).translate(0, cueOffset),
+      textWidth(
+        act0RuntimeLocalizedStreetLabelV1(
+          context,
+          table.streetLabel,
+        ).toUpperCase(),
+        8.5,
+      ),
+      9 * scale,
+    ))
+      return false;
+    if (hasCue || table.focusCalloutLabel.trim().isNotEmpty) {
+      final clue = table.focusCalloutLabel.trim().isEmpty
+          ? ordinary
+          : table.focusCalloutLabel;
+      final width =
+          textWidth(act0RuntimeLocalizedCenterLabelV1(context, clue), 8.8) + 16;
+      final maxWidth = artWidth * .245;
+      if (!add(
+        geometry.map(profile.clueAnchor).translate(0, cueOffset),
+        math.min(width, maxWidth),
+        (width > maxWidth ? 17.6 : 8.8) * scale + 8,
+      ))
+        return false;
+    }
+    return true;
+  }
+
+  return source.tables.values.every(fits);
+}

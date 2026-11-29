@@ -816,6 +816,7 @@ class _Act0TableV1 extends StatelessWidget {
             showCards: false,
             showDealerMarker: false,
             registeredScene: true,
+            masterTable: geometry.masterTable,
           ),
           at(
             'act0_f7_dealer_anchor_${seats[i].seatId}',
@@ -1854,6 +1855,7 @@ class _SeatPlacementV1 extends StatelessWidget {
     this.showCards = true,
     this.showDealerMarker = true,
     this.registeredScene = false,
+    this.masterTable = false,
   });
 
   final int slot;
@@ -1874,7 +1876,7 @@ class _SeatPlacementV1 extends StatelessWidget {
   final Act0TableIdentityPolicyV1 identityPolicy;
   final bool depthTieredPrototype;
   final bool compactInformativeColumn;
-  final bool showCards, showDealerMarker, registeredScene;
+  final bool showCards, showDealerMarker, registeredScene, masterTable;
 
   @override
   Widget build(BuildContext context) {
@@ -1903,6 +1905,7 @@ class _SeatPlacementV1 extends StatelessWidget {
             showCards: showCards,
             showDealerMarker: showDealerMarker,
             registeredScene: registeredScene,
+            masterTable: masterTable,
             compactInformativeColumn: compactInformativeColumn,
             seat: seat,
             heroCards: heroCards,

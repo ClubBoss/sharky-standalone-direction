@@ -22,6 +22,7 @@ import 'act0_attempt_replay_screen_v1.dart';
 import 'act0_scene_profile_v1.dart';
 import 'act0_f7_scene_source_v1.dart';
 import 'act0_f7_scene_gate_v1.dart';
+import 'act0_f7_scene_compatibility_v1.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -4688,7 +4689,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           : isReview
           ? Act0LearningScenePhaseV3.feedbackCorrect
           : Act0LearningScenePhaseV3.tableTask;
-      final purpose = isTheory || isTeaching
+      final purpose = isTheory || isTeaching || (masterTable && !isReview)
           ? ''
           : isRepairedFeedback
           ? _fixedFeedbackLabelV1(
@@ -4871,6 +4872,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             (showAsm05ModelAssumptions || showDecisionPremise),
         theorySupportMaxLines: usesPagedW1TableTheory ? 5 : 4,
         focusPointsUp: focusPointsUp,
+        academyComposition: masterTable,
         showCoach: widget.showDecisionCoach,
         focusLabel: focusLabel,
         progressLabel: progressLabel,
@@ -5275,111 +5277,110 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           ),
       },
     );
-    // R58's painted stage was reviewed on these two source compositions.
-    // Other lessons keep their established table until their denser overlays
-    // clear the same checks. Keep this per task, independent of its phase.
-    final usesMasterTable =
-        kAct0R58MasterTable &&
-        const {
-          'what_poker_is_theory',
-          'what_poker_is_find_hero',
-          'first_table_guide_one_clear_choice',
-          'w1_shared_card_access',
-          'first_table_guide_shared_cards_repair',
-          'w4_checkpoint_price',
-        }.contains(widget.selectedTaskId);
-    final sceneProfile = usesMasterTable
-        ? act0R58MasterTableProfileV1
-        : act0PremiumTableSceneProfileV1;
-    return Act0F7SceneGateV1(
-      source: source,
-      profile: sceneProfile,
-      enabled:
-          kAct0F7TableScenePreview &&
-          Localizations.localeOf(context).languageCode == 'en',
-      originalBuilder: originalScene,
-      registeredBuilder: (context, image, profile) => LayoutBuilder(
-        key: const Key('act0_f7_registered_scene'),
-        builder: (context, constraints) {
-          final registration = profile.register(constraints.biggest);
-          final masterTable = profile.framing == Act0SceneFramingV1.masterTable;
-          final sceneBackground = masterTable
-              ? Act0SkinTokensV1.academyBackground
-              : Act0ShellTokensV1.surface;
-          final scrimBottom = profile.headerScrimBottom;
-          final shelfTop = profile.controlShelfTop;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              if (masterTable) ColoredBox(color: sceneBackground),
-              TableSkinScopeV1.of(context).registeredFelt(image, registration),
-              if (masterTable)
-                _R58FoldedPortraitsV1(
-                  registration: registration,
-                  seats: _visualSeatOrder(presentationTable.seats),
-                ),
-              if (scrimBottom != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: registration
-                      .map(Offset(0, scrimBottom))
-                      .dy
-                      .clamp(0.0, registration.viewport.height),
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            sceneBackground.withValues(alpha: .86),
-                            sceneBackground.withValues(alpha: 0),
-                          ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final language = Localizations.localeOf(context).languageCode;
+        final master =
+            kAct0R58MasterTable &&
+            (language == 'en' || language == 'ru') &&
+            _masterTableFitsV1(context, constraints.biggest, source);
+        final sceneProfile = master
+            ? act0R58MasterTableProfileV1
+            : act0PremiumTableSceneProfileV1;
+        return Act0F7SceneGateV1(
+          source: source,
+          profile: sceneProfile,
+          enabled: kAct0F7TableScenePreview && (master || language == 'en'),
+          originalBuilder: originalScene,
+          registeredBuilder: (context, image, profile) => LayoutBuilder(
+            key: const Key('act0_f7_registered_scene'),
+            builder: (context, constraints) {
+              final registration = profile.register(constraints.biggest);
+              final masterTable =
+                  profile.framing == Act0SceneFramingV1.masterTable;
+              final sceneBackground = masterTable
+                  ? Act0SkinTokensV1.academyBackground
+                  : Act0ShellTokensV1.surface;
+              final scrimBottom = profile.headerScrimBottom;
+              final shelfTop = profile.controlShelfTop;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (masterTable) ColoredBox(color: sceneBackground),
+                  TableSkinScopeV1.of(
+                    context,
+                  ).registeredFelt(image, registration),
+                  if (masterTable)
+                    _R58FoldedPortraitsV1(
+                      registration: registration,
+                      seats: _visualSeatOrder(presentationTable.seats),
+                    ),
+                  if (scrimBottom != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: registration
+                          .map(Offset(0, scrimBottom))
+                          .dy
+                          .clamp(0.0, registration.viewport.height),
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                sceneBackground.withValues(alpha: .86),
+                                sceneBackground.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              if (shelfTop != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: registration
-                      .map(Offset(0, shelfTop))
-                      .dy
-                      .clamp(0.0, registration.viewport.height),
-                  bottom: 0,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            sceneBackground.withValues(alpha: 0),
-                            sceneBackground,
-                          ],
+                  if (shelfTop != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: registration
+                          .map(Offset(0, shelfTop))
+                          .dy
+                          .clamp(0.0, registration.viewport.height),
+                      bottom: 0,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                sceneBackground.withValues(alpha: 0),
+                                sceneBackground,
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
+                  Positioned.fill(
+                    child: buildPhysicalTableV1(
+                      sceneRegistration: registration,
+                    ),
                   ),
-                ),
-              Positioned.fill(
-                child: buildPhysicalTableV1(sceneRegistration: registration),
-              ),
-            ],
-          );
-        },
-      ),
-      foregroundBuilder: (context, registered) => LayoutBuilder(
-        builder: (context, constraints) => buildRunnerScreen(
-          registration: registered
-              ? sceneProfile.register(constraints.biggest)
-              : null,
-        ),
-      ),
+                ],
+              );
+            },
+          ),
+          foregroundBuilder: (context, registered) => LayoutBuilder(
+            builder: (context, constraints) => buildRunnerScreen(
+              registration: registered
+                  ? sceneProfile.register(constraints.biggest)
+                  : null,
+            ),
+          ),
+        );
+      },
     );
   }
 }

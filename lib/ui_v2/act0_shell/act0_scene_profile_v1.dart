@@ -365,7 +365,7 @@ const act0R58MasterTableProfileV1 = Act0SceneProfileV1(
     Offset(668 / 965, 1225 / 1630),
     Offset(104 / 965, 1187 / 1630),
     Offset(202 / 965, 780 / 1630),
-    Offset(510 / 965, 725 / 1630),
+    Offset(631 / 965, 741 / 1630),
     Offset(812 / 965, 780 / 1630),
     Offset(862 / 965, 1187 / 1630),
   ],
