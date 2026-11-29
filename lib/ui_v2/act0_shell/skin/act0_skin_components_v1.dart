@@ -249,9 +249,11 @@ class Act0SkinSharkyExpressionV1 extends StatelessWidget {
     super.key,
     required this.moment,
     this.size = _T.ringSmall,
+    this.useApprovedReaction = false,
   });
 
   final Act0SkinSharkyMomentV1 moment;
+  final bool useApprovedReaction;
   final double size;
 
   static Color ringColorFor(Act0SkinSharkyMomentV1 moment) {
@@ -266,7 +268,19 @@ class Act0SkinSharkyExpressionV1 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = size >= _T.ringLarge ? 3.0 : 2.0;
+    final large = size >= _T.ringLarge;
+    final border = large ? 3.0 : 2.0;
+    final reaction = !useApprovedReaction
+        ? null
+        : switch (moment) {
+            Act0SkinSharkyMomentV1.hint => 'hint',
+            Act0SkinSharkyMomentV1.mistake => 'miss',
+            Act0SkinSharkyMomentV1.selfFix => 'self-repair',
+            Act0SkinSharkyMomentV1.lessonDone => 'earned',
+            Act0SkinSharkyMomentV1.milestone ||
+            Act0SkinSharkyMomentV1.idle => null,
+          };
+    final crop = large ? 120 : 56;
     return Semantics(
       label: 'Sharky',
       image: true,
@@ -280,18 +294,19 @@ class Act0SkinSharkyExpressionV1 extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Image.asset(
-          switch (moment) {
-            Act0SkinSharkyMomentV1.hint ||
-            Act0SkinSharkyMomentV1.idle => _T.sharkyHintAsset,
-            Act0SkinSharkyMomentV1.mistake => _T.sharkyMistakeAsset,
-            Act0SkinSharkyMomentV1.selfFix => _T.sharkyFixedItAsset,
-            Act0SkinSharkyMomentV1.milestone => _T.sharkyFixedItAsset,
-            Act0SkinSharkyMomentV1.lessonDone => _T.sharkyLessonDoneAsset,
-          },
+          reaction == null
+              ? _T.sharkyHintAsset
+              : 'assets/images/mascot/r59/sharky-$reaction-${crop}pt@3x.png',
           fit: BoxFit.cover,
           alignment: Alignment.topCenter,
           excludeFromSemantics: true,
-          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          errorBuilder: (_, __, ___) => reaction == null
+              ? const SizedBox.shrink()
+              : Image.asset(
+                  _T.sharkyHintAsset,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
         ),
       ),
     );

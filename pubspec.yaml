@@ -171,6 +171,7 @@ flutter:
     - assets/brand/mascot.svg
     - assets/brand/icons/app_icon.svg
     - assets/images/mascot/
+    - assets/images/mascot/r59/
     - content/_meta/
     - content/world1_act0_table_literacy/v1/
     - content/world1_act0_action_literacy/v1/

@@ -140,6 +140,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
     required this.phase,
     required this.sharkyState,
     this.isAssistedFeedback = false,
+    this.approvedReaction,
     this.feedbackGrade,
     required this.eyebrow,
     required this.headline,
@@ -161,6 +162,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
   final Act0SharkyCompanionStateV1 sharkyState;
 
   final bool isAssistedFeedback;
+  final Act0SkinSharkyMomentV1? approvedReaction;
   final Act0SkinFeedbackGradeV1? feedbackGrade;
   final String eyebrow;
   final String headline;
@@ -424,7 +426,8 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
         if (showCoach && sharkyMoment != null) ...[
           Act0SkinSharkyExpressionV1(
             key: const Key('act0_shell_learning_scene_sharky_avatar'),
-            moment: sharkyMoment,
+            moment: approvedReaction ?? sharkyMoment,
+            useApprovedReaction: approvedReaction != null,
           ),
           const SizedBox(width: Act0SkinTokensV1.gapSm),
         ],

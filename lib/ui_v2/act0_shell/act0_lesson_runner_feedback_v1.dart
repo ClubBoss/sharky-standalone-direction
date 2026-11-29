@@ -28,6 +28,7 @@ class Act0FeedbackShellV1 extends StatelessWidget {
     this.isLessonRetryFeedback = false,
     this.localizeW1Ctas = false,
     this.firstValueReceiptLine,
+    this.approvedReaction,
     this.repairReasonLine,
     this.repairResultReceiptLine,
     this.repairOutcomeProofLine,
@@ -75,6 +76,7 @@ class Act0FeedbackShellV1 extends StatelessWidget {
   final bool isLessonRetryFeedback;
   final bool localizeW1Ctas;
   final String? firstValueReceiptLine;
+  final Act0SkinSharkyMomentV1? approvedReaction;
   final String? repairReasonLine;
   final String? repairResultReceiptLine;
   final String? repairOutcomeProofLine;
@@ -233,7 +235,7 @@ class Act0FeedbackShellV1 extends StatelessWidget {
         ? Act0SkinSharkyMomentV1.mistake
         : isAssistedDecision && !isWrong
         ? Act0SkinSharkyMomentV1.hint
-        : null;
+        : approvedReaction;
     final showSharkyCompanion =
         sharkyMoment != null &&
         (!sceneOwnsFeedbackExplanation || isRecoveredSourceRecheck);
@@ -743,7 +745,8 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                         if (showSharkyCompanion) ...[
                           Act0SkinSharkyExpressionV1(
                             key: feedbackSharkySlotKey,
-                            moment: sharkyMoment,
+                            moment: approvedReaction ?? sharkyMoment,
+                            useApprovedReaction: approvedReaction != null,
                           ),
                           const SizedBox(width: Act0SkinTokensV1.gapSm),
                         ] else if (!isCompactRefinedFeedback) ...[

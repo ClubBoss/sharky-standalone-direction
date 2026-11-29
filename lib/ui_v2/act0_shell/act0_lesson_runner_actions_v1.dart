@@ -1529,6 +1529,7 @@ class _TheoryRecallCtaV1 extends StatelessWidget {
 class _DecisionHintPeekV1 extends StatelessWidget {
   const _DecisionHintPeekV1({
     required this.quickHint,
+    required this.showReaction,
     this.localizeW1Ctas = false,
     required this.fullIdeaTitle,
     required this.fullIdeaBlocks,
@@ -1538,6 +1539,7 @@ class _DecisionHintPeekV1 extends StatelessWidget {
   });
 
   final String quickHint;
+  final bool showReaction;
   final bool localizeW1Ctas;
   final String fullIdeaTitle;
   final List<String> fullIdeaBlocks;
@@ -1604,15 +1606,29 @@ class _DecisionHintPeekV1 extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            quickHint,
-            key: const Key('act0_shell_hint_body'),
-            style: Act0ShellTokensV1.body.copyWith(
-              color: Act0ShellTokensV1.textMuted,
-              fontSize: 12.6,
-              height: 1.14,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showReaction) ...[
+                const Act0SkinSharkyExpressionV1(
+                  moment: Act0SkinSharkyMomentV1.hint,
+                  useApprovedReaction: true,
+                ),
+                const SizedBox(width: Act0SkinTokensV1.gapSm),
+              ],
+              Expanded(
+                child: Text(
+                  quickHint,
+                  key: const Key('act0_shell_hint_body'),
+                  style: Act0ShellTokensV1.body.copyWith(
+                    color: Act0ShellTokensV1.textMuted,
+                    fontSize: 12.6,
+                    height: 1.14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
           if (hasFullIdea && !showFullIdea) ...[
             const SizedBox(height: 8),

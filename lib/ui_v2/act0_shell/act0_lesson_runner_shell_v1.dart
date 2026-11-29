@@ -3708,6 +3708,10 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         ? null
         : _DecisionHintPeekV1(
             quickHint: decisionHint.quickHint,
+            showReaction:
+                widget.showDecisionCoach &&
+                !widget.rapidReviewMode &&
+                !isAccessibilityFlow,
             localizeW1Ctas: act0AcademyW1InstructionTaskV1(
               widget.selectedTaskId,
             ),
@@ -3997,7 +4001,20 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             causalFeedback.whyChosen,
           )
         : '';
+    final feedbackReaction =
+        !isReview || !widget.showDecisionCoach || widget.rapidReviewMode
+        ? null
+        : runner.reviewQuality == Act0FeedbackQualityV1.wrong
+        ? Act0SkinSharkyMomentV1.mistake
+        : runner.reviewQuality.passes &&
+              !widget.isAssistedDecision &&
+              widget.isSourceRecheckAttempt &&
+              widget.forceShowRepairOutcomeProof &&
+              (widget.repairOutcomeProofLine?.trim().isNotEmpty ?? false)
+        ? Act0SkinSharkyMomentV1.selfFix
+        : null;
     Widget buildFeedbackShell() => Act0FeedbackShellV1(
+      approvedReaction: feedbackReaction,
       title: act0AcademyW1InstructionV1(
         context,
         widget.selectedTaskId,
@@ -4839,6 +4856,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         phase: phase,
         sharkyState: sharkyState,
         isAssistedFeedback: widget.isAssistedDecision,
+        approvedReaction: feedbackReaction,
         feedbackGrade: feedbackGrade,
         eyebrow: purpose,
         headline: headline,
