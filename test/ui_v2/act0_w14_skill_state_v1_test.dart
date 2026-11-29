@@ -35,7 +35,9 @@ void main() {
     );
     expect(
       find.text(
-        act0CurriculumPilotEnabledV1 ? 'Skills · W1–W1' : 'Skills · W1–W12',
+        act0CurriculumPilotEnabledV1
+            ? 'Curriculum skills · W1–W1'
+            : 'Curriculum skills · W1–W12',
       ),
       findsOneWidget,
     );
@@ -63,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     final skills = find.byKey(const Key('act0_w14_skills'));
     expect(skills, findsOneWidget);
-    expect(find.text('Skills · W1–W12'), findsOneWidget);
+    expect(find.text('Curriculum skills · W1–W12'), findsOneWidget);
     await tester.ensureVisible(skills);
     await tester.tap(skills);
     await tester.pumpAndSettle();
