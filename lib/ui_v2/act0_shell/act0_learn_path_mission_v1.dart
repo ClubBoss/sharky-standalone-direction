@@ -331,17 +331,42 @@ class _CurrentMissionCardV1 extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _learnCopyV1(
-              context,
-              en: firstLessonLanding
-                  ? 'FIRST TABLE GUIDE'
-                  : detailMode
-                  ? 'Lesson read'
-                  : 'Learn route',
-              ru: detailMode ? 'Чтение урока' : 'Маршрут обучения',
-            ),
-            style: Act0SkinTokensV1.sectionLabel,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 36),
+                child: Text(
+                  _learnCopyV1(
+                    context,
+                    en: firstLessonLanding
+                        ? 'FIRST TABLE GUIDE'
+                        : detailMode
+                        ? 'Lesson read'
+                        : 'Learn route',
+                    ru: detailMode ? 'Чтение урока' : 'Маршрут обучения',
+                  ),
+                  style: Act0SkinTokensV1.sectionLabel,
+                ),
+              ),
+              PositionedDirectional(
+                end: 0,
+                top: -4,
+                child: Act0AcademyLeafGlyphV1(
+                  kind: switch (_missionVisualVariantForV1(lesson, task)) {
+                    _MissionVisualVariantV1.cards =>
+                      Act0AcademyLeafGlyphKindV1.cards,
+                    _MissionVisualVariantV1.chips =>
+                      Act0AcademyLeafGlyphKindV1.chips,
+                    _MissionVisualVariantV1.table =>
+                      Act0AcademyLeafGlyphKindV1.table,
+                    _ => Act0AcademyLeafGlyphKindV1.learn,
+                  },
+                  color: Act0SkinTokensV1.academyAccentSoft,
+                  size: 28,
+                ),
+              ),
+            ],
           ),
           Text(
             act0AcademyLessonTitleV1(context, lesson),

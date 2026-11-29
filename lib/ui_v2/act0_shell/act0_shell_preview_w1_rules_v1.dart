@@ -191,66 +191,130 @@ extension _PreviewW1RulesV1 on _Act0ShellPreviewScreenV1State {
         ),
       );
     } else {
-      body = Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Act0SkinTokensV1.screenGutter),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Act0AcademyLeafSurfaceV1(
-              child: Padding(
-                padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
+      body = LayoutBuilder(
+        builder: (context, viewport) {
+          final largeText = MediaQuery.textScalerOf(context).scale(16) >= 20;
+          final photoHeight = (viewport.maxHeight * (largeText ? .25 : .41))
+              .clamp(120.0, 320.0);
+          return SingleChildScrollView(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Semantics(
-                      header: true,
-                      child: const Text(
-                        'Sharky Poker',
-                        style: Act0SkinTokensV1.title,
+                    ExcludeSemantics(
+                      child: SizedBox(
+                        height: photoHeight,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              act0AcademyLeafLoungeBackdropAssetV1,
+                              fit: BoxFit.cover,
+                              alignment: const Alignment(.78, .52),
+                              errorBuilder: (_, _, _) => const ColoredBox(
+                                color: Act0SkinTokensV1.academyRaised,
+                              ),
+                            ),
+                            ColoredBox(
+                              color: Act0SkinTokensV1.academyBackground
+                                  .withValues(alpha: 115 / 255),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: FittedBox(
+                                child: ClipRect(
+                                  child: Align(
+                                    alignment: const Alignment(0, -.12),
+                                    widthFactor: .59,
+                                    heightFactor: .79,
+                                    child: Image.asset(
+                                      Act0SkinTokensV1.sharkyHintAsset,
+                                      errorBuilder: (_, _, _) =>
+                                          const SizedBox.shrink(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: [0.55, 1.0],
+                                  colors: [
+                                    Colors.transparent,
+                                    Act0SkinTokensV1.academyBackground,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: Act0SkinTokensV1.gapLg),
-                    Act0SkinPrimaryButtonV1(
-                      controlKey: const Key('act0_shell_w1_start_basics'),
-                      onPressed: () => _openRulesStartLessonV1('world_1'),
-                      label: 'Start with the basics',
-                    ),
-                    const SizedBox(height: Act0SkinTokensV1.gapSm),
-                    OutlinedButton(
-                      key: const Key('act0_shell_w1_start_check'),
-                      onPressed: _beginW1RulesCheckV1,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Act0SkinTokensV1.academyOnSurface,
-                        minimumSize: const Size.fromHeight(
-                          Act0SkinTokensV1.minTouch,
-                        ),
-                        padding: const EdgeInsets.all(Act0SkinTokensV1.gapSm),
-                        side: const BorderSide(
-                          color: Act0SkinTokensV1.academyLine,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(
-                            Act0SkinTokensV1.radiusControl,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: const Text(
+                              'Sharky Poker',
+                              style: Act0SkinTokensV1.figure,
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: Act0SkinTokensV1.gapXl),
+                          Act0SkinPrimaryButtonV1(
+                            controlKey: const Key('act0_shell_w1_start_basics'),
+                            onPressed: () => _openRulesStartLessonV1('world_1'),
+                            label: 'Start with the basics',
+                          ),
+                          const SizedBox(height: Act0SkinTokensV1.gapSm),
+                          OutlinedButton(
+                            key: const Key('act0_shell_w1_start_check'),
+                            onPressed: _beginW1RulesCheckV1,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor:
+                                  Act0SkinTokensV1.academyOnSurface,
+                              minimumSize: const Size.fromHeight(
+                                Act0SkinTokensV1.minTouch,
+                              ),
+                              padding: const EdgeInsets.all(
+                                Act0SkinTokensV1.gapMd,
+                              ),
+                              side: const BorderSide(
+                                color: Act0SkinTokensV1.academyLine,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  Act0SkinTokensV1.radiusControl,
+                                ),
+                              ),
+                            ),
+                            child: const Text(
+                              'I already play — take the 10-question rules check',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: Act0SkinTokensV1.gapMd),
+                          const Text(
+                            'Stop any time, no penalty',
+                            textAlign: TextAlign.center,
+                            style: Act0SkinTokensV1.secondary,
+                          ),
+                        ],
                       ),
-                      child: const Text(
-                        'I already play — take the 10-question rules check',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    const SizedBox(height: Act0SkinTokensV1.gapSm),
-                    const Text(
-                      'Stop any time, no penalty',
-                      textAlign: TextAlign.center,
-                      style: Act0SkinTokensV1.secondary,
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       );
     }
     return Scaffold(

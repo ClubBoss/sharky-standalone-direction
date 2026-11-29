@@ -58,6 +58,9 @@ enum Act0AcademyLeafGlyphKindV1 {
   privacy,
   terms,
   placement,
+  cards,
+  chips,
+  table,
 }
 
 const String _svgOpenV1 =
@@ -112,6 +115,16 @@ const Map<Act0AcademyLeafGlyphKindV1, String> _glyphBodiesV1 = {
       '<path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z m-4 9 3 3 5-6"/>',
   Act0AcademyLeafGlyphKindV1.terms:
       '<path d="M5 3h9l5 5v13H5Z M14 3v6h5 M9 13h6 M9 17h6"/>',
+  Act0AcademyLeafGlyphKindV1.cards:
+      '<path d="M6 18H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v1"/>'
+      '<rect x="9" y="8" width="11" height="13" rx="2"/>'
+      '<path d="m14.5 11.5 2.5 3-2.5 3-2.5-3Z"/>',
+  Act0AcademyLeafGlyphKindV1.chips:
+      '<ellipse cx="12" cy="6" rx="8" ry="3"/>'
+      '<path d="M4 6v5c0 4 16 4 16 0V6M4 11v5c0 4 16 4 16 0v-5"/>',
+  Act0AcademyLeafGlyphKindV1.table:
+      '<rect x="3.5" y="7.5" width="17" height="9" rx="4.5"/>'
+      '<path d="M8 4.5h2m4 0h2m-8 15h2m4 0h2"/>',
   Act0AcademyLeafGlyphKindV1.placement:
       '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2'
       'L3 9.6l6.2-.9Z"/>',

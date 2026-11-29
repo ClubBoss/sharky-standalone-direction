@@ -1,4 +1,5 @@
 import '../skin/act0_skin_components_v1.dart';
+import 'act0_academy_leaf_style_v1.dart';
 import '../skin/act0_skin_tokens_v1.dart';
 import '../act0_shell_state_v1.dart';
 import '../act0_curriculum_pilot_v1.dart';
@@ -205,9 +206,21 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
                   style: Act0SkinTokensV1.headline,
                 ),
                 const SizedBox(height: Act0SkinTokensV1.gapXs),
-                Text(
-                  '${input.independentAnswers} correct without help · ${input.repairedAnswers} repaired',
-                  style: Act0SkinTokensV1.body,
+                Wrap(
+                  spacing: Act0SkinTokensV1.gapXl,
+                  runSpacing: Act0SkinTokensV1.gapSm,
+                  children: [
+                    _answerCount(
+                      input.independentAnswers,
+                      'Correct without help',
+                      Act0AcademyLeafGlyphKindV1.cards,
+                    ),
+                    _answerCount(
+                      input.repairedAnswers,
+                      'Repaired',
+                      Act0AcademyLeafGlyphKindV1.review,
+                    ),
+                  ],
                 ),
                 if (input.bankedRepairCount > 0)
                   Text(
@@ -317,6 +330,29 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
     );
   }
 
+  Widget _answerCount(
+    int count,
+    String label,
+    Act0AcademyLeafGlyphKindV1 glyph,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Act0AcademyLeafGlyphV1(
+            kind: glyph,
+            color: Act0SkinTokensV1.academyAccentSoft,
+            size: 19,
+          ),
+          const SizedBox(width: Act0SkinTokensV1.gapXs),
+          Text('$count', style: Act0SkinTokensV1.headline),
+        ],
+      ),
+      Text(label, style: Act0SkinTokensV1.secondary),
+    ],
+  );
+
   Widget _skillProgress(BuildContext context) {
     final weak = Act0SkillProgressV1.topNeedsWork(input.skillProgress);
     return Container(
@@ -328,7 +364,7 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Skills', style: Act0SkinTokensV1.headline),
+          const Text('Practice evidence', style: Act0SkinTokensV1.headline),
           const Text(
             'Saved answers, not a mastery score.',
             style: Act0SkinTokensV1.secondary,
@@ -419,7 +455,7 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
   }
 
   Widget _skillsDetails() => _progressDetails(
-    'Skills · W1–W$_skillMapLastWorld',
+    'Curriculum skills · W1–W$_skillMapLastWorld',
     [
       if (input.checkedW1Topics.isNotEmpty) ...[
         const Text(
