@@ -124,7 +124,7 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
     final name = input.displayName?.trim() ?? '';
     return ColoredBox(
       key: const Key('act0_academy_you_leaf'),
-      color: Act0SkinTokensV1.background,
+      color: Act0SkinTokensV1.academyBackground,
       child: ListView(
         key: const Key('act0_academy_you_leaf_scroll'),
         padding: const EdgeInsets.all(Act0SkinTokensV1.screenGutter),
@@ -154,7 +154,12 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
               ),
             )
           else
-            Act0SkinCardV1(
+            Container(
+              padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
+              decoration: Act0SkinTokensV1.cardDecoration(
+                color: Act0SkinTokensV1.academyRaised,
+                borderColor: Act0SkinTokensV1.academyLine,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -177,24 +182,11 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
                         ? 'Your learning, saved'
                         : '${input.completedTaskCount} ${_plural(input.completedTaskCount!, 'task', 'tasks')} completed',
                     key: const Key('act0_academy_you_leaf_tasks'),
-                    style: Act0SkinTokensV1.body,
+                    style: Act0SkinTokensV1.headline.copyWith(
+                      color: Act0SkinTokensV1.academyAccent,
+                    ),
                   ),
-                  if (input.worlds.isNotEmpty)
-                    _progressDetails('Worlds', [
-                      for (final world in input.worlds)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            world.title,
-                            style: Act0SkinTokensV1.body,
-                          ),
-                          subtitle: Text(
-                            world.progressLabel,
-                            style: Act0SkinTokensV1.secondary,
-                          ),
-                        ),
-                    ]),
-                  if (input.skills.isNotEmpty) _skillsDetails(),
+                  const SizedBox(height: Act0SkinTokensV1.gapSm),
                   Act0SkinStatTileV1(
                     label: 'Recent saved decisions',
                     compact: true,
@@ -213,6 +205,22 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
                       key: const Key('act0_academy_you_leaf_reinforced'),
                       style: Act0SkinTokensV1.secondary,
                     ),
+                  if (input.worlds.isNotEmpty)
+                    _progressDetails('Worlds', [
+                      for (final world in input.worlds)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            world.title,
+                            style: Act0SkinTokensV1.body,
+                          ),
+                          subtitle: Text(
+                            world.progressLabel,
+                            style: Act0SkinTokensV1.secondary,
+                          ),
+                        ),
+                    ]),
+                  if (input.skills.isNotEmpty) _skillsDetails(),
                 ],
               ),
             ),
@@ -272,10 +280,16 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
               icon: Icons.history,
               onTap: input.onOpenReview,
             ),
-          if (input.onOpenLearn != null)
+          if (fresh && input.onOpenLearn != null)
+            Act0SkinPrimaryButtonV1(
+              controlKey: const Key('act0_academy_you_leaf_learn'),
+              label: 'Start learning',
+              onPressed: input.onOpenLearn,
+            )
+          else if (input.onOpenLearn != null)
             Act0SkinListRowV1(
               controlKey: const Key('act0_academy_you_leaf_learn'),
-              title: fresh ? 'Start learning' : 'Open Learn',
+              title: 'Open Learn',
               subtitle: 'Return to your learning path',
               icon: Icons.school_outlined,
               onTap: input.onOpenLearn,
@@ -294,8 +308,13 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
 
   Widget _skillProgressCard(BuildContext context) {
     final weak = Act0SkillProgressV1.topNeedsWork(input.skillProgress);
-    return Act0SkinCardV1(
+    return Container(
       key: const Key('act0_you_skill_progress'),
+      padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
+      decoration: Act0SkinTokensV1.cardDecoration(
+        color: Act0SkinTokensV1.academyRaised,
+        borderColor: Act0SkinTokensV1.academyLine,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -422,7 +441,9 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
     key: const Key('act0_w14_skills'),
     subtitle: input.checkedW1Topics.isNotEmpty
         ? 'W1 skipped by rules check'
-        : 'Saved answers, not a mastery score.',
+        : input.skillProgress.isEmpty
+        ? 'Saved answers, not a mastery score.'
+        : null,
   );
 
   Widget _progressDetails(

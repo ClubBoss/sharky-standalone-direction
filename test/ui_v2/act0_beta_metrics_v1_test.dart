@@ -511,9 +511,19 @@ void main() {
         find.byKey(const Key('act0_settings_beta_activity')),
         findsNothing,
       );
-      expect(find.text('Version 1.2.3 (build 45)'), findsOneWidget);
+      final settingsScroll = find.descendant(
+        of: find.byKey(const Key('act0_academy_settings_leaf_scroll')),
+        matching: find.byType(Scrollable),
+      );
+      final version = find.text('Version 1.2.3 (build 45)');
+      await tester.scrollUntilVisible(version, 200, scrollable: settingsScroll);
+      expect(version, findsOneWidget);
       final support = find.byKey(const Key('act0_settings_support'));
-      await tester.ensureVisible(support);
+      await tester.scrollUntilVisible(
+        support,
+        -200,
+        scrollable: settingsScroll,
+      );
       await tester.tap(support);
       await tester.pumpAndSettle();
 

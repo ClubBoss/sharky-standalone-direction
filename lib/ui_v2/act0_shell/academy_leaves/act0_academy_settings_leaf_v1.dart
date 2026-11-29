@@ -3,6 +3,7 @@ import '../skin/act0_skin_components_v1.dart';
 import '../skin/act0_skin_tokens_v1.dart';
 
 import '../act0_settings_view_model_v1.dart';
+import 'act0_academy_leaf_style_v1.dart';
 
 export '../act0_settings_view_model_v1.dart'
     show Act0AcademySettingsLoadStateV1;
@@ -75,45 +76,47 @@ class Act0AcademySettingsLeafV1 extends StatelessWidget {
   final Act0AcademySettingsLeafInputV1 input;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    key: const Key('act0_academy_settings_leaf'),
-    color: Act0SkinTokensV1.background,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Act0SkinTokensV1.screenGutter,
-      ),
-      child: Column(
-        children: [
-          Act0SkinScreenHeaderV1(
-            title: 'Settings',
-            backKey: const Key('act0_academy_settings_leaf_back'),
-            onBack: input.onBack,
-          ),
-          Expanded(
-            child: switch (input.loadState) {
-              Act0AcademySettingsLoadStateV1.loading => const Center(
-                key: Key('act0_academy_settings_leaf_loading'),
-                child: CircularProgressIndicator(
-                  color: Act0SkinTokensV1.academyAccent,
+  Widget build(BuildContext context) {
+    final hasSavedPreferences =
+        input.onSoundChanged != null || input.onHapticsChanged != null;
+    return ColoredBox(
+      key: const Key('act0_academy_settings_leaf'),
+      color: Act0SkinTokensV1.academyBackground,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Act0SkinTokensV1.screenGutter,
+        ),
+        child: Column(
+          children: [
+            Act0SkinScreenHeaderV1(
+              title: 'Settings',
+              backKey: const Key('act0_academy_settings_leaf_back'),
+              onBack: input.onBack,
+            ),
+            Expanded(
+              child: switch (input.loadState) {
+                Act0AcademySettingsLoadStateV1.loading => const Center(
+                  key: Key('act0_academy_settings_leaf_loading'),
+                  child: CircularProgressIndicator(
+                    color: Act0SkinTokensV1.academyAccent,
+                  ),
                 ),
-              ),
-              Act0AcademySettingsLoadStateV1.failed => Center(
-                child: Act0SkinSecondaryButtonV1(
-                  controlKey: const Key('act0_academy_settings_leaf_retry'),
-                  label: 'Could not load preferences. Retry',
-                  onPressed: input.onRetryLoad,
+                Act0AcademySettingsLoadStateV1.failed => Center(
+                  child: Act0SkinSecondaryButtonV1(
+                    controlKey: const Key('act0_academy_settings_leaf_retry'),
+                    label: 'Could not load preferences. Retry',
+                    onPressed: input.onRetryLoad,
+                  ),
                 ),
-              ),
-              Act0AcademySettingsLoadStateV1.ready => ListView(
-                key: const Key('act0_academy_settings_leaf_scroll'),
-                padding: const EdgeInsets.symmetric(
-                  vertical: Act0SkinTokensV1.gapMd,
-                ),
-                children: [
-                  Act0SkinCardV1(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
+                Act0AcademySettingsLoadStateV1.ready => ListView(
+                  key: const Key('act0_academy_settings_leaf_scroll'),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: Act0SkinTokensV1.gapMd,
+                  ),
+                  children: [
+                    if (hasSavedPreferences ||
+                        input.practiceReminderEnabled != null)
+                      _group('Preferences', [
                         if (input.practiceReminderEnabled != null)
                           Act0SkinListRowV1(
                             title: 'Practice reminder',
@@ -144,17 +147,77 @@ class Act0AcademySettingsLeafV1 extends StatelessWidget {
                             message:
                                 'Allow Sharky Poker notifications in iPhone Settings.',
                           ),
-                        if (input.onOpenSupport != null ||
-                            input.onOpenBetaMetrics != null)
-                          _row(
-                            'Support',
-                            'Find the support contact and copy diagnostics',
-                            Icons.help_outline,
-                            input.onOpenBetaMetrics != null
-                                ? 'act0_settings_beta_activity'
-                                : 'act0_settings_support',
-                            input.onOpenSupport ?? input.onOpenBetaMetrics,
+                        if (input.onSoundChanged != null)
+                          Act0SkinListRowV1(
+                            title: 'Sound effects',
+                            subtitle: input.soundDetail,
+                            toggle: input.soundEnabled,
+                            onChanged: input.onSoundChanged,
+                            controlKey: const Key(
+                              'act0_academy_settings_leaf_sound',
+                            ),
+                            icon: Icons.volume_up_outlined,
+                            onTap: null,
                           ),
+                        if (input.onHapticsChanged != null)
+                          Act0SkinListRowV1(
+                            title: 'Haptics',
+                            subtitle: 'Tactile response to decisions',
+                            toggle: input.hapticsEnabled,
+                            onChanged: input.onHapticsChanged,
+                            controlKey: const Key(
+                              'act0_academy_settings_leaf_haptics',
+                            ),
+                            icon: Icons.vibration,
+                            onTap: null,
+                          ),
+                        if (hasSavedPreferences)
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+                            child: Text(
+                              'Preferences are saved on this device.',
+                              key: Key('act0_academy_settings_leaf_saved_note'),
+                              style: Act0SkinTokensV1.captionStyle,
+                            ),
+                          ),
+                      ]),
+                    if (input.onOpenSupport != null ||
+                        input.onOpenBetaMetrics != null ||
+                        input.onReplayWelcome != null ||
+                        input.onW1RulesCheck != null ||
+                        input.onRetakePlacement != null)
+                      _group('Help and learning', [
+                        _row(
+                          'Support',
+                          'Find the support contact and copy diagnostics',
+                          Icons.help_outline,
+                          input.onOpenBetaMetrics != null
+                              ? 'act0_settings_beta_activity'
+                              : 'act0_settings_support',
+                          input.onOpenSupport ?? input.onOpenBetaMetrics,
+                        ),
+                        _row(
+                          'Replay Welcome',
+                          'See your introduction again',
+                          Icons.replay,
+                          'act0_academy_settings_leaf_welcome',
+                          input.onReplayWelcome,
+                        ),
+                        _row(
+                          input.onW1RulesCheck != null
+                              ? 'Take the W1 rules check'
+                              : 'Retake placement',
+                          'Check your starting world',
+                          Icons.fact_check_outlined,
+                          'act0_academy_settings_leaf_placement',
+                          input.onW1RulesCheck ?? input.onRetakePlacement,
+                        ),
+                      ]),
+                    if (input.onRecoveryOptions != null ||
+                        input.onOpenPrivacy != null ||
+                        input.onOpenTerms != null ||
+                        input.onDeleteLocalData != null)
+                      _group('Data and privacy', [
                         _row(
                           'Recovery options',
                           'Inspect your saved recovery copy',
@@ -170,6 +233,13 @@ class Act0AcademySettingsLeafV1 extends StatelessWidget {
                           input.onOpenPrivacy,
                         ),
                         _row(
+                          'Terms of Use',
+                          'Read the app terms',
+                          Icons.description_outlined,
+                          'act0_academy_settings_leaf_terms',
+                          input.onOpenTerms,
+                        ),
+                        _row(
                           'Delete learner data',
                           'Erase learning history, recovery copies and preferences',
                           Icons.delete_outline,
@@ -177,76 +247,39 @@ class Act0AcademySettingsLeafV1 extends StatelessWidget {
                           input.onDeleteLocalData,
                           destructive: true,
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: Act0SkinTokensV1.gapMd),
-                  if (input.onSoundChanged != null)
-                    Act0SkinListRowV1(
-                      title: 'Sound effects',
-                      subtitle: input.soundDetail,
-                      toggle: input.soundEnabled,
-                      onChanged: input.onSoundChanged,
-                      controlKey: const Key('act0_academy_settings_leaf_sound'),
-                      icon: Icons.volume_up_outlined,
-                      onTap: null,
-                    ),
-                  if (input.onHapticsChanged != null)
-                    Act0SkinListRowV1(
-                      title: 'Haptics',
-                      subtitle: 'Tactile response to decisions',
-                      toggle: input.hapticsEnabled,
-                      onChanged: input.onHapticsChanged,
-                      controlKey: const Key(
-                        'act0_academy_settings_leaf_haptics',
+                      ]),
+                    if (input.version case final version?)
+                      FutureBuilder<String>(
+                        future: version,
+                        builder: (context, snapshot) => Text(
+                          snapshot.data ?? 'Reading version and build…',
+                          style: Act0SkinTokensV1.captionStyle,
+                        ),
                       ),
-                      icon: Icons.vibration,
-                      onTap: null,
-                    ),
-                  _row(
-                    'Replay Welcome',
-                    'See your introduction again',
-                    Icons.replay,
-                    'act0_academy_settings_leaf_welcome',
-                    input.onReplayWelcome,
-                  ),
-                  _row(
-                    input.onW1RulesCheck != null
-                        ? 'Take the W1 rules check'
-                        : 'Retake placement',
-                    'Check your starting world',
-                    Icons.fact_check_outlined,
-                    'act0_academy_settings_leaf_placement',
-                    input.onW1RulesCheck ?? input.onRetakePlacement,
-                  ),
-                  _row(
-                    'Terms of Use',
-                    'Read the app terms',
-                    Icons.description_outlined,
-                    'act0_academy_settings_leaf_terms',
-                    input.onOpenTerms,
-                  ),
-                  if (input.onSoundChanged != null ||
-                      input.onHapticsChanged != null)
-                    const Text(
-                      'Preferences are saved on this device.',
-                      key: Key('act0_academy_settings_leaf_saved_note'),
-                      style: Act0SkinTokensV1.captionStyle,
-                    ),
-                  if (input.version case final version?)
-                    FutureBuilder<String>(
-                      future: version,
-                      builder: (context, snapshot) => Text(
-                        snapshot.data ?? 'Reading version and build…',
-                        style: Act0SkinTokensV1.captionStyle,
-                      ),
-                    ),
-                ],
-              ),
-            },
-          ),
-        ],
+                  ],
+                ),
+              },
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _group(String title, List<Widget> rows) => Padding(
+    padding: const EdgeInsets.only(bottom: Act0SkinTokensV1.gapMd),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: Act0SkinTokensV1.gapSm),
+          child: Semantics(
+            header: true,
+            child: Text(title, style: Act0SkinTokensV1.sectionLabel),
+          ),
+        ),
+        Act0AcademyLeafSurfaceV1(child: Column(children: rows)),
+      ],
     ),
   );
 

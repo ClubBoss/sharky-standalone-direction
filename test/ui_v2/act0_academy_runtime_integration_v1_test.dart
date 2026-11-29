@@ -95,6 +95,35 @@ void main() {
     ], everyElement(isTrue));
   });
 
+  for (final priorProgress in [false, true]) {
+    testWidgets('You world progress agrees with Home, prior=$priorProgress', (
+      tester,
+    ) async {
+      await _mount(tester, Act0ShellTabV1.home, priorProgress: priorProgress);
+      final home = tester
+          .widget<Act0AcademyHomeLeafV1>(find.byType(Act0AcademyHomeLeafV1))
+          .input;
+      final expected =
+          '${home.earnedLessonCount} of ${home.courseLessonCount} lessons complete';
+
+      await _tab(tester, 'You');
+      final you = tester
+          .widget<Act0AcademyYouLeafV1>(find.byType(Act0AcademyYouLeafV1))
+          .input;
+      expect(you.worlds.first.progressLabel, expected);
+      final worlds = find.text('Worlds');
+      if (priorProgress) {
+        await tester.ensureVisible(worlds);
+        await tester.tap(worlds);
+        await tester.pumpAndSettle();
+        expect(find.text(expected), findsOneWidget);
+        expect(find.text('4 of 10 lessons complete'), findsNothing);
+      } else {
+        expect(worlds, findsNothing);
+      }
+    });
+  }
+
   testWidgets(
     'real shell mounts source-backed Academy and preserves tab return',
     (tester) async {
