@@ -3986,6 +3986,17 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       betterAction: runner.reviewBetterLabel,
       structuredClue: feedbackSignalProof?.label ?? '',
     );
+    final sceneOwnsFeedbackExplanation =
+        !isExplicitAnswer &&
+        _usesCanonicalIntegratedLearningSceneV1 &&
+        usesSharedActiveRunnerAllocation;
+    final feedbackExplanation = isReview
+        ? act0AcademyW1InstructionV1(
+            context,
+            widget.selectedTaskId,
+            causalFeedback.whyChosen,
+          )
+        : '';
     Widget buildFeedbackShell() => Act0FeedbackShellV1(
       title: act0AcademyW1InstructionV1(
         context,
@@ -4064,10 +4075,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       ensureFullCtaGeometry: _usesCanonicalIntegratedLearningSceneV1,
       // Keep the submitted numeric answer visible alongside repair guidance.
       alwaysShowAnswerReason: isExplicitAnswer,
-      sceneOwnsFeedbackExplanation:
-          !isExplicitAnswer &&
-          _usesCanonicalIntegratedLearningSceneV1 &&
-          usesSharedActiveRunnerAllocation,
+      sceneOwnsFeedbackExplanation: sceneOwnsFeedbackExplanation,
       coachVoiceSeed:
           '${runner.lessonId}|${runner.beatIndex}|${runner.phase.name}|${runner.selectedOptionId ?? ''}',
       onContinue: widget.onContinueReview,
@@ -4709,10 +4717,27 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             };
       final selectedLabel = runner.selectedOption?.label.trim() ?? '';
       final repairReceipt = widget.repairResultReceiptLine?.trim() ?? '';
+      final contrastAnswer = runner.reviewBetterLabel.trim().isNotEmpty
+          ? runner.reviewBetterLabel
+          : runner.reviewPreferredLabel;
+      final lowerShelfOwnsWrongAnswer =
+          sceneOwnsFeedbackExplanation &&
+          focusPointsUp &&
+          isReview &&
+          runner.reviewQuality == Act0FeedbackQualityV1.wrong &&
+          !widget.suppressFeedbackRepairFocus &&
+          _premiumSafeFeedbackOptionLabelV1(
+            act0AcademyW1OptionLabelV1(context, selectedLabel).trim(),
+          ).isNotEmpty &&
+          _premiumSafeFeedbackOptionLabelV1(
+            act0AcademyW1OptionLabelV1(context, contrastAnswer).trim(),
+          ).isNotEmpty;
       final headline = isTheory || isTeaching
           ? prompt
           : isRepairedFeedback
           ? (repairReceipt.isNotEmpty ? repairReceipt : feedbackAction)
+          : lowerShelfOwnsWrongAnswer
+          ? ''
           : isReview && runner.reviewQuality == Act0FeedbackQualityV1.acceptable
           ? (isRu ? 'Тоже можно' : 'Also playable')
           : isReview &&
@@ -4773,11 +4798,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 ? activeLearningRailPage
                 : hint
           : isReview
-          ? act0AcademyW1InstructionV1(
-              context,
-              widget.selectedTaskId,
-              causalFeedback.whyChosen,
-            )
+          ? feedbackExplanation
           : (runner.lessonId == 'w10_vs_nit_open_wider' ||
                 runner.lessonId == 'w10_overbluff_punish')
           ? runner.caption
@@ -4894,7 +4915,12 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                       child: buildIntegratedPrompt(focusPointsUp: true),
                     ),
                   ),
-                  const Icon(Icons.unfold_more_rounded, size: 14),
+                  if (isReview && feedbackExplanation.trim().isNotEmpty)
+                    _RunnerFullExplanationButtonV1(
+                      explanation: feedbackExplanation,
+                    )
+                  else
+                    const Icon(Icons.unfold_more_rounded, size: 14),
                 ],
               ),
             ),

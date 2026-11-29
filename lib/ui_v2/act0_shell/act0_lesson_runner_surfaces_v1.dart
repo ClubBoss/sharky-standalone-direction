@@ -503,6 +503,49 @@ _RunnerViewportFamilyV1 _resolveRunnerViewportFamilyV1({
   };
 }
 
+class _RunnerFullExplanationButtonV1 extends StatelessWidget {
+  const _RunnerFullExplanationButtonV1({required this.explanation});
+
+  final String explanation;
+
+  @override
+  Widget build(BuildContext context) {
+    final isRu = act0AcademyLanguageV1(context) == 'ru';
+    final title = isRu ? 'Полное объяснение' : 'Full explanation';
+    return IconButton(
+      key: const Key('act0_shell_feedback_full_explanation'),
+      tooltip: title,
+      color: Act0SkinTokensV1.academyAccentSoft,
+      icon: const Icon(Icons.subject_rounded, size: 19),
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: Act0SkinTokensV1.academyRaised,
+          title: Text(title, style: Act0SkinTokensV1.title),
+          scrollable: true,
+          content: Text(
+            explanation,
+            style: Act0SkinTokensV1.body.copyWith(
+              color: Act0SkinTokensV1.academyOnSurface,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              style: TextButton.styleFrom(
+                foregroundColor: Act0SkinTokensV1.academyAccentSoft,
+                minimumSize: const Size(64, 44),
+              ),
+              child: Text(isRu ? 'Закрыть' : 'Close'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RunnerInstructionSlotV1 extends StatelessWidget {
   const _RunnerInstructionSlotV1({
     required this.child,

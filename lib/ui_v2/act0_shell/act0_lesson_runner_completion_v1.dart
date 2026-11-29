@@ -1,5 +1,20 @@
 part of 'act0_lesson_runner_shell_v1.dart';
 
+class _AcademyResultTypeV1 {
+  static final label = Act0SkinTokensV1.editorialLabel.copyWith(
+    color: Act0SkinTokensV1.academyMuted,
+  );
+  static final body = Act0SkinTokensV1.editorialBody.copyWith(
+    color: Act0SkinTokensV1.academyOnSurface,
+  );
+  static final supporting = Act0SkinTokensV1.editorialSupporting.copyWith(
+    color: Act0SkinTokensV1.academyMuted,
+  );
+  static final lessonHeading = Act0SkinTokensV1.editorialLessonHeading.copyWith(
+    color: Act0SkinTokensV1.academyOnSurface,
+  );
+}
+
 class Act0BlockCompletionShellV1 extends StatelessWidget {
   const Act0BlockCompletionShellV1({
     super.key,
@@ -55,9 +70,9 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
   Widget build(BuildContext context) {
     final celebrateTone = summary.qualifiesForNextLesson
         ? (summary.leveledUp
-              ? Act0SkinTokensV1.editorialNeedsReviewFg
-              : Act0SkinTokensV1.editorialFocus)
-        : Act0SkinTokensV1.editorialNeedsReviewFg;
+              ? Act0SkinTokensV1.academyWarn
+              : Act0SkinTokensV1.academyAccentSoft)
+        : Act0SkinTokensV1.academyWarn;
     final visibleEvidenceSummary =
         evidenceSummary != null && evidenceSummary!.hasEvidence
         ? evidenceSummary
@@ -141,11 +156,9 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
           key: const Key('act0_shell_block_summary_next_label'),
           padding: const EdgeInsets.all(Act0ShellTokensV1.gapMd),
           decoration: BoxDecoration(
-            color: Act0SkinTokensV1.editorialPageSurface.withValues(
-              alpha: 0.86,
-            ),
+            color: Act0SkinTokensV1.academyBackground.withValues(alpha: 0.86),
             borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusCard),
-            border: Border.all(color: Act0SkinTokensV1.editorialRule),
+            border: Border.all(color: Act0SkinTokensV1.academyLine),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,8 +167,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                 localeIsRu
                     ? '\u0421\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0430\u0433'
                     : (payoffHero == null ? 'What next' : 'Next hand'),
-                style: Act0SkinTokensV1.editorialLabel.copyWith(
-                  color: Act0SkinTokensV1.editorialFocus,
+                style: _AcademyResultTypeV1.label.copyWith(
+                  color: Act0SkinTokensV1.academyAccentSoft,
                   letterSpacing: 0.35,
                 ),
               ),
@@ -178,8 +191,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                 key: const Key('act0_shell_block_summary_suggested_next'),
                 maxLines: 4,
                 overflow: TextOverflow.fade,
-                style: Act0SkinTokensV1.editorialBody.copyWith(
-                  color: Act0SkinTokensV1.editorialInk,
+                style: _AcademyResultTypeV1.body.copyWith(
+                  color: Act0SkinTokensV1.academyOnSurface,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -190,8 +203,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                   key: const Key('act0_shell_block_summary_next_reason'),
                   maxLines: 3,
                   overflow: TextOverflow.fade,
-                  style: Act0SkinTokensV1.editorialBody.copyWith(
-                    color: Act0SkinTokensV1.editorialInkMuted,
+                  style: _AcademyResultTypeV1.body.copyWith(
+                    color: Act0SkinTokensV1.academyMuted,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -256,11 +269,11 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
           constraints: BoxConstraints(maxWidth: tabletLayout ? 720 : 388),
           padding: const EdgeInsets.all(Act0ShellTokensV1.gapLg),
           decoration: BoxDecoration(
-            color: Act0SkinTokensV1.editorialCardSurface,
+            color: Act0SkinTokensV1.academyRaised,
             borderRadius: BorderRadius.circular(
               Act0ShellTokensV1.radiusOverlay,
             ),
-            border: Border.all(color: Act0SkinTokensV1.editorialRule),
+            border: Border.all(color: Act0SkinTokensV1.academyLine),
           ),
           child: Column(
             key: const Key('act0_shell_session_summary_victory_lap'),
@@ -311,7 +324,7 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                         end: Alignment.bottomRight,
                         colors: <Color>[
                           celebrateTone.withValues(alpha: 0.22),
-                          Act0SkinTokensV1.editorialPageSurface.withValues(
+                          Act0SkinTokensV1.academyBackground.withValues(
                             alpha: 0.96,
                           ),
                         ],
@@ -322,13 +335,6 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                       border: Border.all(
                         color: celebrateTone.withValues(alpha: 0.28),
                       ),
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                          color: celebrateTone.withValues(alpha: 0.12),
-                          blurRadius: 22,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,11 +374,10 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                                         : payoffHero == null
                                         ? summary.masteryLabel
                                         : payoffHero.kicker,
-                                    style: Act0SkinTokensV1.editorialLabel
-                                        .copyWith(
-                                          color: celebrateTone,
-                                          letterSpacing: 0.5,
-                                        ),
+                                    style: _AcademyResultTypeV1.label.copyWith(
+                                      color: celebrateTone,
+                                      letterSpacing: 0.5,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -394,7 +399,7 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                               : (payoffHero == null
                                     ? 'What finished'
                                     : 'Session complete'),
-                          style: Act0SkinTokensV1.editorialLabel.copyWith(
+                          style: _AcademyResultTypeV1.label.copyWith(
                             color: celebrateTone,
                             letterSpacing: 0.35,
                           ),
@@ -419,11 +424,10 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                                 : payoffHero?.headline ??
                                       summary.milestoneTitle,
                             key: const Key('act0_shell_block_summary_title'),
-                            style: Act0SkinTokensV1.editorialLessonHeading
-                                .copyWith(
-                                  fontSize: payoffHero == null ? 30 : 32,
-                                  height: 1.05,
-                                ),
+                            style: _AcademyResultTypeV1.lessonHeading.copyWith(
+                              fontSize: payoffHero == null ? 30 : 32,
+                              height: 1.05,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -440,8 +444,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.fade,
-                          style: Act0SkinTokensV1.editorialBody.copyWith(
-                            color: Act0SkinTokensV1.editorialInk,
+                          style: _AcademyResultTypeV1.body.copyWith(
+                            color: Act0SkinTokensV1.academyOnSurface,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -457,8 +461,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                           ),
                           maxLines: 4,
                           overflow: TextOverflow.fade,
-                          style: Act0SkinTokensV1.editorialBody.copyWith(
-                            color: Act0SkinTokensV1.editorialInkMuted,
+                          style: _AcademyResultTypeV1.body.copyWith(
+                            color: Act0SkinTokensV1.academyMuted,
                           ),
                         ),
                         if (summarySharkyLine.isNotEmpty)
@@ -467,7 +471,7 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                             key: const Key(
                               'act0_shell_block_summary_sharky_line',
                             ),
-                            style: Act0SkinTokensV1.editorialSupporting,
+                            style: _AcademyResultTypeV1.supporting,
                           ),
                         if (summary.hasWorldOneCompletionPayoff) ...[
                           const SizedBox(height: Act0ShellTokensV1.gapMd),
@@ -508,8 +512,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.fade,
-                            style: Act0SkinTokensV1.editorialBody.copyWith(
-                              color: Act0SkinTokensV1.editorialInk,
+                            style: _AcademyResultTypeV1.body.copyWith(
+                              color: Act0SkinTokensV1.academyOnSurface,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -521,11 +525,10 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.fade,
-                            style: Act0SkinTokensV1.editorialSupporting
-                                .copyWith(
-                                  color: Act0SkinTokensV1.editorialInkMuted,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            style: _AcademyResultTypeV1.supporting.copyWith(
+                              color: Act0SkinTokensV1.academyMuted,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ],
                       ],
@@ -542,13 +545,13 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                   key: const Key('act0_shell_block_summary_unlock_card'),
                   padding: const EdgeInsets.all(Act0ShellTokensV1.gapMd),
                   decoration: BoxDecoration(
-                    color: Act0SkinTokensV1.editorialPageSurface.withValues(
+                    color: Act0SkinTokensV1.academyBackground.withValues(
                       alpha: 0.86,
                     ),
                     borderRadius: BorderRadius.circular(
                       Act0ShellTokensV1.radiusCard,
                     ),
-                    border: Border.all(color: Act0SkinTokensV1.editorialRule),
+                    border: Border.all(color: Act0SkinTokensV1.academyLine),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -561,8 +564,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.fade,
-                          style: Act0SkinTokensV1.editorialBody.copyWith(
-                            color: Act0SkinTokensV1.editorialInk,
+                          style: _AcademyResultTypeV1.body.copyWith(
+                            color: Act0SkinTokensV1.academyOnSurface,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -575,8 +578,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.fade,
-                        style: Act0SkinTokensV1.editorialSupporting.copyWith(
-                          color: Act0SkinTokensV1.editorialInkMuted,
+                        style: _AcademyResultTypeV1.supporting.copyWith(
+                          color: Act0SkinTokensV1.academyMuted,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -592,7 +595,7 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                           : 'Independent count unconfirmed') +
                       ' · ${summary.assistedCorrectCount} assisted · ${summary.repairedCount} repaired',
                   key: const Key('act0_result_grade_counts'),
-                  style: Act0SkinTokensV1.editorialSupporting,
+                  style: _AcademyResultTypeV1.supporting,
                 ),
                 const SizedBox(height: Act0ShellTokensV1.gapMd),
               ],
@@ -638,13 +641,13 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                   key: const Key('act0_shell_block_summary_habit_reward'),
                   padding: const EdgeInsets.all(Act0ShellTokensV1.gapMd),
                   decoration: BoxDecoration(
-                    color: Act0SkinTokensV1.editorialPageSurface.withValues(
+                    color: Act0SkinTokensV1.academyBackground.withValues(
                       alpha: 0.82,
                     ),
                     borderRadius: BorderRadius.circular(
                       Act0ShellTokensV1.radiusCard,
                     ),
-                    border: Border.all(color: Act0SkinTokensV1.editorialRule),
+                    border: Border.all(color: Act0SkinTokensV1.academyLine),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -683,8 +686,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                               key: const Key(
                                 'act0_shell_block_summary_habit_reward_label',
                               ),
-                              style: Act0SkinTokensV1.editorialLabel.copyWith(
-                                color: Act0SkinTokensV1.editorialFocus,
+                              style: _AcademyResultTypeV1.label.copyWith(
+                                color: Act0SkinTokensV1.academyAccentSoft,
                                 letterSpacing: 0.35,
                               ),
                             ),
@@ -700,8 +703,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                               ),
                               maxLines: 4,
                               overflow: TextOverflow.fade,
-                              style: Act0SkinTokensV1.editorialBody.copyWith(
-                                color: Act0SkinTokensV1.editorialInkMuted,
+                              style: _AcademyResultTypeV1.body.copyWith(
+                                color: Act0SkinTokensV1.academyMuted,
                               ),
                             ),
                           ],
@@ -720,7 +723,7 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                             : 'Самостоятельные ответы оценены; исходные ошибки сохранены для разбора.')
                       : 'Самостоятельный итог этого прохождения не подтверждён; помощь не засчитана как независимый успех.',
                   key: const Key('act0_b2_summary_ru_assessed_truth'),
-                  style: Act0SkinTokensV1.editorialBody,
+                  style: _AcademyResultTypeV1.body,
                 ),
                 const SizedBox(height: Act0ShellTokensV1.gapMd),
               ],
@@ -802,8 +805,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                 key: const Key('act0_shell_block_summary_accuracy'),
                 maxLines: 2,
                 overflow: TextOverflow.fade,
-                style: Act0SkinTokensV1.editorialSupporting.copyWith(
-                  color: Act0SkinTokensV1.editorialInkMuted,
+                style: _AcademyResultTypeV1.supporting.copyWith(
+                  color: Act0SkinTokensV1.academyMuted,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -813,13 +816,13 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                   key: const Key('act0_shell_block_summary_repair_mix'),
                   padding: const EdgeInsets.all(Act0ShellTokensV1.gapSm),
                   decoration: BoxDecoration(
-                    color: Act0SkinTokensV1.editorialPageSurface.withValues(
+                    color: Act0SkinTokensV1.academyBackground.withValues(
                       alpha: 0.82,
                     ),
                     borderRadius: BorderRadius.circular(
                       Act0ShellTokensV1.radiusLg,
                     ),
-                    border: Border.all(color: Act0SkinTokensV1.editorialRule),
+                    border: Border.all(color: Act0SkinTokensV1.academyLine),
                   ),
                   child: Row(
                     children: [
@@ -831,8 +834,8 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                           key: const Key(
                             'act0_shell_block_summary_quick_fixes',
                           ),
-                          style: Act0SkinTokensV1.editorialBody.copyWith(
-                            color: Act0SkinTokensV1.editorialInk,
+                          style: _AcademyResultTypeV1.body.copyWith(
+                            color: Act0SkinTokensV1.academyOnSurface,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -845,10 +848,10 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                               : 'Deep leaks: ${summary.deepLeakCount}',
                           key: const Key('act0_shell_block_summary_deep_leaks'),
                           textAlign: TextAlign.right,
-                          style: Act0SkinTokensV1.editorialBody.copyWith(
+                          style: _AcademyResultTypeV1.body.copyWith(
                             color: summary.deepLeakCount == 0
-                                ? Act0SkinTokensV1.editorialInkMuted
-                                : Act0SkinTokensV1.editorialNeedsReviewFg,
+                                ? Act0SkinTokensV1.academyMuted
+                                : Act0SkinTokensV1.academyWarn,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -1056,8 +1059,8 @@ class _WorldMilestoneCardV1 extends StatelessWidget {
                 child: Text(
                   payoffLabel,
                   key: Key('${keyPrefix}_payoff_label'),
-                  style: Act0SkinTokensV1.editorialBody.copyWith(
-                    color: Act0SkinTokensV1.editorialInk,
+                  style: _AcademyResultTypeV1.body.copyWith(
+                    color: Act0SkinTokensV1.academyOnSurface,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -1073,8 +1076,8 @@ class _WorldMilestoneCardV1 extends StatelessWidget {
                 key: Key('${keyPrefix}_learning_label'),
                 maxLines: 2,
                 overflow: TextOverflow.fade,
-                style: Act0SkinTokensV1.editorialSupporting.copyWith(
-                  color: Act0SkinTokensV1.editorialInkMuted,
+                style: _AcademyResultTypeV1.supporting.copyWith(
+                  color: Act0SkinTokensV1.academyMuted,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1097,8 +1100,8 @@ class _WorldMilestoneCardV1 extends StatelessWidget {
                       key: Key('${keyPrefix}_proof_line'),
                       maxLines: 2,
                       overflow: TextOverflow.fade,
-                      style: Act0SkinTokensV1.editorialSupporting.copyWith(
-                        color: Act0SkinTokensV1.editorialInkMuted,
+                      style: _AcademyResultTypeV1.supporting.copyWith(
+                        color: Act0SkinTokensV1.academyMuted,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1109,7 +1112,7 @@ class _WorldMilestoneCardV1 extends StatelessWidget {
               Text(
                 nextLabel,
                 key: Key('${keyPrefix}_next_label'),
-                style: Act0SkinTokensV1.editorialBody.copyWith(
+                style: _AcademyResultTypeV1.body.copyWith(
                   color: tone,
                   fontWeight: FontWeight.w900,
                 ),
@@ -1120,8 +1123,8 @@ class _WorldMilestoneCardV1 extends StatelessWidget {
                 key: Key('${keyPrefix}_preview_line'),
                 maxLines: 3,
                 overflow: TextOverflow.fade,
-                style: Act0SkinTokensV1.editorialBody.copyWith(
-                  color: Act0SkinTokensV1.editorialInkMuted,
+                style: _AcademyResultTypeV1.body.copyWith(
+                  color: Act0SkinTokensV1.academyMuted,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1288,8 +1291,8 @@ class _BlockXpProgressCardV1 extends StatelessWidget {
 
   Widget _buildCard(BuildContext context) {
     final tone = summary.leveledUp
-        ? Act0SkinTokensV1.editorialNeedsReviewFg
-        : Act0SkinTokensV1.editorialFocus;
+        ? Act0SkinTokensV1.academyWarn
+        : Act0SkinTokensV1.academyAccentSoft;
     // A saved/assisted/wrong run is not automatically an independent clean read.
     // The bar displays assessed correctness, not "all XP equals mastery".
     final cleanIndependentRead =
@@ -1302,9 +1305,9 @@ class _BlockXpProgressCardV1 extends StatelessWidget {
         : 0.0;
     return Container(
       decoration: BoxDecoration(
-        color: Act0SkinTokensV1.editorialPageSurface.withValues(alpha: 0.9),
+        color: Act0SkinTokensV1.academyBackground.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusPanel),
-        border: Border.all(color: Act0SkinTokensV1.editorialRule),
+        border: Border.all(color: Act0SkinTokensV1.academyLine),
       ),
       padding: const EdgeInsets.all(Act0ShellTokensV1.gapMd),
       child: Column(
@@ -1326,7 +1329,7 @@ class _BlockXpProgressCardV1 extends StatelessWidget {
                 child: Text(
                   cleanIndependentRead ? 'One clean read' : 'Practice recorded',
                   key: const Key('act0_shell_block_summary_xp_gain'),
-                  style: Act0SkinTokensV1.editorialLabel.copyWith(
+                  style: _AcademyResultTypeV1.label.copyWith(
                     color: tone,
                     letterSpacing: 0.4,
                   ),
@@ -1342,8 +1345,8 @@ class _BlockXpProgressCardV1 extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.fade,
                   textAlign: TextAlign.right,
-                  style: Act0SkinTokensV1.editorialBody.copyWith(
-                    color: Act0SkinTokensV1.editorialInk,
+                  style: _AcademyResultTypeV1.body.copyWith(
+                    color: Act0SkinTokensV1.academyOnSurface,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -1358,7 +1361,7 @@ class _BlockXpProgressCardV1 extends StatelessWidget {
                 key: const Key('act0_shell_block_summary_xp_progress'),
                 minHeight: 8,
                 value: assessedFraction,
-                backgroundColor: Act0SkinTokensV1.editorialCorrectBg,
+                backgroundColor: Act0SkinTokensV1.academyLine,
                 color: tone,
               ),
             ),
@@ -1387,9 +1390,9 @@ class _SessionSummaryEvidenceCardV1 extends StatelessWidget {
       key: const Key('act0_shell_block_summary_evidence_card'),
       padding: const EdgeInsets.all(Act0ShellTokensV1.gapMd),
       decoration: BoxDecoration(
-        color: Act0SkinTokensV1.editorialPageSurface.withValues(alpha: 0.86),
+        color: Act0SkinTokensV1.academyBackground.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusCard),
-        border: Border.all(color: Act0SkinTokensV1.editorialRule),
+        border: Border.all(color: Act0SkinTokensV1.academyLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1399,8 +1402,8 @@ class _SessionSummaryEvidenceCardV1 extends StatelessWidget {
                 ? '\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u043f\u0440\u043e\u0445\u043e\u0434'
                 : summary.title,
             key: const Key('act0_shell_block_summary_evidence_title'),
-            style: Act0SkinTokensV1.editorialLabel.copyWith(
-              color: Act0SkinTokensV1.editorialFocus,
+            style: _AcademyResultTypeV1.label.copyWith(
+              color: Act0SkinTokensV1.academyAccentSoft,
               letterSpacing: 0.35,
             ),
           ),
@@ -1412,8 +1415,8 @@ class _SessionSummaryEvidenceCardV1 extends StatelessWidget {
             key: const Key('act0_shell_block_summary_evidence_spots'),
             maxLines: 2,
             overflow: TextOverflow.fade,
-            style: Act0SkinTokensV1.editorialBody.copyWith(
-              color: Act0SkinTokensV1.editorialInk,
+            style: _AcademyResultTypeV1.body.copyWith(
+              color: Act0SkinTokensV1.academyOnSurface,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -1425,8 +1428,8 @@ class _SessionSummaryEvidenceCardV1 extends StatelessWidget {
             key: const Key('act0_shell_block_summary_evidence_result'),
             maxLines: 2,
             overflow: TextOverflow.fade,
-            style: Act0SkinTokensV1.editorialSupporting.copyWith(
-              color: Act0SkinTokensV1.editorialInkMuted,
+            style: _AcademyResultTypeV1.supporting.copyWith(
+              color: Act0SkinTokensV1.academyMuted,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1439,8 +1442,8 @@ class _SessionSummaryEvidenceCardV1 extends StatelessWidget {
               key: const Key('act0_shell_block_summary_evidence_repair_focus'),
               maxLines: 2,
               overflow: TextOverflow.fade,
-              style: Act0SkinTokensV1.editorialSupporting.copyWith(
-                color: Act0SkinTokensV1.editorialInkMuted,
+              style: _AcademyResultTypeV1.supporting.copyWith(
+                color: Act0SkinTokensV1.academyMuted,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1457,8 +1460,8 @@ class _SessionSummaryEvidenceCardV1 extends StatelessWidget {
               ),
               maxLines: 2,
               overflow: TextOverflow.fade,
-              style: Act0SkinTokensV1.editorialSupporting.copyWith(
-                color: Act0SkinTokensV1.editorialInkMuted,
+              style: _AcademyResultTypeV1.supporting.copyWith(
+                color: Act0SkinTokensV1.academyMuted,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1478,8 +1481,8 @@ class _SessionSummaryEvidenceCardV1 extends StatelessWidget {
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.fade,
-                style: Act0SkinTokensV1.editorialSupporting.copyWith(
-                  color: Act0SkinTokensV1.editorialInkMuted,
+                style: _AcademyResultTypeV1.supporting.copyWith(
+                  color: Act0SkinTokensV1.academyMuted,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1511,9 +1514,9 @@ class _GrowthHighlightV1 extends StatelessWidget {
         vertical: 10,
       ),
       decoration: BoxDecoration(
-        color: Act0SkinTokensV1.editorialPageSurface.withValues(alpha: 0.86),
+        color: Act0SkinTokensV1.academyBackground.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusCard),
-        border: Border.all(color: Act0SkinTokensV1.editorialRule),
+        border: Border.all(color: Act0SkinTokensV1.academyLine),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1535,16 +1538,16 @@ class _GrowthHighlightV1 extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: Act0SkinTokensV1.editorialLabel.copyWith(
-                    color: Act0SkinTokensV1.editorialFocus,
+                  style: _AcademyResultTypeV1.label.copyWith(
+                    color: Act0SkinTokensV1.academyAccentSoft,
                     letterSpacing: 0.35,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   label,
-                  style: Act0SkinTokensV1.editorialBody.copyWith(
-                    color: Act0SkinTokensV1.editorialInk,
+                  style: _AcademyResultTypeV1.body.copyWith(
+                    color: Act0SkinTokensV1.academyOnSurface,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1576,9 +1579,9 @@ class _SessionSummaryEarnedMomentCardV1 extends StatelessWidget {
       key: const Key('act0_shell_block_summary_earned_moment'),
       padding: const EdgeInsets.all(Act0ShellTokensV1.gapMd),
       decoration: BoxDecoration(
-        color: Act0SkinTokensV1.editorialPageSurface.withValues(alpha: 0.86),
+        color: Act0SkinTokensV1.academyBackground.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusCard),
-        border: Border.all(color: Act0SkinTokensV1.editorialRule),
+        border: Border.all(color: Act0SkinTokensV1.academyLine),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1606,8 +1609,8 @@ class _SessionSummaryEarnedMomentCardV1 extends StatelessWidget {
                             : '\u0412\u0435\u0440\u043D\u043E \u0432 \u044D\u0442\u043E\u0439 \u0441\u0435\u0441\u0441\u0438\u0438')
                       : (previouslySaved ? 'Saved earlier' : 'Collected read'),
                   key: const Key('act0_shell_block_summary_earned_label'),
-                  style: Act0SkinTokensV1.editorialLabel.copyWith(
-                    color: Act0SkinTokensV1.editorialFocus,
+                  style: _AcademyResultTypeV1.label.copyWith(
+                    color: Act0SkinTokensV1.academyAccentSoft,
                     letterSpacing: 0.35,
                   ),
                 ),
@@ -1619,8 +1622,8 @@ class _SessionSummaryEarnedMomentCardV1 extends StatelessWidget {
                   key: const Key('act0_shell_block_summary_earned_seed'),
                   maxLines: 2,
                   overflow: TextOverflow.fade,
-                  style: Act0SkinTokensV1.editorialBody.copyWith(
-                    color: Act0SkinTokensV1.editorialInk,
+                  style: _AcademyResultTypeV1.body.copyWith(
+                    color: Act0SkinTokensV1.academyOnSurface,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1632,8 +1635,8 @@ class _SessionSummaryEarnedMomentCardV1 extends StatelessWidget {
                   key: const Key('act0_shell_block_summary_earned_proof'),
                   maxLines: 2,
                   overflow: TextOverflow.fade,
-                  style: Act0SkinTokensV1.editorialSupporting.copyWith(
-                    color: Act0SkinTokensV1.editorialInkMuted,
+                  style: _AcademyResultTypeV1.supporting.copyWith(
+                    color: Act0SkinTokensV1.academyMuted,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -1677,8 +1680,8 @@ class _SessionSummaryRepairOutcomeReceiptCardV1 extends StatelessWidget {
           child: Text(
             receipt.title,
             key: const Key('act0_shell_session_repair_outcome_title'),
-            style: Act0SkinTokensV1.editorialLabel.copyWith(
-              color: Act0SkinTokensV1.editorialFocus,
+            style: _AcademyResultTypeV1.label.copyWith(
+              color: Act0SkinTokensV1.academyAccentSoft,
               letterSpacing: 0.35,
             ),
           ),
@@ -1689,9 +1692,9 @@ class _SessionSummaryRepairOutcomeReceiptCardV1 extends StatelessWidget {
       key: const Key('act0_shell_session_repair_outcome_receipt'),
       padding: const EdgeInsets.all(Act0ShellTokensV1.gapMd),
       decoration: BoxDecoration(
-        color: Act0SkinTokensV1.editorialPageSurface.withValues(alpha: 0.86),
+        color: Act0SkinTokensV1.academyBackground.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusCard),
-        border: Border.all(color: Act0SkinTokensV1.editorialRule),
+        border: Border.all(color: Act0SkinTokensV1.academyLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1705,10 +1708,10 @@ class _SessionSummaryRepairOutcomeReceiptCardV1 extends StatelessWidget {
               key: Key('act0_shell_session_repair_outcome_line_$index'),
               maxLines: 2,
               overflow: TextOverflow.fade,
-              style: Act0SkinTokensV1.editorialBody.copyWith(
+              style: _AcademyResultTypeV1.body.copyWith(
                 color: index == 0
-                    ? Act0SkinTokensV1.editorialInk
-                    : Act0SkinTokensV1.editorialInkMuted,
+                    ? Act0SkinTokensV1.academyOnSurface
+                    : Act0SkinTokensV1.academyMuted,
                 fontWeight: index == 0 ? FontWeight.w800 : FontWeight.w700,
               ),
             ),
@@ -1738,9 +1741,9 @@ class _BlockSummaryListCardV1 extends StatelessWidget {
       key: cardKey,
       padding: const EdgeInsets.all(Act0ShellTokensV1.gapMd),
       decoration: BoxDecoration(
-        color: Act0SkinTokensV1.editorialPageSurface.withValues(alpha: 0.86),
+        color: Act0SkinTokensV1.academyBackground.withValues(alpha: 0.86),
         borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusCard),
-        border: Border.all(color: Act0SkinTokensV1.editorialRule),
+        border: Border.all(color: Act0SkinTokensV1.academyLine),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1750,10 +1753,14 @@ class _BlockSummaryListCardV1 extends StatelessWidget {
             height: 30,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Act0SkinTokensV1.editorialFocus.withValues(alpha: 0.14),
+              color: Act0SkinTokensV1.academyAccentSoft.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusMd),
             ),
-            child: Icon(icon, size: 17, color: Act0SkinTokensV1.editorialFocus),
+            child: Icon(
+              icon,
+              size: 17,
+              color: Act0SkinTokensV1.academyAccentSoft,
+            ),
           ),
           const SizedBox(width: Act0ShellTokensV1.gapSm),
           Expanded(
@@ -1762,8 +1769,8 @@ class _BlockSummaryListCardV1 extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: Act0SkinTokensV1.editorialLabel.copyWith(
-                    color: Act0SkinTokensV1.editorialFocus,
+                  style: _AcademyResultTypeV1.label.copyWith(
+                    color: Act0SkinTokensV1.academyAccentSoft,
                     letterSpacing: 0.35,
                   ),
                 ),
@@ -1771,8 +1778,8 @@ class _BlockSummaryListCardV1 extends StatelessWidget {
                 for (final line in lines) ...[
                   Text(
                     line,
-                    style: Act0SkinTokensV1.editorialBody.copyWith(
-                      color: Act0SkinTokensV1.editorialInk,
+                    style: _AcademyResultTypeV1.body.copyWith(
+                      color: Act0SkinTokensV1.academyOnSurface,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

@@ -619,7 +619,15 @@ class _Act0TableV1 extends StatelessWidget {
         value.isNotEmpty &&
         value != 'Blinds posted' &&
         value != 'Action on hero';
+    final showsRepairCallout = showRepairCallout && repairCallout.isNotEmpty;
+    final cueLabel = showsRepairCallout ? repairCallout : label;
+    final heroCardsOwnClue =
+        attention?.phase == Act0SceneAttentionPhaseV1.theory &&
+        (cueLabel == 'Your cards' || cueLabel == 'Your private cards') &&
+        table.heroCards.isNotEmpty &&
+        highlightedCardIds.every((id) => id.startsWith('hero_'));
     final showClue =
+        !heroCardsOwnClue &&
         (showFocusBadge || _isSafePriorActionTableCueV1(label)) &&
         ordinaryCueLabel(label);
     final slots = geometry.seatAnchors
@@ -714,30 +722,41 @@ class _Act0TableV1 extends StatelessWidget {
       final width =
           geometry.referenceWidth *
           (hero ? geometry.heroCardWidth : geometry.opponentCardWidth);
+      final faces = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < visible.length; i++) ...[
+            Transform.rotate(
+              angle: hero
+                  ? (i == 0 ? -geometry.heroCardTilt : geometry.heroCardTilt)
+                  : 0,
+              child: back
+                  ? skin.cardBack()
+                  : skin.cardFace(
+                      card: visible[i],
+                      cardId: hero ? 'hero_$i' : '${seat.seatId}_$i',
+                      highlighted: highlightedCardIds.contains(
+                        hero ? 'hero_$i' : '${seat.seatId}_$i',
+                      ),
+                    ),
+            ),
+            if (i < visible.length - 1) const SizedBox(width: 4),
+          ],
+        ],
+      );
       return Transform.scale(
         scale: width / (back ? 22 : Act0ShellTokensV1.heroCardWidth),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < visible.length; i++) ...[
-              Transform.rotate(
-                angle: hero
-                    ? (i == 0 ? -geometry.heroCardTilt : geometry.heroCardTilt)
-                    : 0,
-                child: back
-                    ? skin.cardBack()
-                    : skin.cardFace(
-                        card: visible[i],
-                        cardId: hero ? 'hero_$i' : '${seat.seatId}_$i',
-                        highlighted: highlightedCardIds.contains(
-                          hero ? 'hero_$i' : '${seat.seatId}_$i',
-                        ),
-                      ),
-              ),
-              if (i < visible.length - 1) const SizedBox(width: 4),
-            ],
-          ],
-        ),
+        child: hero && heroCardsOwnClue
+            ? DecoratedBox(
+                key: const Key('act0_f7_hero_cards_clue'),
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Act0SkinTokensV1.academyAccentSoft),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: faces,
+              )
+            : faces,
       );
     }
 
@@ -929,7 +948,7 @@ class _Act0TableV1 extends StatelessWidget {
           )
         else if (lateRouteSignal != null ||
             showClue ||
-            (showRepairCallout && repairCallout.isNotEmpty))
+            (showsRepairCallout && !heroCardsOwnClue))
           at(
             'act0_f7_clue',
             geometry.clueAnchor,
@@ -940,9 +959,7 @@ class _Act0TableV1 extends StatelessWidget {
                   : _CenterSignalAnchorV1(
                       label: act0RuntimeLocalizedCenterLabelV1(
                         context,
-                        showRepairCallout && repairCallout.isNotEmpty
-                            ? repairCallout
-                            : label,
+                        cueLabel,
                       ),
                       compact: true,
                       clueMotion: attention,
