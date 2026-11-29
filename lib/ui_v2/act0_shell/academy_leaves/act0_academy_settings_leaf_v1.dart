@@ -212,7 +212,7 @@ class Act0AcademySettingsLeafV1 extends StatelessWidget {
                           'act0_academy_settings_leaf_placement',
                           input.onW1RulesCheck ?? input.onRetakePlacement,
                         ),
-                      ]),
+                      ], raised: false),
                     if (input.onRecoveryOptions != null ||
                         input.onOpenPrivacy != null ||
                         input.onOpenTerms != null ||
@@ -266,22 +266,29 @@ class Act0AcademySettingsLeafV1 extends StatelessWidget {
     );
   }
 
-  Widget _group(String title, List<Widget> rows) => Padding(
-    padding: const EdgeInsets.only(bottom: Act0SkinTokensV1.gapMd),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: Act0SkinTokensV1.gapSm),
-          child: Semantics(
-            header: true,
-            child: Text(title, style: Act0SkinTokensV1.sectionLabel),
-          ),
+  Widget _group(String title, List<Widget> rows, {bool raised = true}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: Act0SkinTokensV1.gapMd),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: Act0SkinTokensV1.gapSm),
+              child: Semantics(
+                header: true,
+                child: Text(title, style: Act0SkinTokensV1.sectionLabel),
+              ),
+            ),
+            if (raised)
+              Act0AcademyLeafSurfaceV1(child: Column(children: rows))
+            else
+              DecoratedBox(
+                decoration: Act0AcademyLeafPaletteV1.sectionRule,
+                child: Column(children: rows),
+              ),
+          ],
         ),
-        Act0AcademyLeafSurfaceV1(child: Column(children: rows)),
-      ],
-    ),
-  );
+      );
 
   Widget _row(
     String title,

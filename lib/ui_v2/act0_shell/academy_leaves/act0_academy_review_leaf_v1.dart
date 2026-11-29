@@ -397,14 +397,12 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
     );
   }
 
-  Widget _featuredCard(
-    Act0MistakeCardV1 mistake, {
-    required bool primary,
-  }) => Act0AcademyLeafSurfaceV1(
-    key: const Key('act0_academy_review_leaf_featured'),
-    emphasized: primary,
-    child: Padding(
-      padding: const EdgeInsets.all(18),
+  Widget _featuredCard(Act0MistakeCardV1 mistake, {required bool primary}) {
+    const key = Key('act0_academy_review_leaf_featured');
+    final content = Padding(
+      padding: primary
+          ? const EdgeInsets.all(18)
+          : const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -460,8 +458,15 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
           ),
         ],
       ),
-    ),
-  );
+    );
+    return primary
+        ? Act0AcademyLeafSurfaceV1(key: key, emphasized: true, child: content)
+        : DecoratedBox(
+            key: key,
+            decoration: Act0AcademyLeafPaletteV1.sectionRule,
+            child: content,
+          );
+  }
 
   Widget _mistakeRow(
     Act0MistakeCardV1 mistake, {

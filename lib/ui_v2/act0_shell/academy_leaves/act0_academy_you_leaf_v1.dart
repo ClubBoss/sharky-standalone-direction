@@ -145,7 +145,8 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
           ),
           const SizedBox(height: Act0SkinTokensV1.gapSm),
           if (fresh)
-            const Act0SkinCardV1(
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: Act0SkinTokensV1.gapXl),
               child: Act0SkinEmptyStateV1(
                 title: 'Your journey',
                 titleKey: Key('act0_academy_you_leaf_name'),
@@ -154,82 +155,105 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
               ),
             )
           else
-            Container(
-              padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
-              decoration: Act0SkinTokensV1.cardDecoration(
-                color: Act0SkinTokensV1.academyRaised,
-                borderColor: Act0SkinTokensV1.academyLine,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (name.isNotEmpty && name != 'New player')
-                    Text(
-                      name,
-                      key: const Key('act0_academy_you_leaf_name'),
-                      style: Act0SkinTokensV1.secondary,
-                    ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (name.isNotEmpty && name != 'New player')
                   Text(
-                    'Course progress',
-                    key: name.isEmpty || name == 'New player'
-                        ? const Key('act0_academy_you_leaf_name')
-                        : null,
-                    style: Act0SkinTokensV1.headline,
+                    name,
+                    key: const Key('act0_academy_you_leaf_name'),
+                    style: Act0SkinTokensV1.secondary,
                   ),
-                  const SizedBox(height: Act0SkinTokensV1.gapSm),
-                  Text(
-                    input.completedTaskCount == null
-                        ? 'Your learning, saved'
-                        : '${input.completedTaskCount} ${_plural(input.completedTaskCount!, 'task', 'tasks')} completed',
-                    key: const Key('act0_academy_you_leaf_tasks'),
-                    style: Act0SkinTokensV1.headline.copyWith(
-                      color: Act0SkinTokensV1.academyAccent,
-                    ),
-                  ),
-                  const SizedBox(height: Act0SkinTokensV1.gapSm),
-                  Act0SkinStatTileV1(
-                    label: 'Recent saved decisions',
-                    compact: true,
-                    value:
-                        '${input.independentAnswers} correct without help · ${input.repairedAnswers} repaired',
-                  ),
-                  if (input.bankedRepairCount > 0)
-                    Text(
-                      '${input.bankedRepairCount} ${_plural(input.bankedRepairCount, 'mistake', 'mistakes')} corrected',
-                      key: const Key('act0_academy_you_leaf_banked'),
-                      style: Act0SkinTokensV1.secondary,
-                    ),
-                  if (input.reinforcedRepairCount > 0)
-                    Text(
-                      '${input.reinforcedRepairCount} with later supporting evidence',
-                      key: const Key('act0_academy_you_leaf_reinforced'),
-                      style: Act0SkinTokensV1.secondary,
-                    ),
-                  if (input.worlds.isNotEmpty)
-                    _progressDetails('Worlds', [
-                      for (final world in input.worlds)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            world.title,
-                            style: Act0SkinTokensV1.body,
-                          ),
-                          subtitle: Text(
-                            world.progressLabel,
-                            style: Act0SkinTokensV1.secondary,
+                Text(
+                  'Course progress',
+                  key: name.isEmpty || name == 'New player'
+                      ? const Key('act0_academy_you_leaf_name')
+                      : null,
+                  style: Act0SkinTokensV1.headline,
+                ),
+                const SizedBox(height: Act0SkinTokensV1.gapSm),
+                if (input.completedTaskCount case final count?)
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '$count',
+                          style: Act0SkinTokensV1.figure.copyWith(
+                            fontSize: 52,
+                            height: 1.12,
                           ),
                         ),
-                    ]),
-                  if (input.skills.isNotEmpty) _skillsDetails(),
-                ],
-              ),
+                        TextSpan(
+                          text: ' ${_plural(count, 'task', 'tasks')} completed',
+                          style: Act0SkinTokensV1.body,
+                        ),
+                      ],
+                    ),
+                    key: const Key('act0_academy_you_leaf_tasks'),
+                  )
+                else
+                  const Text(
+                    'Your learning, saved',
+                    key: Key('act0_academy_you_leaf_tasks'),
+                    style: Act0SkinTokensV1.title,
+                  ),
+                const SizedBox(height: Act0SkinTokensV1.gapMd),
+                const Divider(height: 1, color: Act0SkinTokensV1.academyLine),
+                const SizedBox(height: Act0SkinTokensV1.gapMd),
+                const Text(
+                  'Recent saved decisions',
+                  style: Act0SkinTokensV1.headline,
+                ),
+                const SizedBox(height: Act0SkinTokensV1.gapXs),
+                Text(
+                  '${input.independentAnswers} correct without help · ${input.repairedAnswers} repaired',
+                  style: Act0SkinTokensV1.body,
+                ),
+                if (input.bankedRepairCount > 0)
+                  Text(
+                    '${input.bankedRepairCount} ${_plural(input.bankedRepairCount, 'mistake', 'mistakes')} corrected',
+                    key: const Key('act0_academy_you_leaf_banked'),
+                    style: Act0SkinTokensV1.secondary,
+                  ),
+                if (input.reinforcedRepairCount > 0)
+                  Text(
+                    '${input.reinforcedRepairCount} with later supporting evidence',
+                    key: const Key('act0_academy_you_leaf_reinforced'),
+                    style: Act0SkinTokensV1.secondary,
+                  ),
+                if (input.worlds.isNotEmpty)
+                  _progressDetails('Worlds', [
+                    for (final world in input.worlds)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(world.title, style: Act0SkinTokensV1.body),
+                        subtitle: Text(
+                          world.progressLabel,
+                          style: Act0SkinTokensV1.secondary,
+                        ),
+                      ),
+                  ]),
+                if (input.skills.isNotEmpty) _skillsDetails(),
+              ],
             ),
-          if (fresh && input.skills.isNotEmpty)
-            Act0SkinCardV1(child: _skillsDetails()),
+          if (fresh && input.skills.isNotEmpty) _skillsDetails(),
           if (input.skillProgress.isNotEmpty) ...[
             const SizedBox(height: Act0SkinTokensV1.gapMd),
-            _skillProgressCard(context),
+            _skillProgress(context),
           ],
+          const SizedBox(height: Act0SkinTokensV1.gapMd),
+          if (!fresh)
+            Text(
+              moments.isEmpty ? 'Not earned yet' : '${moments.length} earned',
+              style: Act0SkinTokensV1.sectionLabel,
+            ),
+          for (final moment in moments)
+            Act0SkinListRowV1(
+              controlKey: Key('act0_academy_you_leaf_moment_${moment.seedId}'),
+              title: moment.label,
+              subtitle: '',
+              onTap: null,
+            ),
           if (activity.isNotEmpty) ...[
             const SizedBox(height: Act0SkinTokensV1.gapMd),
             Text(
@@ -251,19 +275,6 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
                   : 'Level, XP, and practice days track your activity. Try new hands without help to see what you remember.',
               key: const Key('act0_academy_you_leaf_activity_boundary'),
               style: Act0SkinTokensV1.captionStyle,
-            ),
-          const SizedBox(height: Act0SkinTokensV1.gapMd),
-          if (!fresh)
-            Text(
-              moments.isEmpty ? 'Not earned yet' : '${moments.length} earned',
-              style: Act0SkinTokensV1.sectionLabel,
-            ),
-          for (final moment in moments)
-            Act0SkinListRowV1(
-              controlKey: Key('act0_academy_you_leaf_moment_${moment.seedId}'),
-              title: moment.label,
-              subtitle: '',
-              onTap: null,
             ),
           if (input.dueReviewCount > 0 || input.openRepairCount > 0)
             Act0SkinListRowV1(
@@ -306,14 +317,13 @@ class Act0AcademyYouLeafV1 extends StatelessWidget {
     );
   }
 
-  Widget _skillProgressCard(BuildContext context) {
+  Widget _skillProgress(BuildContext context) {
     final weak = Act0SkillProgressV1.topNeedsWork(input.skillProgress);
     return Container(
       key: const Key('act0_you_skill_progress'),
-      padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
-      decoration: Act0SkinTokensV1.cardDecoration(
-        color: Act0SkinTokensV1.academyRaised,
-        borderColor: Act0SkinTokensV1.academyLine,
+      padding: const EdgeInsets.only(top: Act0SkinTokensV1.gapLg),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Act0SkinTokensV1.academyLine)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

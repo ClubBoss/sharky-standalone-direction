@@ -327,7 +327,7 @@ void main() {
     final journeySurface = tester.widget<DecoratedBox>(journey);
     expect(
       (journeySurface.decoration as BoxDecoration).color,
-      Act0SkinTokensV1.academyRaised,
+      Act0SkinTokensV1.academyBackground,
     );
     final routeBoard = tester.widget<Text>(
       find.byKey(const Key('act0_shell_learn_route_board')),

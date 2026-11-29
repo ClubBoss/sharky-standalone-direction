@@ -249,8 +249,9 @@ class _Act0AcademyPracticeLeafV1State extends State<Act0AcademyPracticeLeafV1> {
                   ),
                 ),
               ),
-              Act0AcademyLeafSurfaceV1(
+              DecoratedBox(
                 key: const Key('act0_academy_practice_leaf_quick_reps'),
+                decoration: Act0AcademyLeafPaletteV1.sectionRule,
                 child: Column(
                   children: [
                     for (var i = 0; i < quickReps.length; i++) ...[
@@ -304,7 +305,8 @@ class _Act0AcademyPracticeLeafV1State extends State<Act0AcademyPracticeLeafV1> {
                     ),
                 ],
               ),
-              Act0AcademyLeafSurfaceV1(
+              DecoratedBox(
+                decoration: Act0AcademyLeafPaletteV1.sectionRule,
                 child: Column(
                   children: [
                     for (var i = 0; i < visibleTopics.length; i++) ...[
