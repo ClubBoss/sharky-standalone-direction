@@ -84,8 +84,13 @@ void main() {
     final wrong = await renderReview('hero_private_cards');
     expect(wrong.phase.name, 'feedbackWrong');
     expect(wrong.eyebrow, 'MISSED CLUE');
-    expect(wrong.headline, startsWith('Not this one: '));
-    expect(wrong.headline, endsWith('Right answer: Board cards'));
+    expect(wrong.headline, isEmpty);
+    expect(wrong.support, isNotEmpty);
+    final selected = check.options
+        .firstWhere((option) => option.id == 'hero_private_cards')
+        .label;
+    expect(find.text('Not this one: $selected'), findsOneWidget);
+    expect(find.text('Right answer: Board cards'), findsOneWidget);
   });
 
   testWidgets(

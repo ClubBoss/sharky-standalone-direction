@@ -2960,10 +2960,22 @@ Future<void> _expectFeedbackClearance(WidgetTester tester) async {
     const Key('act0_shell_feedback_guide_viewport'),
   );
   final verdict = find.byKey(const Key('act0_integrated_scene_prompt'));
-  expect(
-    tester.getTopLeft(support).dy,
-    lessThan(tester.getTopLeft(verdict).dy),
-  );
+  if (verdict.evaluate().isEmpty) {
+    final runner = _runner(tester).runner;
+    expect(runner.reviewQuality, Act0FeedbackQualityV1.wrong);
+    // The answer comparison owns the labels when the cause is the entire
+    // guide. Find each exactly once instead of requiring a duplicate heading.
+    final selected = runner.selectedOption!.label;
+    expect(find.text('Not this one: $selected'), findsOneWidget);
+    final better = runner.reviewBetterLabel.trim();
+    final preferred = better.isEmpty ? runner.reviewPreferredLabel : better;
+    expect(find.text('Right answer: $preferred'), findsOneWidget);
+  } else {
+    expect(
+      tester.getTopLeft(support).dy,
+      lessThan(tester.getTopLeft(verdict).dy),
+    );
+  }
   expect(
     tester.getTopLeft(support).dy,
     lessThan(tester.getBottomLeft(guideViewport).dy - 16),

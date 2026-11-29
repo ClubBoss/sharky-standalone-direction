@@ -162,6 +162,54 @@ void main() {
     },
   );
 
+  testWidgets('compact error keeps one answer receipt and full explanation', (
+    tester,
+  ) async {
+    useViewport(tester, size: const Size(375, 667), textScale: 1.3);
+    await _mount(tester);
+    await _tapKey(tester, 'act0_shell_w1_start_basics');
+    await tester.pump(const Duration(milliseconds: 900));
+    await _tapKey(tester, 'act0_shell_continue_cta');
+    final answer = find.text('The shared cards in the middle').hitTestable();
+    expect(answer, findsOneWidget);
+    await tester.tap(answer);
+    await tester.pumpAndSettle();
+
+    final guide = find.byKey(const Key('act0_shell_feedback_guide_viewport'));
+    expect(guide, findsOneWidget);
+    expect(
+      find.descendant(
+        of: guide,
+        matching: find.textContaining('The shared cards in the middle'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.text('Not this one: The shared cards in the middle'),
+      findsOneWidget,
+    );
+    const explanation =
+        'Everyone still playing can use the cards in the middle.';
+    expect(
+      find.descendant(of: guide, matching: find.text(explanation)),
+      findsOneWidget,
+    );
+    final action = find.byKey(const Key('act0_shell_feedback_continue_cta'));
+    final actionBefore = tester.getRect(action);
+    expect(action.hitTestable(), findsOneWidget);
+    await _tapKey(tester, 'act0_shell_feedback_full_explanation');
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text(explanation)),
+      findsOneWidget,
+    );
+    await tester.tap(find.descendant(of: dialog, matching: find.text('Close')));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(action), actionBefore);
+    expect(action.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final variant in <({String label, Size size, double textScale})>[
     (label: '393x852', size: const Size(393, 852), textScale: 1),
     (label: '360x780', size: const Size(360, 780), textScale: 1),

@@ -307,9 +307,9 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
           ),
           const SizedBox(height: 5),
         ],
-        if (focusPointsUp)
-          prompt
-        else
+        if (focusPointsUp) ...[
+          if (headline.trim().isNotEmpty) prompt,
+        ] else
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: scaler.scale(54)),
             child: SingleChildScrollView(
@@ -466,18 +466,21 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
         decoration: detachedSpeechBubble
             ? null
             : BoxDecoration(
-                border: Border(left: BorderSide(color: phaseTone, width: 3)),
-                gradient: LinearGradient(
-                  colors: darkPromptSurface
-                      ? <Color>[
-                          Act0ShellTokensV1.surface.withValues(alpha: 0.95),
-                          Act0ShellTokensV1.surface.withValues(alpha: 0.88),
-                        ]
-                      : <Color>[
-                          phaseTone.withValues(alpha: 0.11),
-                          Colors.transparent,
-                        ],
+                border: Border(
+                  left: BorderSide(
+                    color: switch (phase) {
+                      Act0LearningScenePhaseV3.theory =>
+                        Act0SkinTokensV1.academyAccentSoft,
+                      Act0LearningScenePhaseV3.tableTask =>
+                        Act0SkinTokensV1.academyLine,
+                      _ => feedbackRingTone ?? phaseTone,
+                    },
+                    width: 3,
+                  ),
                 ),
+                color: darkPromptSurface
+                    ? Act0SkinTokensV1.academyRaised.withValues(alpha: .94)
+                    : null,
               ),
         child: guideBody,
       ),

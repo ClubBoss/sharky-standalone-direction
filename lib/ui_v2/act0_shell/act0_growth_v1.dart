@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'act0_growth_links_v1.dart';
 import 'act0_local_data_deletion_v1.dart';
+import 'skin/act0_skin_tokens_v1.dart';
 
 const act0GrowthChannelV1 = MethodChannel('com.clubboss.sharky/growth_v1');
 
@@ -21,7 +22,11 @@ class Act0ShareLessonResultButtonV1 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: Act0SkinTokensV1.academyAccentSoft,
+      ),
+      icon: const Icon(Icons.ios_share_rounded, size: 16),
       onPressed: () async {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -55,7 +60,7 @@ class Act0ShareLessonResultButtonV1 extends StatelessWidget {
           );
         }
       },
-      child: const Text('Share result'),
+      label: const Text('Share result'),
     );
   }
 }

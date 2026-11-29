@@ -175,6 +175,19 @@ void main() {
           findsOneWidget,
         );
         final box = tester.renderObject<RenderBox>(scene);
+        Uint8List? teachingCueMask;
+        if (_variant && hasRegistered && !isDrill) {
+          final cue = find.byKey(const Key('act0_f7_hero_cards_clue'));
+          final cards = find.byKey(const Key('act0_f7_hole_cards_btn'));
+          expect(find.descendant(of: cards, matching: cue), findsOneWidget);
+          expect(tester.getCenter(cue), tester.getCenter(cards));
+          final border = tester.renderObject<RenderDecoratedBox>(cue);
+          expect(border.position, DecorationPosition.foreground);
+          teachingCueMask = await tester.runAsync(
+            () => _foregroundMask(box, border),
+          );
+          expect(teachingCueMask, isNotNull);
+        }
         final tablePaint = await tester.runAsync(() => _subtreePaint(box));
         expect(tablePaint, isNotNull);
         // Replaying into an isolated layer moves any retained child layers.
@@ -185,6 +198,7 @@ void main() {
           'modern_table_${name}_$renderer',
           tablePaint!,
           mustChange: false,
+          teachingCueMask: teachingCueMask,
         );
       }
       _compare(name, paint!, mustChange: true);
@@ -221,6 +235,40 @@ Future<Uint8List> _subtreePaint(RenderBox box) async {
   }
 }
 
+// Rasterize the approved foreground border by itself, including the actual
+// card group's transform. The cards and all pixels beyond the border remain
+// in the frozen comparison, including antialiasing at the edge of the felt.
+Future<Uint8List> _foregroundMask(
+  RenderBox scene,
+  RenderDecoratedBox border,
+) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder)
+    ..transform(border.getTransformTo(scene).storage);
+  final decoration = border.decoration as BoxDecoration;
+  expect(decoration.border?.dimensions, const EdgeInsets.all(1));
+  final painter = BoxDecoration(
+    border: decoration.border,
+    borderRadius: decoration.borderRadius,
+  ).createBoxPainter();
+  painter.paint(
+    canvas,
+    Offset.zero,
+    border.configuration.copyWith(size: border.size),
+  );
+  final picture = recorder.endRecording();
+  painter.dispose();
+  try {
+    final image = await picture.toImage(
+      scene.size.width.ceil(),
+      scene.size.height.ceil(),
+    );
+    return _rgba(image);
+  } finally {
+    picture.dispose();
+  }
+}
+
 class _CapturePaintingContext extends PaintingContext {
   _CapturePaintingContext(OffsetLayer layer, Rect bounds)
     : super(layer, bounds);
@@ -231,7 +279,12 @@ class _CapturePaintingContext extends PaintingContext {
   }
 }
 
-void _compare(String name, Uint8List paint, {required bool mustChange}) {
+void _compare(
+  String name,
+  Uint8List paint, {
+  required bool mustChange,
+  Uint8List? teachingCueMask,
+}) {
   expect(paint.length, greaterThan(8));
   // A direct flutter test is a fixture smoke test only; the rehearsal driver
   // supplies a fresh directory and refuses to compare without a baseline.
@@ -248,14 +301,30 @@ void _compare(String name, Uint8List paint, {required bool mustChange}) {
   final before = baseline.readAsBytesSync();
   expect(paint.length, before.length, reason: '$name changed dimensions');
   expect(paint.sublist(0, 8), orderedEquals(before.sublist(0, 8)));
+  if (teachingCueMask != null) {
+    expect(teachingCueMask.length, paint.length);
+    expect(teachingCueMask.sublist(0, 8), orderedEquals(paint.sublist(0, 8)));
+  }
   var changedPixels = 0;
+  var changedCuePixels = 0;
   for (var i = 8; i < paint.length; i += 4) {
     if (paint[i] != before[i] ||
         paint[i + 1] != before[i + 1] ||
         paint[i + 2] != before[i + 2] ||
         paint[i + 3] != before[i + 3]) {
-      changedPixels++;
+      if (teachingCueMask != null && teachingCueMask[i + 3] != 0) {
+        changedCuePixels++;
+      } else {
+        changedPixels++;
+      }
     }
+  }
+  if (teachingCueMask != null) {
+    expect(
+      changedCuePixels,
+      greaterThan(0),
+      reason: '$name: teaching cue did not recolour',
+    );
   }
   expect(
     changedPixels,

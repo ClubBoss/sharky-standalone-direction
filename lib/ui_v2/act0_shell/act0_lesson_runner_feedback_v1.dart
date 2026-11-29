@@ -652,6 +652,11 @@ class Act0FeedbackShellV1 extends StatelessWidget {
             key: const Key('act0_shell_feedback_card_motion_reveal'),
             child: Container(
               key: const Key('act0_shell_feedback_card'),
+              foregroundDecoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: tone.withValues(alpha: .58)),
+                ),
+              ),
               padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
               child: Column(
                 mainAxisSize: hasBoundedHeight

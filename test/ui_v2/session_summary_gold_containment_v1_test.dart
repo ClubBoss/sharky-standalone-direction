@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:poker_analyzer/ui_v2/act0_shell/act0_academy_reading_style_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_achievement_seed_consumer_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_achievement_seed_projection_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_learning_evidence_contract_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_practice_repair_queue_projection_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_tokens_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/skin/act0_skin_tokens_v1.dart';
 
 void main() {
   testWidgets('Session Summary contains gold to the hero zone only', (
@@ -19,10 +19,10 @@ void main() {
     );
     final pageDecoration = pageCard.decoration as BoxDecoration;
     expect(pageDecoration.gradient, isNull);
-    expect(pageDecoration.color, Act0AcademyReadingStyleV1.surface);
+    expect(pageDecoration.color, Act0SkinTokensV1.academyRaised);
     expect(
       pageDecoration.border,
-      Border.all(color: Act0AcademyReadingStyleV1.border),
+      Border.all(color: Act0SkinTokensV1.academyLine),
     );
 
     final hero = tester.widget<Container>(
@@ -31,7 +31,7 @@ void main() {
     final heroDecoration = hero.decoration as BoxDecoration;
     expect(
       heroDecoration.border,
-      Border.all(color: Act0AcademyReadingStyleV1.gold.withValues(alpha: 0.28)),
+      Border.all(color: Act0SkinTokensV1.academyWarn.withValues(alpha: 0.28)),
     );
 
     for (final lowerCardKey in <String>[
@@ -43,8 +43,8 @@ void main() {
       final lowerDecoration = lowerCard.decoration as BoxDecoration;
       expect(
         lowerDecoration.border,
-        Border.all(color: Act0AcademyReadingStyleV1.border),
-        reason: '$lowerCardKey must use the standard Folio hairline, not gold',
+        Border.all(color: Act0SkinTokensV1.academyLine),
+        reason: '$lowerCardKey must use the standard Academy hairline',
       );
     }
   });

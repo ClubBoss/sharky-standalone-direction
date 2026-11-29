@@ -2940,7 +2940,8 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
         !isPlayRunner &&
         _blockCompletionSummary == null;
     final showLearnHeader = showTopBar && _tab == Act0ShellTabV1.learn;
-    final useDarkAcademyChrome = premiumAcademy || showLearnHeader;
+    final useDarkAcademyChrome =
+        premiumAcademy || showLearnHeader || _blockCompletionSummary != null;
     final firstValueTodayCarry =
         _tab == Act0ShellTabV1.home &&
             !_showPlacement &&
