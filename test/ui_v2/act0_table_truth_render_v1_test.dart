@@ -251,6 +251,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start with the basics'));
     await tester.pumpAndSettle();
+    final cardClue = find.byKey(const Key('act0_f7_hero_cards_clue'));
+    expect(cardClue, findsOneWidget);
+    final heroCards = find.byKey(const Key('act0_f7_hole_cards_btn'));
+    expect(tester.getCenter(cardClue), tester.getCenter(heroCards));
+    expect(find.byKey(const Key('act0_f7_clue')), findsNothing);
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();

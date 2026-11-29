@@ -184,6 +184,10 @@ void main() {
       ),
       findsNothing,
     );
+    expect(
+      find.text('Not this one: The shared cards in the middle'),
+      findsOneWidget,
+    );
     const explanation =
         'Everyone still playing can use the cards in the middle.';
     expect(
