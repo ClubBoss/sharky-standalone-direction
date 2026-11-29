@@ -3191,8 +3191,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
       key: const Key('act0_shell_preview_screen'),
       backgroundColor:
           (_tab == Act0ShellTabV1.review && _showAttemptArchiveV1) ||
-              _showWelcome ||
-              (_tab == Act0ShellTabV1.profile && premiumAcademy)
+              _showWelcome
           ? Act0SkinTokensV1.background
           : useDarkAcademyChrome || _showPlacement
           ? Act0AcademyLeafPaletteV1.ink

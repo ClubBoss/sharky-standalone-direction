@@ -453,7 +453,7 @@ class _AcademySettingsRouteV1State extends State<_AcademySettingsRouteV1>
         savingReminder: _savingReminder,
       );
       return Scaffold(
-        backgroundColor: Act0SkinTokensV1.background,
+        backgroundColor: Act0SkinTokensV1.academyBackground,
         body: SafeArea(
           child: Act0AcademySettingsLeafV1(
             input: Act0AcademySettingsLeafInputV1(

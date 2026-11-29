@@ -163,22 +163,7 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
           if (input.nextAction case final action?)
             Act0AcademyNextActionCardV1(action: action),
           if (input.reasonRepairs case final repairs?) repairs,
-          if (input.onOpenAttempts != null)
-            Act0SkinListRowV1(
-              controlKey: const Key('act0_review_open_attempts'),
-              title: 'Attempt archive',
-              kind: Act0SkinListRowKindV1.retry,
-              dark: true,
-              onTap: input.onOpenAttempts,
-            ),
-          if (input.onOpenOwnHands != null)
-            Act0SkinListRowV1(
-              controlKey: const Key('act0_review_open_own_hands'),
-              title: 'Own hands',
-              kind: Act0SkinListRowKindV1.hand,
-              dark: true,
-              onTap: input.onOpenOwnHands,
-            ),
+          const SizedBox(height: Act0SkinTokensV1.gapMd),
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
             child: Column(
@@ -252,6 +237,22 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
             for (var i = 1; i < mistakes.length; i++)
               _mistakeRow(mistakes[i], number: i + 1),
           ],
+          if (input.onOpenAttempts != null)
+            Act0SkinListRowV1(
+              controlKey: const Key('act0_review_open_attempts'),
+              title: 'Attempt archive',
+              kind: Act0SkinListRowKindV1.retry,
+              dark: true,
+              onTap: input.onOpenAttempts,
+            ),
+          if (input.onOpenOwnHands != null)
+            Act0SkinListRowV1(
+              controlKey: const Key('act0_review_open_own_hands'),
+              title: 'Own hands',
+              kind: Act0SkinListRowKindV1.hand,
+              dark: true,
+              onTap: input.onOpenOwnHands,
+            ),
           if (showFocus) ...[
             const SizedBox(height: 16),
             _cta(

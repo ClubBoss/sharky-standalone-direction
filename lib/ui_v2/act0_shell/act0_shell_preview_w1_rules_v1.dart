@@ -193,28 +193,62 @@ extension _PreviewW1RulesV1 on _Act0ShellPreviewScreenV1State {
     } else {
       body = Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Sharky Poker', style: Act0ShellTokensV1.sectionTitle),
-              const SizedBox(height: 24),
-              FilledButton(
-                key: const Key('act0_shell_w1_start_basics'),
-                onPressed: () => _openRulesStartLessonV1('world_1'),
-                child: const Text('Start with the basics'),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton(
-                key: const Key('act0_shell_w1_start_check'),
-                onPressed: _beginW1RulesCheckV1,
-                child: const Text(
-                  'I already play — take the 10-question rules check',
+          padding: const EdgeInsets.all(Act0SkinTokensV1.screenGutter),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Act0AcademyLeafSurfaceV1(
+              child: Padding(
+                padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'Sharky Poker',
+                        style: Act0SkinTokensV1.title,
+                      ),
+                    ),
+                    const SizedBox(height: Act0SkinTokensV1.gapLg),
+                    Act0SkinPrimaryButtonV1(
+                      controlKey: const Key('act0_shell_w1_start_basics'),
+                      onPressed: () => _openRulesStartLessonV1('world_1'),
+                      label: 'Start with the basics',
+                    ),
+                    const SizedBox(height: Act0SkinTokensV1.gapSm),
+                    OutlinedButton(
+                      key: const Key('act0_shell_w1_start_check'),
+                      onPressed: _beginW1RulesCheckV1,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Act0SkinTokensV1.academyOnSurface,
+                        minimumSize: const Size.fromHeight(
+                          Act0SkinTokensV1.minTouch,
+                        ),
+                        padding: const EdgeInsets.all(Act0SkinTokensV1.gapSm),
+                        side: const BorderSide(
+                          color: Act0SkinTokensV1.academyLine,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            Act0SkinTokensV1.radiusControl,
+                          ),
+                        ),
+                      ),
+                      child: const Text(
+                        'I already play — take the 10-question rules check',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                    const SizedBox(height: Act0SkinTokensV1.gapSm),
+                    const Text(
+                      'Stop any time, no penalty',
+                      textAlign: TextAlign.center,
+                      style: Act0SkinTokensV1.secondary,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 6),
-              Text('Stop any time, no penalty', style: Act0ShellTokensV1.muted),
-            ],
+            ),
           ),
         ),
       );

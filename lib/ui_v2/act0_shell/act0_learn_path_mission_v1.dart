@@ -305,6 +305,18 @@ class _CurrentMissionCardV1 extends StatelessWidget {
               visualVariant: _missionVisualVariantForV1(lesson, task),
             ),
     );
+    final discloseSupport =
+        !detailMode &&
+        onStart != null &&
+        !replay &&
+        stepIndex > 1 &&
+        neutralTitle == null &&
+        lesson.phaseLabel != 'Practice';
+    final supportText = Text(
+      support,
+      key: const Key('act0_shell_current_mission_support'),
+      style: Act0SkinTokensV1.secondary,
+    );
     return Container(
       key: detailMode
           ? const Key('act0_shell_lesson_detail_hero')
@@ -335,12 +347,10 @@ class _CurrentMissionCardV1 extends StatelessWidget {
             act0AcademyLessonTitleV1(context, lesson),
             style: Act0SkinTokensV1.title,
           ),
-          const SizedBox(height: Act0SkinTokensV1.gapSm),
-          Text(
-            support,
-            key: const Key('act0_shell_current_mission_support'),
-            style: Act0SkinTokensV1.secondary,
-          ),
+          if (!discloseSupport) ...[
+            const SizedBox(height: Act0SkinTokensV1.gapSm),
+            supportText,
+          ],
           if (onStart != null && !replay) ...[
             const SizedBox(height: Act0SkinTokensV1.gapMd),
             KeyedSubtree(
@@ -376,6 +386,25 @@ class _CurrentMissionCardV1 extends StatelessWidget {
                 ? _learnCopyV1(context, en: 'Continue', ru: 'Продолжить')
                 : _learnCopyV1(context, en: 'Start', ru: 'Начать'),
           ),
+          if (discloseSupport)
+            ExpansionTile(
+              key: const Key('act0_shell_current_mission_support_disclosure'),
+              tilePadding: EdgeInsets.zero,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              iconColor: Act0SkinTokensV1.academyMuted,
+              collapsedIconColor: Act0SkinTokensV1.academyMuted,
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              title: Text(
+                _learnCopyV1(
+                  context,
+                  en: 'About this step',
+                  ru: 'Об этом шаге',
+                ),
+                style: Act0SkinTokensV1.secondary,
+              ),
+              children: [supportText],
+            ),
         ],
       ),
     );
