@@ -222,7 +222,9 @@ extension _PreviewW1RulesV1 on _Act0ShellPreviewScreenV1State {
                                   .withValues(alpha: 115 / 255),
                             ),
                             Padding(
-                              padding: const EdgeInsets.only(top: 12),
+                              padding: const EdgeInsets.only(
+                                top: Act0SkinTokensV1.gapMd,
+                              ),
                               child: FittedBox(
                                 child: ClipRect(
                                   child: Align(
@@ -256,7 +258,12 @@ extension _PreviewW1RulesV1 on _Act0ShellPreviewScreenV1State {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                      padding: const EdgeInsets.fromLTRB(
+                        Act0SkinTokensV1.gapXl,
+                        Act0SkinTokensV1.gapXs,
+                        Act0SkinTokensV1.gapXl,
+                        Act0SkinTokensV1.gapXl,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
