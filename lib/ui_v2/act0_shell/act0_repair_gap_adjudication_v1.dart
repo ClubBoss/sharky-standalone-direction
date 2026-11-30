@@ -5100,6 +5100,38 @@ class Act0RepairGoalContractV1 {
   bool get canClaimMatchedRecheck => false;
 }
 
+typedef Act0RepairAttributionV1 = ({
+  String skillAtomId,
+  String skillLabel,
+  String signalId,
+  String signalLabel,
+});
+
+Act0RepairAttributionV1? act0RepairAttributionForSourceV1({
+  required String worldId,
+  required String lessonId,
+  required String taskId,
+  required String choiceId,
+}) {
+  final canonicalLesson = act0CanonicalLessonForTaskV1(
+    worldId,
+    lessonId,
+    taskId,
+  );
+  if (worldId == 'world_1' &&
+      canonicalLesson == 'what_poker_is' &&
+      taskId == 'what_poker_is_find_hero' &&
+      choiceId == 'top') {
+    return (
+      skillAtomId: 'private_board_distinction',
+      skillLabel: 'Private and shared cards',
+      signalId: 'confused_private_board_cards',
+      signalLabel: 'Private and shared cards',
+    );
+  }
+  return null;
+}
+
 const act0RepairGoalContractsV1 = <Act0RepairGoalContractV1>[
   Act0RepairGoalContractV1(
     sourceWorldId: "world_5",
