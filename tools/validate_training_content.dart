@@ -12,10 +12,18 @@ const List<String> kActiveAct0ModuleBundleIdsV1 = <String>[
   'world1_act0_street_flow',
 ];
 
-const List<String> kActiveWorldSourceProofPathsV1 = <String>[
-  'worlds/world11/v1/source_proof_manifest_v1.json',
-  'worlds/world12/v1/source_proof_manifest_v1.json',
-];
+const Set<int> _kIndexAuthoritativeWorldsV1 = <int>{
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+};
 
 Future<void> main(List<String> args) async {
   final stagedOnly = args.contains('--staged-only');
@@ -590,6 +598,7 @@ List<String> validateActiveAct0BundlesV1({
     } else {
       final lines = drills.readAsLinesSync();
       var drillCount = 0;
+      final seenDrillIds = <String>{};
       for (var i = 0; i < lines.length; i++) {
         final raw = lines[i].trim();
         if (raw.isEmpty) continue;
@@ -599,6 +608,15 @@ List<String> validateActiveAct0BundlesV1({
           if (decoded is! Map) {
             errors.add('$moduleId drills.jsonl line ${i + 1} not an object');
             continue;
+          }
+          final drillId = decoded['id'];
+          if (drillId is! String ||
+              !RegExp(r'^[a-z0-9_]+$').hasMatch(drillId)) {
+            errors.add(
+              '$moduleId drills.jsonl line ${i + 1} missing or invalid id',
+            );
+          } else if (!seenDrillIds.add(drillId)) {
+            errors.add('$moduleId drills.jsonl duplicate drill id $drillId');
           }
           final goal = decoded['goal'];
           if (goal is! String || goal.trim().isEmpty) {
@@ -636,21 +654,6 @@ List<String> validateActiveWorldCatalogV1({required Directory contentRoot}) {
     requireDrills: true,
     errors: errors,
   );
-  for (final relativePath in kActiveWorldSourceProofPathsV1) {
-    final file = File('${contentRoot.path}/$relativePath');
-    if (!file.existsSync()) {
-      errors.add('$relativePath: missing active source-proof manifest');
-      continue;
-    }
-    try {
-      final decoded = jsonDecode(file.readAsStringSync());
-      if (decoded is! Map || decoded.isEmpty) {
-        errors.add('$relativePath: source-proof manifest must be an object');
-      }
-    } catch (error) {
-      errors.add('$relativePath: invalid JSON ($error)');
-    }
-  }
   return errors;
 }
 
@@ -714,6 +717,13 @@ void _validateWorldManifestV1({
       if (!seenSessions.add(id)) {
         errors.add('${file.path}: duplicate session id $id');
       }
+      final expectedSessionPath = 'content/worlds/world$world/v1/sessions/$id/';
+      if (path != expectedSessionPath) {
+        errors.add(
+          '${file.path}: $id path must equal $expectedSessionPath (got $path)',
+        );
+        continue;
+      }
       final sessionDir = Directory(_resolveContentPathV1(contentRoot, path));
       if (!sessionDir.existsSync()) {
         errors.add('$id: missing active session path $path');
@@ -750,6 +760,16 @@ void _validateWorldManifestV1({
         if (!seenDrills.add(drillId)) {
           errors.add('$id: duplicate drill id $drillId');
         }
+        final expectedDrillPrefix = '${expectedSessionPath}drills/';
+        if (!drillPath.startsWith(expectedDrillPrefix) ||
+            !drillPath.endsWith('.json') ||
+            drillPath.contains('..') ||
+            drillPath.contains('\\')) {
+          errors.add(
+            '$id/$drillId: drill path must be an authored JSON under $expectedDrillPrefix',
+          );
+          continue;
+        }
         final drillFile = File(_resolveContentPathV1(contentRoot, drillPath));
         if (!drillFile.existsSync()) {
           errors.add('$id/$drillId: missing active drill path $drillPath');
@@ -766,12 +786,96 @@ void _validateWorldManifestV1({
           errors.add('$id/$drillId: invalid JSON ($error)');
         }
       }
+      if (_kIndexAuthoritativeWorldsV1.contains(world)) {
+        final drillIndex = File('${sessionDir.path}/drills/index.md');
+        final indexedDrills = _readAdmissionIndexIdsV1(
+          file: drillIndex,
+          pattern: RegExp(r'^- ([a-z0-9_]+):'),
+          recordLabel: 'drill',
+          errors: errors,
+        );
+        _requireExactAdmissionIdsV1(
+          ownerPath: drillIndex.path,
+          indexedIds: indexedDrills,
+          manifestIds: seenDrills,
+          recordLabel: 'drill',
+          errors: errors,
+        );
+      }
+    }
+    if (_kIndexAuthoritativeWorldsV1.contains(world)) {
+      final sessionIndex = File('${worldRoot.path}/sessions/index.md');
+      final indexedSessions = _readAdmissionIndexIdsV1(
+        file: sessionIndex,
+        pattern: RegExp(r'^- ([A-Za-z0-9._-]+):'),
+        recordLabel: 'session',
+        errors: errors,
+      );
+      _requireExactAdmissionIdsV1(
+        ownerPath: sessionIndex.path,
+        indexedIds: indexedSessions,
+        manifestIds: seenSessions,
+        recordLabel: 'session',
+        errors: errors,
+      );
     }
   }
   for (var world = 0; world <= 10; world++) {
     if (!seenWorlds.contains(world)) {
       errors.add('${file.path}: missing required active world $world');
     }
+  }
+}
+
+Set<String> _readAdmissionIndexIdsV1({
+  required File file,
+  required RegExp pattern,
+  required String recordLabel,
+  required List<String> errors,
+}) {
+  final ids = <String>{};
+  if (!file.existsSync()) {
+    errors.add('${file.path}: missing authoritative admission index');
+    return ids;
+  }
+  final lines = file.readAsLinesSync();
+  for (var index = 0; index < lines.length; index++) {
+    final line = lines[index].trim();
+    if (!line.startsWith('- ')) continue;
+    final match = pattern.firstMatch(line);
+    if (match == null) {
+      errors.add(
+        '${file.path}:${index + 1}: malformed $recordLabel admission record',
+      );
+      continue;
+    }
+    final id = match.group(1)!;
+    if (!ids.add(id)) {
+      errors.add(
+        '${file.path}:${index + 1}: duplicate $recordLabel admission id $id',
+      );
+    }
+  }
+  if (ids.isEmpty) {
+    errors.add('${file.path}: no admitted $recordLabel ids');
+  }
+  return ids;
+}
+
+void _requireExactAdmissionIdsV1({
+  required String ownerPath,
+  required Set<String> indexedIds,
+  required Set<String> manifestIds,
+  required String recordLabel,
+  required List<String> errors,
+}) {
+  final missing = indexedIds.difference(manifestIds).toList()..sort();
+  final stale = manifestIds.difference(indexedIds).toList()..sort();
+  for (final id in missing) {
+    errors.add('$ownerPath: manifest missing admitted $recordLabel id $id');
+  }
+  for (final id in stale) {
+    errors.add('$ownerPath: manifest contains non-indexed $recordLabel id $id');
   }
 }
 

@@ -57,6 +57,19 @@ void main() {
     );
   });
 
+  test('duplicate active Act0 source ID fails closed', () {
+    _writeActiveAct0Bundles(contentRoot);
+    final moduleId = validator.kActiveAct0ModuleBundleIdsV1.first;
+    final source = File('${contentRoot.path}/$moduleId/v1/drills.jsonl');
+    final line = source.readAsStringSync();
+    source.writeAsStringSync('$line$line');
+
+    expect(
+      validator.validateActiveAct0BundlesV1(contentRoot: contentRoot),
+      contains(contains('duplicate drill id')),
+    );
+  });
+
   test('active world catalog accepts canonical IDs and authored files', () {
     _writeActiveWorldCatalog(contentRoot);
 
@@ -88,6 +101,66 @@ void main() {
       validator.validateActiveWorldCatalogV1(contentRoot: contentRoot),
       contains(contains('invalid JSON')),
     );
+  });
+
+  test('non-indexed stale manifest drill fails closed', () {
+    _writeActiveWorldCatalog(contentRoot);
+    final staleSource = File(
+      '${contentRoot.path}/worlds/world7/v1/sessions/w7.s01/drills/d.stale.json',
+    );
+    staleSource.writeAsStringSync(
+      jsonEncode(<String, Object>{'id': 'stale', 'prompt': 'Preserved'}),
+    );
+    _mutateDrillManifest(
+      contentRoot,
+      world: 7,
+      mutate: (drills) {
+        drills.add(<String, Object>{
+          'id': 'stale',
+          'path':
+              'content/worlds/world7/v1/sessions/w7.s01/drills/d.stale.json',
+        });
+      },
+    );
+
+    expect(
+      validator.validateActiveWorldCatalogV1(contentRoot: contentRoot),
+      contains(contains('manifest contains non-indexed drill id stale')),
+    );
+  });
+
+  test('missing indexed manifest drill fails closed', () {
+    _writeActiveWorldCatalog(contentRoot);
+    _mutateDrillManifest(
+      contentRoot,
+      world: 8,
+      mutate: (drills) {
+        drills.removeWhere((entry) => (entry as Map)['id'] == 'required');
+      },
+    );
+
+    expect(
+      validator.validateActiveWorldCatalogV1(contentRoot: contentRoot),
+      contains(contains('manifest missing admitted drill id required')),
+    );
+  });
+
+  test('duplicate and malformed admission index records fail closed', () {
+    _writeActiveWorldCatalog(contentRoot);
+    File(
+      '${contentRoot.path}/worlds/world9/v1/sessions/w9.s01/drills/index.md',
+    ).writeAsStringSync(
+      '# Drills\n'
+      '- required: Required drill\n'
+      '- required: Duplicate drill\n'
+      '- malformed record\n',
+    );
+
+    final errors = validator.validateActiveWorldCatalogV1(
+      contentRoot: contentRoot,
+    );
+    expect(errors, contains(contains('duplicate drill admission id required')));
+    expect(errors, contains(contains('malformed drill admission record')));
   });
 
   test('legacy compatibility checks IDs and navigation, not bundles', () {
@@ -162,11 +235,16 @@ void _writeActiveWorldCatalog(Directory contentRoot) {
     File('${session.path}/session.md').writeAsStringSync('# Session\n');
     File('${session.path}/notes.md').writeAsStringSync('# Notes\n');
     final drills = Directory('${session.path}/drills')..createSync();
-    File(
-      '${drills.path}/index.md',
-    ).writeAsStringSync('# Drills\n- required: Required drill\n');
+    File('${drills.path}/index.md').writeAsStringSync(
+      '# Drills\n'
+      '- required: Required drill\n'
+      '- second: Second required drill\n',
+    );
     File('${drills.path}/d.required.json').writeAsStringSync(
       jsonEncode(<String, Object>{'id': 'required', 'prompt': 'Decide'}),
+    );
+    File('${drills.path}/d.second.json').writeAsStringSync(
+      jsonEncode(<String, Object>{'id': 'second', 'prompt': 'Decide again'}),
     );
     sessionWorlds.add(<String, Object?>{
       'world': world,
@@ -185,6 +263,10 @@ void _writeActiveWorldCatalog(Directory contentRoot) {
               'id': 'required',
               'path': '${relativeSessionPath}drills/d.required.json',
             },
+            <String, Object?>{
+              'id': 'second',
+              'path': '${relativeSessionPath}drills/d.second.json',
+            },
           ],
         },
       ],
@@ -197,11 +279,24 @@ void _writeActiveWorldCatalog(Directory contentRoot) {
   File(
     '${meta.path}/world_drills_manifest_v1.json',
   ).writeAsStringSync(jsonEncode(<String, Object?>{'worlds': drillWorlds}));
-  for (final relativePath in validator.kActiveWorldSourceProofPathsV1) {
-    final file = File('${contentRoot.path}/$relativePath')
-      ..parent.createSync(recursive: true);
-    file.writeAsStringSync(jsonEncode(<String, Object>{'version': 1}));
-  }
+}
+
+void _mutateDrillManifest(
+  Directory contentRoot, {
+  required int world,
+  required void Function(List<dynamic> drills) mutate,
+}) {
+  final file = File('${contentRoot.path}/_meta/world_drills_manifest_v1.json');
+  final decoded = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+  final worlds = decoded['worlds']! as List<dynamic>;
+  final worldEntry = worlds.cast<Map<String, dynamic>>().singleWhere(
+    (entry) => entry['world'] == world,
+  );
+  final session = (worldEntry['sessions']! as List<dynamic>)
+      .cast<Map<String, dynamic>>()
+      .single;
+  mutate(session['drills']! as List<dynamic>);
+  file.writeAsStringSync(jsonEncode(decoded));
 }
 
 Matcher get exists =>
