@@ -2004,9 +2004,9 @@ class _R58FoldedPortraitsV1 extends StatelessWidget {
                     gradient: RadialGradient(
                       radius: .48,
                       colors: [
-                        Color(0xBD020E13),
-                        Color(0x80020E13),
-                        Color(0x00020E13),
+                        act0MasterTableFoldedDimCoreV1,
+                        act0MasterTableFoldedDimMidV1,
+                        act0MasterTableBackdropTransparentV1,
                       ],
                       stops: [0, .48, 1],
                     ),

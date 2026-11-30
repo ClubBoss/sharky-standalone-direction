@@ -121,9 +121,9 @@ class ModernTableSkinV1 implements TableSkinV1 {
                     radius: 1.08,
                     colors: academyFallback
                         ? const <Color>[
-                            Color(0xFF165B41),
-                            Color(0xFF0E432F),
-                            Color(0xFF07281C),
+                            Act0ClubNightTokensV1.tableAcademyFeltCenter,
+                            Act0ClubNightTokensV1.tableAcademyFeltMid,
+                            Act0ClubNightTokensV1.tableAcademyFeltEdge,
                           ]
                         : const <Color>[
                             Act0IntegratedSceneFeltV1.centerLit,

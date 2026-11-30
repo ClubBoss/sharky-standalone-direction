@@ -149,4 +149,20 @@ class Act0ClubNightTokensV1 {
 
   static const BorderSide cardBorder = BorderSide(color: hairline);
   static const BorderSide controlBorder = BorderSide(color: hairlineStrong);
+
+  // Frozen Modern Table / Academy fallback table palette constants.
+  // Owned here (an approved static token source outside Act0SkinTokensV1) so
+  // B101 UI skin-swap rehearsal leaves Modern Table pixels 100% untouched.
+  static const Color tableAcademyFeltCenter = Color(0xFF165B41);
+  static const Color tableAcademyFeltMid = Color(0xFF0E432F);
+  static const Color tableAcademyFeltEdge = Color(0xFF07281C);
+  static const Color masterTableBackdrop = Color(0xFF020E13);
+  static const Color masterTableBackdropTransparent = Color(0x00020E13);
+  static const Color masterTableFoldedDimCore = Color(0xBD020E13);
+  static const Color masterTableFoldedDimMid = Color(0x80020E13);
+  static const Color masterTableSurfaceHighlight = Color(0xFF071D26);
+  static const Color masterTableBrass = Color(0xFFD9AE5F);
+  static const Color masterTableAccentSoft = Color(0xFF8FD9DC);
+  static const Color masterTableOnSurface = Color(0xFFF3F8F9);
+  static const Color masterTableMuted = Color(0xFF9FB4BC);
 }

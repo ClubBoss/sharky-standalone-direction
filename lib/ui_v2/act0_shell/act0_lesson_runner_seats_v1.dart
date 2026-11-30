@@ -80,14 +80,16 @@ class _SeatNodeV1 extends StatelessWidget {
         : hero
         ? Act0ShellTokensV1.text
         : masterTable
-        ? (folded ? act0MasterTableMutedV1 : act0MasterTableOnSurfaceV1)
+        ? act0MasterTableOnSurfaceV1
         : isPassive
         ? (refined ? Act0ShellTokensV1.textDim : Act0ShellTokensV1.textMuted)
         : (refined ? Act0ShellTokensV1.textMuted : Act0ShellTokensV1.text);
     final subLabelColor = hero
         ? Act0ShellTokensV1.textMuted
         : masterTable
-        ? act0MasterTableMutedV1
+        ? (folded || !seat.isInHand
+              ? act0MasterTableOnSurfaceV1
+              : act0MasterTableMutedV1)
         : isPassive
         ? (refined
               ? Act0ShellTokensV1.textDim.withValues(alpha: 0.65)
@@ -136,7 +138,7 @@ class _SeatNodeV1 extends StatelessWidget {
     final occupiedOpacity = !seat.isOccupied
         ? 0.42
         : folded || !seat.isInHand
-        ? (masterTable ? .88 : .58)
+        ? 0.58
         : 1.0;
     final node = Container(
       key: Key('act0_shell_seat_node_${seat.seatId}'),

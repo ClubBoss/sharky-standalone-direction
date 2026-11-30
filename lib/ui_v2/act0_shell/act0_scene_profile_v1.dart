@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'act0_club_night_tokens_v1.dart';
 import 'act0_shell_state_v1.dart';
 
 /// Owner-restored presentation only; explicit false retains procedural rollback.
@@ -332,13 +333,22 @@ const act0PremiumTableSceneProfileV1 = Act0SceneProfileV1(
 /// scenes (R58 plate edge fade, opponent labels, and Academy procedural
 /// fallback). Kept outside Act0SkinTokensV1 so UI skin-swap rehearsal leaves
 /// Modern Table pixels untouched.
-const Color act0MasterTableBackdropV1 = Color(0xFF020E13);
-const Color act0MasterTableBackdropTransparentV1 = Color(0x00020E13);
-const Color act0MasterTableSurfaceHighlightV1 = Color(0xFF071D26);
-const Color act0MasterTableBrassV1 = Color(0xFFD9AE5F);
-const Color act0MasterTableAccentSoftV1 = Color(0xFF8FD9DC);
-const Color act0MasterTableOnSurfaceV1 = Color(0xFFF3F8F9);
-const Color act0MasterTableMutedV1 = Color(0xFF9FB4BC);
+const Color act0MasterTableBackdropV1 =
+    Act0ClubNightTokensV1.masterTableBackdrop;
+const Color act0MasterTableBackdropTransparentV1 =
+    Act0ClubNightTokensV1.masterTableBackdropTransparent;
+const Color act0MasterTableFoldedDimCoreV1 =
+    Act0ClubNightTokensV1.masterTableFoldedDimCore;
+const Color act0MasterTableFoldedDimMidV1 =
+    Act0ClubNightTokensV1.masterTableFoldedDimMid;
+const Color act0MasterTableSurfaceHighlightV1 =
+    Act0ClubNightTokensV1.masterTableSurfaceHighlight;
+const Color act0MasterTableBrassV1 = Act0ClubNightTokensV1.masterTableBrass;
+const Color act0MasterTableAccentSoftV1 =
+    Act0ClubNightTokensV1.masterTableAccentSoft;
+const Color act0MasterTableOnSurfaceV1 =
+    Act0ClubNightTokensV1.masterTableOnSurface;
+const Color act0MasterTableMutedV1 = Act0ClubNightTokensV1.masterTableMuted;
 
 /// R58 is the R34-registered portrait plate. UI points come from the measured
 /// R55/R58 overlay, in source pixels, in clockwise physical order from Hero.

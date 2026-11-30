@@ -12,17 +12,20 @@ class Act0TableSceneV1 extends StatelessWidget {
     required this.table,
     this.config = const Act0TablePresentationConfigV1(),
     this.onBoardCardTap,
+    this.sceneSource,
   }) : _runnerInput = null;
 
   Act0TableSceneV1._fromRunner({required _Act0TableSceneRunnerInput input})
     : table = input.table,
       config = null,
       onBoardCardTap = null,
+      sceneSource = null,
       _runnerInput = input;
 
   final Act0TableStateV1 table;
   final Act0TablePresentationConfigV1? config;
   final ValueChanged<Act0TableStateV1>? onBoardCardTap;
+  final Act0F7SceneSourceV1? sceneSource;
   final _Act0TableSceneRunnerInput? _runnerInput;
 
   @override
@@ -96,17 +99,20 @@ class Act0TableSceneV1 extends StatelessWidget {
     if (!kAct0R58MasterTable || !kAct0F7TableScenePreview) {
       return buildTable();
     }
-    final source = Act0F7SceneSourceV1(
-      scenarioKey:
-          'replay|${table.tableFormat.name}|${table.playerCount}|${table.heroSeatId}',
-      tables: {'replay': table},
-    );
+    final source =
+        sceneSource ??
+        Act0F7SceneSourceV1(
+          scenarioKey:
+              'replay|${table.tableFormat.name}|${table.playerCount}|${table.heroSeatId}',
+          tables: {'replay': table},
+        );
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
-        final stageViewport = Size(width, 640);
+        final stageHeight = ((width - 16) / 0.49).clamp(640.0, 720.0);
+        final stageViewport = Size(width, stageHeight);
         final fitsMaster = _masterTableFitsV1(context, stageViewport, source);
         if (!fitsMaster) {
           return buildTable();
@@ -123,7 +129,7 @@ class Act0TableSceneV1 extends StatelessWidget {
                 .dy
                 .clamp(0.0, 200.0);
             final bottomEdge = registration.map(const Offset(0.5, 0.87)).dy;
-            final boxHeight = (bottomEdge - topCrop).clamp(320.0, 460.0);
+            final boxHeight = math.max(320.0, bottomEdge - topCrop);
             return ClipRRect(
               key: const Key('act0_f7_registered_scene'),
               borderRadius: BorderRadius.circular(Act0SkinTokensV1.radiusCard),

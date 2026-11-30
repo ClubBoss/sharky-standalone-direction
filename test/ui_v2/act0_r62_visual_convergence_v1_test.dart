@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_attempt_archive_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_attempt_replay_screen_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_authored_source_proof_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_completed_decision_contract_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_gate_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_glossary_sheet_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_learning_evidence_contract_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_preview_screen_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
@@ -187,6 +192,7 @@ void main() {
   testWidgets(
     'Archive Replay uses R58 master table for compatible 6-max hands and Academy fallback for 2-max hands',
     (tester) async {
+      await tester.runAsync(() => Act0F7SceneGateV1.masterTableStore.warmUp());
       await tester.binding.setSurfaceSize(const Size(393, 852));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -602,6 +608,231 @@ void main() {
         );
       }
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'R62-5: Archive Replay decides R58 across all attempt frames with zero renderer switch, geometry jump, or clipping across Play/Next/Previous/Reset',
+    (tester) async {
+      await tester.runAsync(() => Act0F7SceneGateV1.masterTableStore.warmUp());
+      setPhoneView(tester, const Size(393, 852));
+
+      Act0ArchivedAttemptV1 buildVerifiedAttempt(
+        String worldId,
+        String lessonId,
+        String taskId,
+      ) {
+        final task = Act0ShellStateV1.sample
+            .worldById(worldId)
+            .lessons
+            .singleWhere((l) => l.lessonId == lessonId)
+            .taskList
+            .singleWhere((t) => t.taskId == taskId);
+        final table = task.runner.table;
+        final rev = act0AuthoredSourceFingerprintV1(
+          worldId: worldId,
+          lessonId: lessonId,
+          task: task,
+        )!;
+        final option = task.runner.options.firstWhere((o) => o.isCorrect);
+        return Act0ArchivedAttemptV1.fromRecordedDecision(
+          Act0LearningEvidenceRecordV1(
+            recordId: 'r62-replay-$taskId',
+            createdOrder: 1,
+            worldId: worldId,
+            lessonId: lessonId,
+            taskId: taskId,
+            choiceId: option.id,
+            expectedChoiceId: option.id,
+            isCorrect: true,
+            errorType: 'none',
+            repairFocusId: 'pot',
+            skillAtomId: 'pot',
+            decisionTimeBucket: 'under_3s',
+            resultKind: 'correct',
+            authoredSourceFingerprint: rev,
+            recordedAtUtc: DateTime.utc(2026, 11, 30, 12, 0),
+            assistanceKind: Act0DecisionAssistanceV1.none,
+          ),
+          tableFingerprint: act0ReplayTableFingerprintV1(table),
+          timelineSnapshot: table.handTimelinePrefix,
+          recordedTrail: [
+            ...table.actionTrail,
+            Act0ActionTrailItemV1.note(label: 'Your choice: ${option.label}'),
+          ],
+        )!;
+      }
+
+      Future<void> verifyWholeReplayRoute({
+        required Act0ArchivedAttemptV1 attempt,
+        required bool expectR58,
+      }) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Act0AttemptReplayScreenV1(attempt: attempt, onClose: () {}),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final tableFinder = find.byKey(const Key('act0_attempt_replay_table'));
+        expect(tableFinder, findsOneWidget);
+        final initialSize = tester.getSize(tableFinder);
+
+        void assertFrameContract(String label) {
+          expect(tester.takeException(), isNull, reason: label);
+          final sceneWidget = tester.widget<Act0TableSceneV1>(tableFinder);
+          final ctx = tester.element(tableFinder);
+          final stageWidth = tester.getSize(tableFinder).width;
+          final stageHeight = ((stageWidth - 16) / 0.49).clamp(640.0, 720.0);
+          final rejectReason = sceneWidget.sceneSource == null
+              ? 'null_scene_source'
+              : act0MasterTableRejectionReasonV1(
+                  ctx,
+                  Size(stageWidth, stageHeight),
+                  sceneWidget.sceneSource!,
+                );
+          expect(
+            find.byKey(const Key('act0_f7_registered_scene')),
+            expectR58 ? findsOneWidget : findsNothing,
+            reason:
+                '$label must keep stable renderer (expectR58=$expectR58, reject=$rejectReason)',
+          );
+          final size = tester.getSize(tableFinder);
+          expect(
+            (size.width - initialSize.width).abs(),
+            lessThan(0.5),
+            reason: '$label width jumped from $initialSize to $size',
+          );
+          expect(
+            (size.height - initialSize.height).abs(),
+            lessThan(0.5),
+            reason: '$label height jumped from $initialSize to $size',
+          );
+          if (expectR58) {
+            final box = tester.getRect(tableFinder);
+            final currentTable = tester
+                .widget<Act0TableSceneV1>(tableFinder)
+                .table;
+            for (final seat in currentTable.seats) {
+              final seatFinder = find.byKey(
+                Key('act0_shell_seat_node_${seat.seatId}'),
+              );
+              if (seatFinder.evaluate().isNotEmpty) {
+                final r = tester.getRect(seatFinder);
+                expect(
+                  r.left >= box.left - 0.5 &&
+                      r.right <= box.right + 0.5 &&
+                      r.top >= box.top - 0.5 &&
+                      r.bottom <= box.bottom + 0.5,
+                  isTrue,
+                  reason: '$label seat ${seat.seatId} ($r) clipped by $box',
+                );
+              }
+              final betFinder = find.byKey(
+                Key('act0_shell_bet_chip_owner_${seat.seatId}'),
+              );
+              if (betFinder.evaluate().isNotEmpty) {
+                final r = tester.getRect(betFinder);
+                expect(
+                  r.left >= box.left - 0.5 &&
+                      r.right <= box.right + 0.5 &&
+                      r.top >= box.top - 0.5 &&
+                      r.bottom <= box.bottom + 0.5,
+                  isTrue,
+                  reason: '$label bet ${seat.seatId} ($r) clipped by $box',
+                );
+              }
+            }
+          }
+        }
+
+        assertFrameContract('${attempt.evidence.taskId} start');
+
+        // Advance two steps via real Play timer, then Pause.
+        final playPause = find.byKey(
+          const Key('act0_attempt_replay_play_pause'),
+        );
+        await tester.ensureVisible(playPause);
+        await tester.tap(playPause);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+        assertFrameContract('${attempt.evidence.taskId} play@2s');
+        await tester.tap(playPause);
+        await tester.pump();
+
+        // Step through every remaining frame via Next.
+        final next = find.byKey(const Key('act0_attempt_replay_next'));
+        for (var step = 2; step < attempt.events.length; step++) {
+          await tester.ensureVisible(next);
+          await tester.tap(next);
+          await tester.pumpAndSettle();
+          assertFrameContract('${attempt.evidence.taskId} next->$step');
+        }
+
+        // Step backwards via Previous twice.
+        final prev = find.byKey(const Key('act0_attempt_replay_previous'));
+        for (var back = 0; back < 2; back++) {
+          await tester.ensureVisible(prev);
+          await tester.tap(prev);
+          await tester.pumpAndSettle();
+          assertFrameContract('${attempt.evidence.taskId} previous#$back');
+        }
+
+        // Reset back to step 0.
+        final reset = find.byKey(const Key('act0_attempt_replay_reset'));
+        await tester.ensureVisible(reset);
+        await tester.tap(reset);
+        await tester.pumpAndSettle();
+        assertFrameContract('${attempt.evidence.taskId} reset');
+      }
+
+      // 1. All-compatible multi-step 6-max attempt (blinds_posts_drill): stays
+      //    R58 end-to-end across Play / Next / Previous / Reset with zero clipping.
+      await verifyWholeReplayRoute(
+        attempt: buildVerifiedAttempt(
+          'world_1',
+          'blinds_action_order',
+          'blinds_posts_drill',
+        ),
+        expectR58: true,
+      );
+
+      // 2. All-compatible multi-step 6-max attempt (positions_cutoff): stays
+      //    R58 end-to-end across Play / Next / Previous / Reset with zero clipping.
+      await verifyWholeReplayRoute(
+        attempt: buildVerifiedAttempt(
+          'world_1',
+          'blinds_action_order',
+          'positions_cutoff',
+        ),
+        expectR58: true,
+      );
+
+      // 3. Mixed-frame attempt (steps 0-5 & 9-12 fit R58 individually, steps 6-8
+      //    fail bet_0<->cards_0 at 361pt replay width): must stay on Academy
+      //    procedural fallback across ALL frames (no mid-replay switch or jump).
+      await verifyWholeReplayRoute(
+        attempt: buildVerifiedAttempt(
+          'world_4',
+          'price_checkpoint',
+          'w4_checkpoint_price',
+        ),
+        expectR58: false,
+      );
+
+      // 4. Mixed-frame attempt (steps 0-2 & 9-14 fit R58 individually, steps 3-8
+      //    fail cards_4<->bet_3): must stay on Academy procedural fallback across
+      //    ALL frames (no mid-replay switch or geometry jump).
+      await verifyWholeReplayRoute(
+        attempt: buildVerifiedAttempt(
+          'world_1',
+          'fold_check_call_raise',
+          'actions_fold_drill',
+        ),
+        expectR58: false,
+      );
     },
   );
 }

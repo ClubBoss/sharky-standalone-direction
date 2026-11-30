@@ -64,6 +64,22 @@ class Act0F7SceneSourceV1 {
     return Act0F7SceneSourceV1(scenarioKey: scenarioKey, tables: tables);
   }
 
+  /// Complete frame inventory for an Archive or Own Hand replay attempt so R58
+  /// compatibility and geometry are decided once for the entire playback
+  /// sequence rather than switching renderers between individual steps.
+  factory Act0F7SceneSourceV1.fromReplay({
+    required String scenarioKey,
+    required Iterable<Act0TableStateV1> frames,
+  }) {
+    final tables = <String, Act0TableStateV1>{};
+    var index = 0;
+    for (final frame in frames) {
+      tables['replay/$index'] = frame;
+      index++;
+    }
+    return Act0F7SceneSourceV1(scenarioKey: scenarioKey, tables: tables);
+  }
+
   /// Include stable task identity and a real attempt/replay generation. A task
   /// transition starts a new scene lease; feedback and assistance do not.
   final String scenarioKey;
