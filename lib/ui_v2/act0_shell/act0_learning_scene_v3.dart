@@ -140,6 +140,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
     required this.phase,
     required this.sharkyState,
     this.isAssistedFeedback = false,
+    this.approvedReaction,
     this.feedbackGrade,
     required this.eyebrow,
     required this.headline,
@@ -148,6 +149,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
     this.theorySupportMaxLines = 4,
     this.showCoach = true,
     this.focusPointsUp = false,
+    this.academyComposition = false,
     this.focusLabel,
     this.progressLabel,
   });
@@ -161,6 +163,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
   final Act0SharkyCompanionStateV1 sharkyState;
 
   final bool isAssistedFeedback;
+  final Act0SkinSharkyMomentV1? approvedReaction;
   final Act0SkinFeedbackGradeV1? feedbackGrade;
   final String eyebrow;
   final String headline;
@@ -171,6 +174,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
   final int theorySupportMaxLines;
   final bool showCoach;
   final bool focusPointsUp;
+  final bool academyComposition;
   final String? focusLabel;
   final String? progressLabel;
 
@@ -206,15 +210,18 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
       Act0LearningScenePhaseV3.theory ||
       Act0LearningScenePhaseV3.tableTask => null,
     };
-    final sharkyMoment = switch (phase) {
-      Act0LearningScenePhaseV3.feedbackWrong => Act0SkinSharkyMomentV1.mistake,
-      Act0LearningScenePhaseV3.feedbackCorrect
-          when feedbackGrade == Act0SkinFeedbackGradeV1.repaired =>
-        Act0SkinSharkyMomentV1.selfFix,
-      Act0LearningScenePhaseV3.feedbackCorrect when isAssistedFeedback =>
-        Act0SkinSharkyMomentV1.hint,
-      _ => null,
-    };
+    final sharkyMoment =
+        approvedReaction ??
+        switch (phase) {
+          Act0LearningScenePhaseV3.feedbackWrong =>
+            Act0SkinSharkyMomentV1.mistake,
+          Act0LearningScenePhaseV3.feedbackCorrect
+              when feedbackGrade == Act0SkinFeedbackGradeV1.repaired =>
+            Act0SkinSharkyMomentV1.selfFix,
+          Act0LearningScenePhaseV3.feedbackCorrect when isAssistedFeedback =>
+            Act0SkinSharkyMomentV1.hint,
+          _ => null,
+        };
     final showSpokenSurface =
         showCoach && feedbackRingTone != null && isEvidenceBacked;
     final compactFeedback = focusPointsUp && feedbackRingTone != null;
@@ -226,11 +233,17 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
         color: hasReason ? Act0ShellTokensV1.textMuted : Act0ShellTokensV1.text,
         fontSize: hasReason
             ? 12
+            : academyComposition
+            ? 17
             : showSpokenSurface
             ? 16.4
             : 16.0,
-        fontWeight: hasReason ? FontWeight.w700 : FontWeight.w900,
-        height: showSpokenSurface ? 1.10 : 1.08,
+        fontWeight: hasReason
+            ? FontWeight.w700
+            : academyComposition
+            ? FontWeight.w800
+            : FontWeight.w900,
+        height: academyComposition || showSpokenSurface ? 1.12 : 1.08,
       ),
     );
 
@@ -292,7 +305,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
                 ),
             ],
           ),
-          SizedBox(height: showSpokenSurface ? 3 : 2),
+          SizedBox(height: compactFeedback ? 2 : (showSpokenSurface ? 3 : 2)),
         ],
         if (hasReason) ...[
           Text(
@@ -305,7 +318,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
               height: 1.22,
             ),
           ),
-          const SizedBox(height: 5),
+          if (headline.trim().isNotEmpty) const SizedBox(height: 5),
         ],
         if (focusPointsUp) ...[
           if (headline.trim().isNotEmpty) prompt,
@@ -324,41 +337,58 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
           // learners read the complete authored theory rather than ellipsizing
           // source teaching facts. The physical table remains unchanged.
           if (phase == Act0LearningScenePhaseV3.theory || scrollSupport)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight:
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final maxHeight =
                     (phase == Act0LearningScenePhaseV3.theory
                         ? theorySupportMaxLines
                         : (enlarged ? 3 : 2)) *
                     scaler.scale(11.4) *
-                    1.16,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      key: Key(
-                        scrollSupport
-                            ? 'act0_learning_scene_v3_model_support_scroll'
-                            : 'act0_learning_scene_v3_theory_support_scroll',
-                      ),
-                      physics: const ClampingScrollPhysics(),
-                      child: Text(
-                        support,
-                        key: const Key('act0_learning_scene_v3_support'),
-                        style: Act0ShellTokensV1.muted.copyWith(
-                          color: Act0ShellTokensV1.textMuted,
-                          fontSize: 11.4,
-                          height: 1.16,
-                          fontWeight: FontWeight.w700,
+                    1.16;
+                final textStyle = Act0ShellTokensV1.muted.copyWith(
+                  color: Act0ShellTokensV1.textMuted,
+                  fontSize: 11.4,
+                  height: 1.16,
+                  fontWeight: FontWeight.w700,
+                );
+                final painter = TextPainter(
+                  text: TextSpan(text: support, style: textStyle),
+                  textDirection: Directionality.of(context),
+                  textScaler: scaler,
+                )..layout(maxWidth: constraints.maxWidth);
+                final overflows = painter.height > maxHeight + 1.5;
+                painter.dispose();
+                return ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxHeight),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          key: Key(
+                            scrollSupport
+                                ? 'act0_learning_scene_v3_model_support_scroll'
+                                : 'act0_learning_scene_v3_theory_support_scroll',
+                          ),
+                          physics: const ClampingScrollPhysics(),
+                          child: Text(
+                            support,
+                            key: const Key('act0_learning_scene_v3_support'),
+                            style: textStyle,
+                          ),
                         ),
                       ),
-                    ),
+                      if (overflows) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.unfold_more_rounded,
+                          size: 14,
+                          color: phaseTone,
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.unfold_more_rounded, size: 14, color: phaseTone),
-                ],
-              ),
+                );
+              },
             )
           else
             Text(
@@ -383,7 +413,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
             ),
         ],
         if ((focusLabel ?? '').trim().isNotEmpty) ...[
-          SizedBox(height: showSpokenSurface ? 6 : 5),
+          SizedBox(height: compactFeedback ? 3 : (showSpokenSurface ? 6 : 5)),
           Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -425,6 +455,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
           Act0SkinSharkyExpressionV1(
             key: const Key('act0_shell_learning_scene_sharky_avatar'),
             moment: sharkyMoment,
+            useApprovedReaction: approvedReaction != null,
           ),
           const SizedBox(width: Act0SkinTokensV1.gapSm),
         ],
@@ -462,7 +493,12 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
         ),
         padding: detachedSpeechBubble
             ? const EdgeInsets.fromLTRB(2, 2, 2, 2)
-            : EdgeInsets.fromLTRB(12, enlarged ? 6 : 5, 10, enlarged ? 7 : 6),
+            : EdgeInsets.fromLTRB(
+                12,
+                enlarged ? 6 : (compactFeedback ? 4 : 5),
+                10,
+                enlarged ? 7 : (compactFeedback ? 4 : 6),
+              ),
         decoration: detachedSpeechBubble
             ? null
             : BoxDecoration(

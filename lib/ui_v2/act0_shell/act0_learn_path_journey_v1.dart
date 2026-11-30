@@ -15,6 +15,7 @@ class _LearnMissionFirstBodyV5 extends StatelessWidget {
     required this.currentMissionLesson,
     required this.currentMissionTask,
     required this.currentMissionStepIndex,
+    this.currentMissionResumable = false,
     required this.detailMode,
     required this.firstLessonLanding,
     required this.onStartMission,
@@ -49,6 +50,7 @@ class _LearnMissionFirstBodyV5 extends StatelessWidget {
   final Act0LessonCardV1 currentMissionLesson;
   final Act0LessonTaskV1 currentMissionTask;
   final int currentMissionStepIndex;
+  final bool currentMissionResumable;
   final bool detailMode;
   final bool firstLessonLanding;
   final VoidCallback? onStartMission;
@@ -92,6 +94,7 @@ class _LearnMissionFirstBodyV5 extends StatelessWidget {
           lesson: currentMissionLesson,
           task: currentMissionTask,
           stepIndex: currentMissionStepIndex,
+          isResumedStep: currentMissionResumable,
           totalSteps: currentMissionLesson.courseTaskList.length,
           detailMode: detailMode,
           firstLessonLanding: firstLessonLanding,
