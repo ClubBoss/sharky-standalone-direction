@@ -376,9 +376,9 @@ const act0R58MasterTableProfileV1 = Act0SceneProfileV1(
   betAnchorsFromHero: [
     Offset(728 / 965, 1168 / 1630),
     Offset(186 / 965, 1196 / 1630),
-    Offset(172 / 965, 816 / 1630),
+    Offset(202 / 965, 792 / 1630),
     Offset(702 / 965, 646 / 1630),
-    Offset(842 / 965, 816 / 1630),
+    Offset(818 / 965, 792 / 1630),
     Offset(856 / 965, 1246 / 1630),
   ],
   dealerAnchorsFromHero: [

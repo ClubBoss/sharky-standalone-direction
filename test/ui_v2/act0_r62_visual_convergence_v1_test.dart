@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_gate_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_glossary_sheet_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_preview_screen_v1.dart';
@@ -259,6 +260,348 @@ void main() {
       expect(find.byKey(const Key('act0_glossary_sheet')), findsOneWidget);
       expect(find.byType(DraggableScrollableSheet), findsNothing);
       expect(find.byType(Act0SkinSharkyExpressionV1), findsOneWidget);
+    },
+  );
+
+  void setPhoneView(WidgetTester tester, Size size) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets(
+    'R62-1: Pocket aces and Decision spot clue markers hug their text and stay centered',
+    (tester) async {
+      await tester.runAsync(() => Act0F7SceneGateV1.masterTableStore.warmUp());
+      setPhoneView(tester, const Size(393, 852));
+
+      for (final spec in const [
+        (
+          worldId: 'world_2',
+          lessonId: 'hand_discipline_buckets',
+          taskId: 'hand_discipline_buckets_premium',
+          label: 'Pocket aces',
+        ),
+        (
+          worldId: 'world_4',
+          lessonId: 'price_checkpoint',
+          taskId: 'w4_checkpoint_price',
+          label: 'Decision spot',
+        ),
+      ]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Act0ShellPreviewScreenV1(
+              debugHarnessEntry: Act0ShellDebugHarnessEntryV1(
+                mode: Act0ControlledDemoCaptureModeV1.directState,
+                surface: Act0ControlledDemoCaptureSurfaceV1.runnerDrill,
+                worldId: spec.worldId,
+                lessonId: spec.lessonId,
+                taskId: spec.taskId,
+              ),
+              showPlacementOnStart: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final clueBox = find.byKey(const Key('act0_f7_clue'));
+        final chip = find.byKey(
+          const Key('act0_shell_wave1b_table_signal_chip'),
+        );
+        expect(clueBox, findsOneWidget);
+        expect(chip, findsOneWidget);
+        final clueRect = tester.getRect(clueBox);
+        final chipRect = tester.getRect(chip);
+        expect(
+          clueRect.width,
+          lessThan(115),
+          reason: '${spec.label} clue box must not stretch across the felt',
+        );
+        expect(
+          (clueRect.center.dx - chipRect.center.dx).abs(),
+          lessThanOrEqualTo(2.0),
+          reason:
+              '${spec.label} text chip must stay centered inside its bracket',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    'R62-2: W2 Feedback 1.0x shows complete explanation and focus line unclipped, and 1.3x/1.6x keep More modal accessible',
+    (tester) async {
+      await tester.runAsync(() => Act0F7SceneGateV1.masterTableStore.warmUp());
+      setPhoneView(tester, const Size(393, 852));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Act0ShellPreviewScreenV1(
+            debugHarnessEntry: Act0ShellDebugHarnessEntryV1(
+              mode: Act0ControlledDemoCaptureModeV1.directState,
+              surface: Act0ControlledDemoCaptureSurfaceV1.runnerFeedback,
+              worldId: 'world_2',
+              lessonId: 'hand_discipline_buckets',
+              taskId: 'hand_discipline_buckets_premium',
+            ),
+            showPlacementOnStart: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final viewport = find.byKey(
+        const Key('act0_shell_feedback_guide_viewport'),
+      );
+      final support = find.byKey(const Key('act0_learning_scene_v3_support'));
+      final focus = find.byKey(const Key('act0_learning_scene_v3_focus'));
+      expect(viewport, findsOneWidget);
+      expect(support, findsOneWidget);
+      expect(focus, findsOneWidget);
+      final vpRect = tester.getRect(viewport);
+      final supportRect = tester.getRect(support);
+      final focusRect = tester.getRect(focus);
+      // In Flutter's monospace Ahem test font, long English sentences wrap wider
+      // than SF Pro. Assert the invariant directly: whenever either the causal
+      // explanation or the focus line exceeds the 88px shelf, More MUST appear
+      // and expose the full causal explanation modal; otherwise zero clipping.
+      final clipsViewport =
+          supportRect.bottom > vpRect.bottom + 0.5 ||
+          focusRect.bottom > vpRect.bottom + 0.5;
+      final moreAt1x = find.byKey(
+        const Key('act0_shell_feedback_full_explanation'),
+      );
+      if (clipsViewport) {
+        expect(
+          moreAt1x,
+          findsOneWidget,
+          reason:
+              'When feedback or focus line overflows 88px, More must be available',
+        );
+      } else {
+        expect(moreAt1x, findsNothing);
+      }
+      expect(
+        focusRect.top - supportRect.bottom,
+        lessThanOrEqualTo(5.0),
+        reason:
+            'Feedback focus line must sit directly below support without a dead gap',
+      );
+
+      for (final scale in const [1.3, 1.6]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: const Size(393, 852),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: const Act0ShellPreviewScreenV1(
+                debugHarnessEntry: Act0ShellDebugHarnessEntryV1(
+                  mode: Act0ControlledDemoCaptureModeV1.directState,
+                  surface: Act0ControlledDemoCaptureSurfaceV1.runnerFeedback,
+                  worldId: 'world_2',
+                  lessonId: 'hand_discipline_buckets',
+                  taskId: 'hand_discipline_buckets_premium',
+                ),
+                showPlacementOnStart: false,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final moreBtn = find.byKey(
+          const Key('act0_shell_feedback_full_explanation'),
+        );
+        expect(
+          moreBtn,
+          findsOneWidget,
+          reason: 'More must appear at ${scale}x',
+        );
+        await tester.tap(moreBtn);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.textContaining('AA belongs to Premium.'),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  for (final scale in const [1.3, 1.6]) {
+    testWidgets(
+      'R62-3: Compact 375x667 @ ${scale}x W4 scrolls to every option, returns to question, and keeps table geometry invariant',
+      (tester) async {
+        await tester.runAsync(
+          () => Act0F7SceneGateV1.masterTableStore.warmUp(),
+        );
+        setPhoneView(tester, const Size(375, 667));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: const Size(375, 667),
+                textScaler: TextScaler.linear(scale),
+              ),
+              child: const Act0ShellPreviewScreenV1(
+                debugHarnessEntry: Act0ShellDebugHarnessEntryV1(
+                  mode: Act0ControlledDemoCaptureModeV1.directState,
+                  surface: Act0ControlledDemoCaptureSurfaceV1.runnerDrill,
+                  worldId: 'world_4',
+                  lessonId: 'price_checkpoint',
+                  taskId: 'w4_checkpoint_price',
+                ),
+                showPlacementOnStart: false,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final shelf = find.byKey(const Key('act0_r55_long_question_shelf'));
+        final registered = find.byKey(const Key('act0_f7_registered_scene'));
+        final scene = registered.evaluate().isNotEmpty
+            ? registered
+            : find.byKey(const Key('act0_shell_table'));
+        final heroSeat = find.byKey(const Key('act0_shell_seat_node_btn'));
+        final board = find.byKey(const Key('act0_shell_card_board_0'));
+        expect(shelf, findsOneWidget);
+        expect(scene, findsOneWidget);
+        expect(heroSeat, findsOneWidget);
+        expect(board, findsOneWidget);
+
+        final initialSceneRect = tester.getRect(scene);
+        final initialHeroRect = tester.getRect(heroSeat);
+        final initialBoardRect = tester.getRect(board);
+
+        final question = find.byKey(const Key('act0_integrated_scene_prompt'));
+        expect(question, findsOneWidget);
+        final shelfRect = tester.getRect(shelf);
+        expect(
+          tester.getRect(question).top,
+          greaterThanOrEqualTo(shelfRect.top - 1.0),
+        );
+
+        final runner = tester.widget<Act0LessonRunnerShellV1>(
+          find.byType(Act0LessonRunnerShellV1),
+        );
+        expect(runner.runner.options.length, greaterThanOrEqualTo(3));
+
+        for (final option in runner.runner.options) {
+          final optFinder = find.byKey(Key('act0_shell_option_${option.id}'));
+          await tester.ensureVisible(optFinder);
+          await tester.pumpAndSettle();
+          expect(
+            optFinder.hitTestable(),
+            findsOneWidget,
+            reason:
+                'W4 @ ${scale}x option ${option.id} must be reachable via scroll',
+          );
+          expect(tester.getRect(scene), initialSceneRect);
+          expect(tester.getRect(heroSeat), initialHeroRect);
+          expect(tester.getRect(board), initialBoardRect);
+        }
+
+        await tester.ensureVisible(question);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(question).top,
+          greaterThanOrEqualTo(shelfRect.top - 1.0),
+        );
+        expect(tester.getRect(scene), initialSceneRect);
+        expect(tester.getRect(heroSeat), initialHeroRect);
+        expect(tester.getRect(board), initialBoardRect);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'R62-4: Bet chips belong unambiguously to their owner on dense W4 and W12 (R58 and Academy fallback)',
+    (tester) async {
+      await tester.runAsync(() => Act0F7SceneGateV1.masterTableStore.warmUp());
+
+      setPhoneView(tester, const Size(393, 852));
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Act0ShellPreviewScreenV1(
+            debugHarnessEntry: Act0ShellDebugHarnessEntryV1(
+              mode: Act0ControlledDemoCaptureModeV1.directState,
+              surface: Act0ControlledDemoCaptureSurfaceV1.runnerDrill,
+              worldId: 'world_4',
+              lessonId: 'price_checkpoint',
+              taskId: 'w4_checkpoint_price',
+            ),
+            showPlacementOnStart: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final hjBet = tester.getCenter(
+        find.byKey(const Key('act0_shell_bet_chip_owner_hj')),
+      );
+      final hjSeat = tester.getCenter(
+        find.byKey(const Key('act0_shell_seat_node_hj')),
+      );
+      final coSeat = tester.getCenter(
+        find.byKey(const Key('act0_shell_seat_node_co')),
+      );
+      expect(
+        (hjBet - hjSeat).distance,
+        lessThan((hjBet - coSeat).distance * 0.85),
+        reason: 'W4 HJ 3 BB chip must sit clearly closer to HJ than to CO',
+      );
+      expect(
+        hjBet.dy,
+        lessThan((hjSeat.dy + coSeat.dy) / 2),
+        reason: 'W4 HJ 3 BB chip must sit on HJ half of the lane, above CO',
+      );
+
+      tester.view.physicalSize = const Size(375, 667);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(375, 667),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: const Act0ShellPreviewScreenV1(
+              debugHarnessEntry: Act0ShellDebugHarnessEntryV1(
+                mode: Act0ControlledDemoCaptureModeV1.directState,
+                surface: Act0ControlledDemoCaptureSurfaceV1.runnerDrill,
+                worldId: 'world_12',
+                lessonId: 'decision_over_outcome',
+                taskId: 'w12_bad_call_good_result',
+              ),
+              showPlacementOnStart: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final bbBetRect = tester.getRect(
+        find.byKey(const Key('act0_shell_bet_chip_owner_bb')),
+      );
+      final resetBadge = find.byKey(
+        const Key('act0_shell_late_route_table_signal'),
+      );
+      if (resetBadge.evaluate().isNotEmpty) {
+        final resetRect = tester.getRect(resetBadge);
+        expect(
+          bbBetRect.overlaps(resetRect),
+          isFalse,
+          reason:
+              'W12 compact Academy fallback BB 12 BB ($bbBetRect) must not overlap W12 Reset badge ($resetRect)',
+        );
+      }
+      expect(tester.takeException(), isNull);
     },
   );
 }

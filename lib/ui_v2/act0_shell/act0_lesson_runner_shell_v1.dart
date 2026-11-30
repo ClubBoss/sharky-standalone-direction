@@ -4970,9 +4970,13 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                     textDirection: Directionality.of(context),
                     textScaler: media.textScaler,
                   )..layout(maxWidth: textWidth);
-                  // Viewport height is 88; eyebrow + vertical margins take ~34.
+                  // Viewport height is 88; eyebrow + vertical margins take ~24,
+                  // and an optional focus cue line adds ~15.
+                  final availableReasonHeight = feedbackSignalProof != null
+                      ? 49.0
+                      : 60.0;
                   needsFullExplanationModal =
-                      painter.height > 54 ||
+                      painter.height > availableReasonHeight ||
                       (textScale >= 1.25 && reasonText.length >= 45);
                   painter.dispose();
                 }

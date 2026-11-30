@@ -305,7 +305,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
                 ),
             ],
           ),
-          SizedBox(height: showSpokenSurface ? 3 : 2),
+          SizedBox(height: compactFeedback ? 2 : (showSpokenSurface ? 3 : 2)),
         ],
         if (hasReason) ...[
           Text(
@@ -318,7 +318,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
               height: 1.22,
             ),
           ),
-          const SizedBox(height: 5),
+          if (headline.trim().isNotEmpty) const SizedBox(height: 5),
         ],
         if (focusPointsUp) ...[
           if (headline.trim().isNotEmpty) prompt,
@@ -413,7 +413,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
             ),
         ],
         if ((focusLabel ?? '').trim().isNotEmpty) ...[
-          SizedBox(height: showSpokenSurface ? 6 : 5),
+          SizedBox(height: compactFeedback ? 3 : (showSpokenSurface ? 6 : 5)),
           Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,7 +493,12 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
         ),
         padding: detachedSpeechBubble
             ? const EdgeInsets.fromLTRB(2, 2, 2, 2)
-            : EdgeInsets.fromLTRB(12, enlarged ? 6 : 5, 10, enlarged ? 7 : 6),
+            : EdgeInsets.fromLTRB(
+                12,
+                enlarged ? 6 : (compactFeedback ? 4 : 5),
+                10,
+                enlarged ? 7 : (compactFeedback ? 4 : 6),
+              ),
         decoration: detachedSpeechBubble
             ? null
             : BoxDecoration(

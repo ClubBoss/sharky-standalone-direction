@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_compatibility_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_gate_v1.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/app_root.dart';
@@ -26,6 +27,37 @@ Future<ui.Image?> _warmRegisteredArt() async {
     expect(await Act0F7SceneGateV1.masterTableStore.warmUp(), isNotNull);
   }
   return Act0F7SceneGateV1.premiumStore.warmUp();
+}
+
+void _expectExactSceneRendererV1(WidgetTester tester, Finder registeredPlate) {
+  if (!kAct0R58MasterTable) {
+    expect(registeredPlate, findsOneWidget);
+    return;
+  }
+  final gate = tester.widget<Act0F7SceneGateV1>(find.byType(Act0F7SceneGateV1));
+  final expectsR58 =
+      gate.enabled &&
+      act0F7SceneCompatibilityV1(gate.source, profile: gate.profile).canUsePng;
+  if (expectsR58) {
+    expect(
+      registeredPlate,
+      findsOneWidget,
+      reason:
+          'Compatible R58 scene (${gate.source.scenarioKey}) must not silently fall back',
+    );
+    final painter =
+        tester.widget<CustomPaint>(registeredPlate).painter!
+            as Act0F7RegisteredScenePainterV1;
+    expect(painter.registration.profile.id, act0R58MasterTableProfileV1.id);
+  } else {
+    expect(
+      registeredPlate,
+      findsNothing,
+      reason:
+          'Incompatible scene (${gate.source.scenarioKey}) must not force R58',
+    );
+    expect(find.byKey(const Key('act0_shell_table_felt')), findsOneWidget);
+  }
 }
 
 Rect _paintedTableBounds(WidgetTester tester) {
@@ -404,18 +436,7 @@ void main() {
               final registeredPlate = find.byKey(
                 const Key('act0_f7_baked_room_cast_hero'),
               );
-              if (!kAct0R58MasterTable) {
-                expect(registeredPlate, findsOneWidget);
-              } else {
-                expect(
-                  registeredPlate.evaluate().isNotEmpty ||
-                      find
-                          .byKey(const Key('act0_shell_table_felt'))
-                          .evaluate()
-                          .isNotEmpty,
-                  isTrue,
-                );
-              }
+              _expectExactSceneRendererV1(tester, registeredPlate);
               final backs = find.byKey(const Key('act0_shell_face_down_card'));
               final plates = find.byWidgetPredicate((widget) {
                 final key = widget.key;
@@ -578,18 +599,7 @@ void main() {
               final registeredPlate = find.byKey(
                 const Key('act0_f7_baked_room_cast_hero'),
               );
-              if (!kAct0R58MasterTable) {
-                expect(registeredPlate, findsOneWidget);
-              } else {
-                expect(
-                  registeredPlate.evaluate().isNotEmpty ||
-                      find
-                          .byKey(const Key('act0_shell_table_felt'))
-                          .evaluate()
-                          .isNotEmpty,
-                  isTrue,
-                );
-              }
+              _expectExactSceneRendererV1(tester, registeredPlate);
               final commitment = find.byKey(
                 Key('act0_shell_bet_chip_owner_$owner'),
               );
@@ -856,18 +866,7 @@ void main() {
               );
               if (reproduced.contains(task.taskId) &&
                   phase != Act0LessonPhaseV1.theory) {
-                if (!kAct0R58MasterTable) {
-                  expect(registered, findsOneWidget);
-                } else {
-                  expect(
-                    registered.evaluate().isNotEmpty ||
-                        find
-                            .byKey(const Key('act0_shell_table_felt'))
-                            .evaluate()
-                            .isNotEmpty,
-                    isTrue,
-                  );
-                }
+                _expectExactSceneRendererV1(tester, registered);
                 expect(commitment, findsOneWidget);
                 expect(ordinaryCue, findsOneWidget);
               }

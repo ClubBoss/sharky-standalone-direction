@@ -970,9 +970,12 @@ class _Act0TableV1 extends StatelessWidget {
           at(
             'act0_f7_clue',
             geometry.clueAnchor,
-            SizedBox(
-              width:
-                  geometry.referenceWidth * (geometry.masterTable ? .44 : .245),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth:
+                    geometry.referenceWidth *
+                    (geometry.masterTable ? .44 : .245),
+              ),
               child: lateRouteSignal != null
                   ? _LateRouteCenterSignalV1(signal: lateRouteSignal!)
                   : _CenterSignalAnchorV1(
@@ -1393,6 +1396,12 @@ class _CenterPotV1 extends StatelessWidget {
         .trim();
     final usesCompactCenterSafeLane =
         refined && table.density == Act0TableDensityV1.compactLesson;
+    final farSeatHasBet =
+        table.seats.length == 6 &&
+        _visualSeatOrder(table.seats)[3].bet != null &&
+        !_visualSeatOrder(table.seats)[3].isFolded;
+    final placeLateSignalBelowPot =
+        lateRouteSignal != null && table.boardCards.isNotEmpty && farSeatHasBet;
     final centerCard = Container(
       key: const Key('act0_shell_center_info_card'),
       width: refined ? 182 : Act0ShellTokensV1.centerInfoWidth,
@@ -1416,7 +1425,12 @@ class _CenterPotV1 extends StatelessWidget {
                   key: const Key('act0_shell_wave1b_status_lane'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (lateRouteSignal != null) ...[
+                    if (placeLateSignalBelowPot) ...[
+                      // Reserve the top lane for slot-3's live bet chip so both
+                      // TURN and the board stay clear while the W12 badge sits
+                      // below the pot.
+                      const SizedBox(height: 30),
+                    ] else if (lateRouteSignal != null) ...[
                       _LateRouteCenterSignalV1(signal: lateRouteSignal!),
                     ] else if (shouldShowFocusBadge) ...[
                       _CenterSignalAnchorV1(
@@ -1440,7 +1454,9 @@ class _CenterPotV1 extends StatelessWidget {
                   spacing: 5,
                   runSpacing: 3,
                   children: [
-                    if (lateRouteSignal != null) ...[
+                    if (placeLateSignalBelowPot) ...[
+                      const SizedBox(height: 30),
+                    ] else if (lateRouteSignal != null) ...[
                       _LateRouteCenterSignalV1(signal: lateRouteSignal!),
                     ] else if (shouldShowFocusBadge) ...[
                       _CenterSignalAnchorV1(
@@ -1512,6 +1528,10 @@ class _CenterPotV1 extends StatelessWidget {
                   ),
               ],
             ),
+          ],
+          if (placeLateSignalBelowPot) ...[
+            const SizedBox(height: 3),
+            _LateRouteCenterSignalV1(signal: lateRouteSignal!),
           ],
         ],
       ),
