@@ -171,22 +171,8 @@ class DrillRuntimeAdapterV1 {
     String sessionId,
     String sessionPath,
   ) async {
-    try {
-      final indexRaw = await _loadText('$sessionPath/drills/index.md');
-      return parseDrillIdsFromIndexV1(indexRaw);
-    } catch (_) {
-      final manifestRaw = await _loadText(
-        'content/_meta/world_drills_manifest_v1.json',
-      );
-      final drillIds = parseDrillIdsForSessionFromManifestV1(
-        manifestRaw,
-        sessionId,
-      );
-      if (drillIds.isEmpty) {
-        rethrow;
-      }
-      return drillIds;
-    }
+    final indexRaw = await _loadText('$sessionPath/drills/index.md');
+    return parseActiveDrillAdmissionIndexV1(indexRaw, sessionId: sessionId);
   }
 
   Future<String> _resolveSessionDrillPathV1(
@@ -255,6 +241,36 @@ class DrillRuntimeAdapterV1 {
     final world = int.parse(match.group(1)!);
     return 'content/worlds/world$world/v1/sessions/$sessionId';
   }
+}
+
+List<String> parseActiveDrillAdmissionIndexV1(
+  String source, {
+  required String sessionId,
+}) {
+  final ids = <String>[];
+  final seen = <String>{};
+  final lines = const LineSplitter().convert(source);
+  for (var index = 0; index < lines.length; index++) {
+    final line = lines[index].trim();
+    if (!line.startsWith('- ')) continue;
+    final match = RegExp(r'^- ([a-z0-9_]+):').firstMatch(line);
+    if (match == null) {
+      throw FormatException(
+        '$sessionId drills/index.md line ${index + 1}: malformed drill record',
+      );
+    }
+    final id = match.group(1)!;
+    if (!seen.add(id)) {
+      throw FormatException(
+        '$sessionId drills/index.md line ${index + 1}: duplicate drill id $id',
+      );
+    }
+    ids.add(id);
+  }
+  if (ids.isEmpty) {
+    throw FormatException('$sessionId drills/index.md: no admitted drill ids');
+  }
+  return List<String>.unmodifiable(ids);
 }
 
 List<String> parseSessionIdsWithDrillsManifestV1(String raw) {
