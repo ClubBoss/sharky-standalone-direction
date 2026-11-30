@@ -604,7 +604,7 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
           }
         }
       }
-      _lessonResumeV1 =
+      final restoredLessonResume =
           savedResume != null &&
               _validLessonResumeV1(
                 savedResume,
@@ -613,6 +613,21 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
               )
           ? savedResume
           : null;
+      final parsedSuspendedResume = parsed.suspendedLessonResume;
+      final restoredSuspendedResume =
+          restoredLessonResume != null &&
+              parsedSuspendedResume != null &&
+              completedWorldIds.contains(restoredLessonResume.worldId) &&
+              restoredLessonResume.worldId != parsedSuspendedResume.worldId &&
+              _validLessonResumeV1(
+                parsedSuspendedResume,
+                worldsAfterProgress,
+                closedTaskIds,
+              )
+          ? parsedSuspendedResume
+          : null;
+      _lessonResumeV1 = restoredLessonResume;
+      _suspendedLessonResumeV1 = restoredSuspendedResume;
       _dailyRepCountDay = today;
       _dailyPracticeQueue = parsed.dailyPracticeQueue;
       _dailyCompletedTaskIds
@@ -1284,6 +1299,7 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
       lastShortSessionDay: _lastShortSessionDayV1,
       firstLessonReminderAnswered: _firstLessonReminderAnsweredV1,
       lessonResume: _lessonResumeV1,
+      suspendedLessonResume: _suspendedLessonResumeV1,
       multiStreetRuns: _multiStreetRunsV1,
       lastEarnedDailyDay: _lastDailyDate,
       dailyCompletedRepCount: _dailyCompletedRepCount,

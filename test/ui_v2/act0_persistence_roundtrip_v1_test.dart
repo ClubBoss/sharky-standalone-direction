@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_preview_screen_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_learn_path_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_durable_learning_time_contract_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_multi_repair_queue_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_repair_intent_contract_v1.dart';
@@ -520,6 +521,74 @@ void main() {
     expect(stored['studyObservations'], isEmpty);
     expect(stored['durableRetentionHistory'], isEmpty);
     expect(stored['retainedAccessWorldIds'], ['world_1']);
+    expect(stored, isNot(contains('suspendedLessonResume')));
+  });
+
+  testWidgets('invalid suspended lesson resumes fail closed', (tester) async {
+    final catalog = Act0ShellStateV1.sample;
+    final firstWorld = catalog.worldById('world_1');
+    final addedLesson = firstWorld.lessons[7];
+    final addedTask = addedLesson.courseTaskList.first;
+    final completedTasks = <String>[
+      for (final lesson in firstWorld.lessons)
+        if (lesson.lessonId != addedLesson.lessonId)
+          for (final task in lesson.courseTaskList) task.taskId,
+    ];
+    final completedLessons = <String>[
+      for (final lesson in firstWorld.lessons)
+        if (lesson.lessonId != addedLesson.lessonId) lesson.lessonId,
+    ];
+    for (final invalidResume in <Object?>[
+      'not-a-resume',
+      <String, Object?>{
+        'worldId': 'missing_world',
+        'lessonId': 'missing_lesson',
+        'taskId': 'missing_task',
+        'phase': 'theory',
+        'teachingStepIndex': 0,
+        'selectedOptionId': null,
+      },
+    ]) {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        progressKey: jsonEncode(<String, Object?>{
+          'schemaVersion': 17,
+          'completedTaskIds': completedTasks,
+          'skippedTaskIds': <String>[],
+          'completedLessonIds': completedLessons,
+          'completedWorldIds': <String>['world_1'],
+          'retainedAccessWorldIds': <String>['world_1', 'world_2'],
+          'selectedWorldId': firstWorld.worldId,
+          'selectedLessonId': addedLesson.lessonId,
+          'selectedTaskId': addedTask.taskId,
+          'earnedXp': 0,
+          'lessonResume': <String, Object?>{
+            'worldId': firstWorld.worldId,
+            'lessonId': addedLesson.lessonId,
+            'taskId': addedTask.taskId,
+            'phase': 'theory',
+            'teachingStepIndex': 0,
+            'selectedOptionId': null,
+          },
+          'suspendedLessonResume': invalidResume,
+          'reviewMistakeHistory': <Object>[],
+          'reviewResolutionReceipts': <Object>[],
+          'learningEvidenceHistory': <Object>[],
+        }),
+      });
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      final dynamic state = tester.state(find.byType(Act0ShellPreviewScreenV1));
+      state.debugPersistProgressV1();
+      await tester.pump(const Duration(milliseconds: 100));
+      final prefs = await SharedPreferences.getInstance();
+      final stored =
+          jsonDecode(prefs.getString(progressKey)!) as Map<String, dynamic>;
+      expect(stored['lessonResume']['lessonId'], addedLesson.lessonId);
+      expect(stored, isNot(contains('suspendedLessonResume')));
+    }
   });
 
   testWidgets('legacy cursors cannot grant world completion or access', (
@@ -780,6 +849,11 @@ void main() {
       await tester.tap(firstWorldNode.hitTestable());
       await tester.pumpAndSettle();
       expect(find.text(addedLesson.title), findsWidgets);
+      await _tapCatalogGrowthKeyV1(
+        tester,
+        'act0_shell_lesson_${addedLesson.title}',
+      );
+      expect(find.text('New material'), findsOneWidget);
 
       final dynamic shell = tester.state(find.byType(Act0ShellPreviewScreenV1));
       shell.debugPersistProgressV1();
@@ -803,6 +877,95 @@ void main() {
         'teachingStepIndex': 1,
         'selectedOptionId': null,
       });
+
+      tester
+          .widget<Act0LearnPathShellV1>(find.byType(Act0LearnPathShellV1))
+          .onStartTask(
+            addedLesson.lessonId,
+            addedLesson.courseTaskList.first.taskId,
+          );
+      await tester.pumpAndSettle();
+      await _advanceCatalogGrowthToPromptV1(tester);
+      final detourRunner = _catalogGrowthRunnerV1(tester);
+      final detourPhase = detourRunner.runner.phase.name;
+      final detourStep = detourRunner.runner.teachingStepIndex;
+      expect(detourRunner.selectedLessonId, addedLesson.lessonId);
+
+      shell.debugPersistProgressV1();
+      await tester.pump(const Duration(milliseconds: 100));
+      final detourSaved =
+          jsonDecode(prefs.getString(progressKey)!) as Map<String, dynamic>;
+      expect(detourSaved['lessonResume']['lessonId'], addedLesson.lessonId);
+      expect(
+        detourSaved['suspendedLessonResume']['lessonId'],
+        nextLesson.lessonId,
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('act0_academy_home_leaf_cta')).hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      final coldDetourRunner = _catalogGrowthRunnerV1(tester);
+      expect(coldDetourRunner.selectedLessonId, addedLesson.lessonId);
+      expect(coldDetourRunner.runner.phase.name, detourPhase);
+      expect(coldDetourRunner.runner.teachingStepIndex, detourStep);
+
+      await _finishCatalogGrowthLessonV1(tester, addedLesson.lessonId);
+      await tester.pump(const Duration(milliseconds: 100));
+      final completedDetour =
+          jsonDecode(prefs.getString(progressKey)!) as Map<String, dynamic>;
+      final addedLessonXp = addedLesson.courseTaskList.fold<int>(
+        0,
+        (sum, task) => sum + task.rewardXp,
+      );
+      expect(completedDetour['earnedXp'], retainedXp + addedLessonXp);
+      expect(
+        (completedDetour['completedTaskIds'] as List).toSet(),
+        containsAll(addedLesson.courseTaskList.map((task) => task.taskId)),
+      );
+      expect(
+        completedDetour['completedLessonIds'],
+        contains(addedLesson.lessonId),
+      );
+      expect(completedDetour, isNot(contains('suspendedLessonResume')));
+      expect(completedDetour['lessonResume']['lessonId'], nextLesson.lessonId);
+      final evidenceTaskIds =
+          (completedDetour['learningEvidenceHistory'] as List)
+              .map((row) => (row as Map)['taskId'])
+              .toSet();
+      expect(evidenceTaskIds, contains('what_poker_is_find_hero'));
+      expect(
+        evidenceTaskIds,
+        containsAll(addedLesson.courseTaskList.map((task) => task.taskId)),
+      );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('act0_academy_home_leaf_cta')).hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      final returnedRunner = _catalogGrowthRunnerV1(tester);
+      expect(returnedRunner.selectedLessonId, nextLesson.lessonId);
+      expect(returnedRunner.selectedTaskId, nextTask.taskId);
+      expect(returnedRunner.runner.phase, Act0LessonPhaseV1.theory);
+      expect(returnedRunner.runner.teachingStepIndex, 1);
+
+      final dynamic returnedShell = tester.state(
+        find.byType(Act0ShellPreviewScreenV1),
+      );
+      returnedShell.debugPersistProgressV1();
+      await tester.pump(const Duration(milliseconds: 100));
+      final repeated =
+          jsonDecode(prefs.getString(progressKey)!) as Map<String, dynamic>;
+      expect(repeated['earnedXp'], retainedXp + addedLessonXp);
+      expect(repeated, isNot(contains('suspendedLessonResume')));
     },
   );
 
@@ -985,4 +1148,90 @@ void main() {
       );
     },
   );
+}
+
+Act0LessonRunnerShellV1 _catalogGrowthRunnerV1(WidgetTester tester) => tester
+    .widget<Act0LessonRunnerShellV1>(find.byType(Act0LessonRunnerShellV1));
+
+Future<void> _tapCatalogGrowthKeyV1(WidgetTester tester, String key) async {
+  final target = find.byKey(Key(key));
+  expect(target, findsOneWidget);
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  expect(target.hitTestable(), findsOneWidget);
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _advanceCatalogGrowthToPromptV1(WidgetTester tester) async {
+  for (var step = 0; step < 16; step++) {
+    final runner = _catalogGrowthRunnerV1(tester).runner;
+    if (runner.activeTeachingStep == null &&
+        runner.phase == Act0LessonPhaseV1.drill) {
+      return;
+    }
+    final theory = find.byKey(const Key('act0_shell_theory_continue_cta'));
+    await _tapCatalogGrowthKeyV1(
+      tester,
+      theory.evaluate().isNotEmpty
+          ? 'act0_shell_theory_continue_cta'
+          : 'act0_shell_continue_cta',
+    );
+  }
+  fail('Catalog-growth lesson did not reach its decision prompt.');
+}
+
+Future<void> _finishCatalogGrowthLessonV1(
+  WidgetTester tester,
+  String lessonId,
+) async {
+  for (var step = 0; step < 80; step++) {
+    if (find
+            .byKey(const Key('act0_shell_block_summary_continue_cta'))
+            .evaluate()
+            .isNotEmpty ||
+        find
+            .byKey(const Key('act0_shell_result_close'))
+            .evaluate()
+            .isNotEmpty) {
+      return;
+    }
+    final runnerFinder = find.byType(Act0LessonRunnerShellV1);
+    if (runnerFinder.evaluate().isEmpty) return;
+    final shell = _catalogGrowthRunnerV1(tester);
+    if (shell.selectedLessonId != lessonId) return;
+    final runner = shell.runner;
+    final feedback = find.byKey(const Key('act0_shell_feedback_continue_cta'));
+    if (feedback.evaluate().isNotEmpty) {
+      await _tapCatalogGrowthKeyV1(tester, 'act0_shell_feedback_continue_cta');
+      continue;
+    }
+    if (runner.selectedOptionId == null && runner.options.isNotEmpty) {
+      final correct = runner.options.firstWhere((option) => option.isCorrect);
+      final choiceKey = correct.seatId == null
+          ? 'act0_shell_option_${correct.id}'
+          : 'act0_shell_seat_tap_${correct.seatId}';
+      if (find.byKey(Key(choiceKey)).evaluate().isNotEmpty) {
+        await _tapCatalogGrowthKeyV1(tester, choiceKey);
+        continue;
+      }
+    }
+    final theory = find.byKey(const Key('act0_shell_theory_continue_cta'));
+    final regular = find.byKey(const Key('act0_shell_continue_cta'));
+    if (theory.evaluate().isNotEmpty || regular.evaluate().isNotEmpty) {
+      await _tapCatalogGrowthKeyV1(
+        tester,
+        theory.evaluate().isNotEmpty
+            ? 'act0_shell_theory_continue_cta'
+            : 'act0_shell_continue_cta',
+      );
+      continue;
+    }
+    fail(
+      'Catalog-growth route has no visible action at step $step: '
+      '${shell.selectedTaskId}/${runner.phase.name}/'
+      '${runner.teachingStepIndex}/${runner.selectedOptionId}.',
+    );
+  }
+  fail('Catalog-growth lesson did not complete within the bounded route.');
 }

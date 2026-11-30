@@ -1115,6 +1115,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
       _returnRefreshQueueV1 ?? _dailyPracticeQueue;
   bool _firstLessonReminderAnsweredV1 = false;
   _Act0LessonResumeV1? _lessonResumeV1;
+  _Act0LessonResumeV1? _suspendedLessonResumeV1;
   final _multiStreetRunsV1 = <String, _Act0MultiStreetRunV1>{};
   // Date owning the in-memory 0–3 daily counter.
   late String _dailyRepCountDay = _todayDateString();
@@ -3599,6 +3600,17 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                             ))
                               question.lessonId: 'Worth revisiting',
                           ..._lessonOutcomeLabels(selectedWorld.lessons),
+                          if (_completedWorldIds.contains(
+                            selectedWorld.worldId,
+                          ))
+                            for (final lesson in selectedWorld.lessons)
+                              if (!_completedLessonIds.contains(
+                                lesson.lessonId,
+                              ))
+                                lesson.lessonId: _copyV1(
+                                  en: 'New material',
+                                  ru: 'Новый материал',
+                                ),
                         },
                         onSelectWorld: (worldId) {
                           final world = _worldById(worlds, worldId);
@@ -3735,6 +3747,11 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                             startedBy: 'learn_route',
                           );
                           setState(() {
+                            _prepareVoluntaryLessonStartV1(
+                              selectedWorld,
+                              lessonId,
+                              taskId,
+                            );
                             _recordRunnerOriginV1();
                             _selectedLessonId = lessonId;
                             _selectedTaskId = taskId;
@@ -6311,6 +6328,7 @@ class _Act0PersistedProgressV1 {
     this.lastShortSessionDay = '',
     this.firstLessonReminderAnswered = false,
     this.lessonResume,
+    this.suspendedLessonResume,
     this.multiStreetRuns = const {},
     this.lastEarnedDailyDay = '',
     this.hasEarnedDailyDayField = false,
@@ -6374,6 +6392,7 @@ class _Act0PersistedProgressV1 {
   final String lastShortSessionDay;
   final bool firstLessonReminderAnswered;
   final _Act0LessonResumeV1? lessonResume;
+  final _Act0LessonResumeV1? suspendedLessonResume;
   final Map<String, _Act0MultiStreetRunV1> multiStreetRuns;
   final String lastEarnedDailyDay;
   // Whether the incoming stored payload carried the new provenance key.
@@ -6470,6 +6489,15 @@ class _Act0PersistedProgressV1 {
         ),
       if (lessonResume case final resume?)
         'lessonResume': {
+          'worldId': resume.worldId,
+          'lessonId': resume.lessonId,
+          'taskId': resume.taskId,
+          'phase': resume.phase.name,
+          'teachingStepIndex': resume.teachingStepIndex,
+          'selectedOptionId': resume.selectedOptionId,
+        },
+      if (suspendedLessonResume case final resume?)
+        'suspendedLessonResume': {
           'worldId': resume.worldId,
           'lessonId': resume.lessonId,
           'taskId': resume.taskId,
@@ -6793,6 +6821,7 @@ class _Act0PersistedProgressV1 {
       lastShortSessionDay: (map['lastShortSessionDay'] ?? '').toString(),
       firstLessonReminderAnswered: map['firstLessonReminderAnswered'] == true,
       lessonResume: _parseLessonResumeV1(map['lessonResume']),
+      suspendedLessonResume: _parseLessonResumeV1(map['suspendedLessonResume']),
       multiStreetRuns: {
         if (map['multiStreetRuns'] case final Map runs)
           for (final entry in runs.entries)

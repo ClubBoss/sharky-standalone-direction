@@ -2042,6 +2042,28 @@ extension _PreviewHomeV1 on _Act0ShellPreviewScreenV1State {
     return false;
   }
 
+  void _prepareVoluntaryLessonStartV1(
+    Act0WorldCardV1 world,
+    String lessonId,
+    String taskId,
+  ) {
+    final startsAddedMaterial =
+        _completedWorldIds.contains(world.worldId) &&
+        !_completedLessonIds.contains(lessonId);
+    if (!startsAddedMaterial) {
+      _suspendedLessonResumeV1 = null;
+      return;
+    }
+    final current = _lessonResumeV1;
+    if (current == null ||
+        (current.worldId == world.worldId &&
+            current.lessonId == lessonId &&
+            current.taskId == taskId)) {
+      return;
+    }
+    _suspendedLessonResumeV1 ??= current;
+  }
+
   bool _validLessonResumeV1(
     _Act0LessonResumeV1 resume,
     List<Act0WorldCardV1> worlds,

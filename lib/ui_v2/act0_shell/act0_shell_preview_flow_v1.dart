@@ -68,8 +68,16 @@ extension _PreviewFlowV1 on _Act0ShellPreviewScreenV1State {
     final worlds = _progressWorlds(_catalogStateV1);
     final world = _worldById(worlds, _selectedWorldId);
     final lesson = _lessonById(world.lessons, _selectedLessonId);
-    if (_markLessonCompletedV1(lesson)) {
+    final completedLessonNow = _markLessonCompletedV1(lesson);
+    if (completedLessonNow) {
       _lastShortSessionDayV1 = _todayDateString();
+    }
+    final suspended = _suspendedLessonResumeV1;
+    if (completedLessonNow &&
+        _completedWorldIds.contains(world.worldId) &&
+        suspended != null) {
+      _lessonResumeV1 = suspended;
+      _suspendedLessonResumeV1 = null;
     }
     if (_lessonResumeV1?.taskId == _selectedTaskId) _lessonResumeV1 = null;
     _persistProgress();
