@@ -762,7 +762,7 @@ class _Act0TableV1 extends StatelessWidget {
                 key: const Key('act0_f7_hero_cards_clue'),
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
-                  border: Border.all(color: Act0SkinTokensV1.academyAccentSoft),
+                  border: Border.all(color: act0MasterTableAccentSoftV1),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: faces,

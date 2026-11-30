@@ -565,7 +565,9 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                         ),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 8),
+                        padding: const EdgeInsets.only(
+                          left: Act0SkinTokensV1.gapSm,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

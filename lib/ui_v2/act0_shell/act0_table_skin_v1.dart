@@ -160,7 +160,7 @@ class ModernTableSkinV1 implements TableSkinV1 {
                   shape: Act0SceneTableShapeV1(
                     side: BorderSide(
                       color: academyFallback
-                          ? Act0SkinTokensV1.accent.withValues(alpha: 0.30)
+                          ? act0MasterTableBrassV1.withValues(alpha: 0.30)
                           : Act0ShellTokensV1.feltLine.withValues(alpha: 0.30),
                       width: 1,
                     ),
@@ -172,7 +172,7 @@ class ModernTableSkinV1 implements TableSkinV1 {
                   ),
                   border: Border.all(
                     color: academyFallback
-                        ? Act0SkinTokensV1.accent.withValues(alpha: 0.30)
+                        ? act0MasterTableBrassV1.withValues(alpha: 0.30)
                         : Act0ShellTokensV1.feltLine.withValues(alpha: 0.30),
                   ),
                 ),

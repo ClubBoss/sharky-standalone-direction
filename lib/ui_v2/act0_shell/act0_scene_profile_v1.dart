@@ -328,6 +328,18 @@ const act0PremiumTableSceneProfileV1 = Act0SceneProfileV1(
   headerScrimBottom: .245,
 );
 
+/// Frozen Academy Midnight Teal / Brass palette constants owned by Modern Table
+/// scenes (R58 plate edge fade, opponent labels, and Academy procedural
+/// fallback). Kept outside Act0SkinTokensV1 so UI skin-swap rehearsal leaves
+/// Modern Table pixels untouched.
+const Color act0MasterTableBackdropV1 = Color(0xFF020E13);
+const Color act0MasterTableBackdropTransparentV1 = Color(0x00020E13);
+const Color act0MasterTableSurfaceHighlightV1 = Color(0xFF071D26);
+const Color act0MasterTableBrassV1 = Color(0xFFD9AE5F);
+const Color act0MasterTableAccentSoftV1 = Color(0xFF8FD9DC);
+const Color act0MasterTableOnSurfaceV1 = Color(0xFFF3F8F9);
+const Color act0MasterTableMutedV1 = Color(0xFF9FB4BC);
+
 /// R58 is the R34-registered portrait plate. UI points come from the measured
 /// R55/R58 overlay, in source pixels, in clockwise physical order from Hero.
 const act0R58MasterTableProfileV1 = Act0SceneProfileV1(

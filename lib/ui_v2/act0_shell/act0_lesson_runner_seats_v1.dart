@@ -80,16 +80,14 @@ class _SeatNodeV1 extends StatelessWidget {
         : hero
         ? Act0ShellTokensV1.text
         : masterTable
-        ? (folded
-              ? Act0SkinTokensV1.academyMuted
-              : Act0SkinTokensV1.academyOnSurface)
+        ? (folded ? act0MasterTableMutedV1 : act0MasterTableOnSurfaceV1)
         : isPassive
         ? (refined ? Act0ShellTokensV1.textDim : Act0ShellTokensV1.textMuted)
         : (refined ? Act0ShellTokensV1.textMuted : Act0ShellTokensV1.text);
     final subLabelColor = hero
         ? Act0ShellTokensV1.textMuted
         : masterTable
-        ? Act0SkinTokensV1.academyMuted
+        ? act0MasterTableMutedV1
         : isPassive
         ? (refined
               ? Act0ShellTokensV1.textDim.withValues(alpha: 0.65)

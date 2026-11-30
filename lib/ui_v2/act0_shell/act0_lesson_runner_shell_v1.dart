@@ -4954,9 +4954,10 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 final reasonText = feedbackExplanation.trim();
                 var needsFullExplanationModal = false;
                 if (isReview && reasonText.isNotEmpty) {
-                  // Reserve space for Sharky avatar (56 + 8), card padding (48),
-                  // and a compact More button (60).
-                  final textWidth = math.max(120.0, box.maxWidth - 172);
+                  // Measure at the real card text width (without the More
+                  // button) so unclipped explanations at 1.0x do not spawn a
+                  // redundant modal button: avatar (56 + 8) + padding (48).
+                  final textWidth = math.max(120.0, box.maxWidth - 112);
                   final painter = TextPainter(
                     text: TextSpan(
                       text: reasonText,
@@ -5229,9 +5230,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                                   ? const Key('act0_r55_long_question_shelf')
                                   : null,
                               reverse:
-                                  !masterTable &&
-                                  !dockLongDecision &&
-                                  showStreetReplayInline,
+                                  !dockLongDecision && showStreetReplayInline,
                               physics: const ClampingScrollPhysics(),
                               child: buildIntegratedLowerSurface(),
                             ),
@@ -5286,8 +5285,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                             center: Alignment(0, -0.18),
                             radius: 1.05,
                             colors: <Color>[
-                              Color(0xFF071D26),
-                              Act0SkinTokensV1.academyBackground,
+                              act0MasterTableSurfaceHighlightV1,
+                              act0MasterTableBackdropV1,
                             ],
                             stops: <double>[0.0, 0.85],
                           ),
@@ -5352,7 +5351,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
               final masterTable =
                   profile.framing == Act0SceneFramingV1.masterTable;
               final sceneBackground = masterTable
-                  ? Act0SkinTokensV1.academyBackground
+                  ? act0MasterTableBackdropV1
                   : Act0ShellTokensV1.surface;
               final scrimBottom = profile.headerScrimBottom;
               final shelfTop = profile.controlShelfTop;

@@ -1354,6 +1354,13 @@ class _ActionPromptPanelV1 extends StatelessWidget {
         ] else if (question.isEmpty &&
             onRecall != null &&
             recallLabel != null) ...[
+          // When street history shares the scrollable shelf above the answers,
+          // keep history above the hint chip so reverse-scroll keeps both the
+          // hint control and every answer option visible by default.
+          if (trailingContext != null) ...[
+            trailingContext!,
+            const SizedBox(height: Act0ShellTokensV1.gapSm),
+          ],
           // The canonical scene owns the question, not the hint affordance.
           Align(
             alignment: Alignment.centerLeft,
@@ -1378,7 +1385,10 @@ class _ActionPromptPanelV1 extends StatelessWidget {
         // Without a local prompt surface, keep its context and answers mounted.
         if ((!embedChildInSurface || question.isEmpty) &&
             !(question.isNotEmpty && effectiveCompactDecision)) ...[
-          if (trailingContext != null) ...[
+          if (trailingContext != null &&
+              !(question.isEmpty &&
+                  onRecall != null &&
+                  recallLabel != null)) ...[
             trailingContext!,
             const SizedBox(height: Act0ShellTokensV1.gapSm),
           ],
@@ -1477,7 +1487,10 @@ class _TheoryRecallCtaV1 extends StatelessWidget {
           backgroundColor: Act0SkinTokensV1.academyRaised,
           side: const BorderSide(color: Act0SkinTokensV1.academyLine),
           shape: const StadiumBorder(),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Act0SkinTokensV1.gapSm,
+            vertical: Act0SkinTokensV1.gapXs,
+          ),
           minimumSize: const Size(0, 26),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           visualDensity: VisualDensity.compact,

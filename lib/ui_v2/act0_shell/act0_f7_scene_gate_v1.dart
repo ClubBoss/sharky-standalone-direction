@@ -177,8 +177,8 @@ class Act0F7RegisteredScenePainterV1 extends CustomPainter {
     );
     if (registration.profile.framing == Act0SceneFramingV1.masterTable) {
       final art = registration.destinationRect;
-      const background = Act0SkinTokensV1.academyBackground;
-      const transparent = Color(0x00020E13);
+      const background = act0MasterTableBackdropV1;
+      const transparent = act0MasterTableBackdropTransparentV1;
       final edge = art.width * .032;
       final left = Rect.fromLTWH(art.left, art.top, edge, art.height);
       final right = left.shift(Offset(art.width - edge, 0));

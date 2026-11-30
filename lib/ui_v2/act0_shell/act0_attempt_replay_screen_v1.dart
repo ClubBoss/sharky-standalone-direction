@@ -328,8 +328,8 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
                                     .withValues(alpha: 0.45),
                                 minimumSize: const Size.fromHeight(_T.minTouch),
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
+                                  horizontal: _T.gapMd,
+                                  vertical: _T.gapXs,
                                 ),
                                 textStyle: _T.button,
                                 elevation: 0,

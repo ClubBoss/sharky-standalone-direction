@@ -142,7 +142,9 @@ class _Act0StartingHandsReferenceV1State
                                 height: 10,
                                 decoration: BoxDecoration(
                                   color: _actionFill(action),
-                                  borderRadius: BorderRadius.circular(3),
+                                  borderRadius: BorderRadius.circular(
+                                    Act0SkinTokensV1.gapXs,
+                                  ),
                                   border: Border.all(
                                     color: _actionTextColor(action),
                                   ),
@@ -168,7 +170,7 @@ class _Act0StartingHandsReferenceV1State
                     ),
                     const SizedBox(height: Act0SkinTokensV1.gapSm),
                     Container(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(Act0SkinTokensV1.gapXs),
                       decoration: BoxDecoration(
                         color: Act0SkinTokensV1.academyBackground,
                         borderRadius: BorderRadius.circular(
@@ -262,11 +264,11 @@ class _Act0StartingHandsReferenceV1State
       label: '$hand, ${action.name}',
       excludeSemantics: true,
       child: Container(
-        margin: const EdgeInsets.all(2),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+        margin: const EdgeInsets.all(Act0SkinTokensV1.gapXs / 2),
+        padding: const EdgeInsets.all(Act0SkinTokensV1.gapXs),
         decoration: BoxDecoration(
           color: _actionFill(action),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(Act0SkinTokensV1.gapXs),
           border: Border.all(
             color: action == Act0ChartActionV1.fold
                 ? Act0SkinTokensV1.academyLine.withValues(alpha: 0.55)
