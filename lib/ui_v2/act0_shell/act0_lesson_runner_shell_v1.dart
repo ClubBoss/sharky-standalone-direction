@@ -4417,6 +4417,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         cameraStageSize: cameraStageSize,
         lockSharedActiveTableGeometry: usesSharedActiveRunnerAllocation,
         integratedPerspectivePrototype: _usesCanonicalIntegratedLearningSceneV1,
+        academyFallback: kAct0R58MasterTable,
       );
       return Opacity(
         key: Key(
@@ -4947,39 +4948,66 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              key: Key(
-                isReview
-                    ? 'act0_shell_feedback_guide_viewport'
-                    : 'act0_shell_seat_decision_guide_viewport',
-              ),
-              // Keep the same bounded shelf for feedback and seat decisions.
-              height: 88,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      key: Key(
-                        isReview
-                            ? 'act0_shell_feedback_guide_scroll'
-                            : 'act0_shell_seat_decision_guide_scroll',
-                      ),
-                      primary: false,
-                      physics: const ClampingScrollPhysics(),
-                      child: buildIntegratedPrompt(
-                        focusPointsUp: true,
-                        masterTable: masterTable,
+            LayoutBuilder(
+              builder: (context, box) {
+                final textScale = media.textScaler.scale(1);
+                final reasonText = feedbackExplanation.trim();
+                var needsFullExplanationModal = false;
+                if (isReview && reasonText.isNotEmpty) {
+                  // Reserve space for Sharky avatar (56 + 8), card padding (48),
+                  // and a compact More button (60).
+                  final textWidth = math.max(120.0, box.maxWidth - 172);
+                  final painter = TextPainter(
+                    text: TextSpan(
+                      text: reasonText,
+                      style: Act0ShellTokensV1.body.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        height: 1.22,
                       ),
                     ),
+                    textDirection: Directionality.of(context),
+                    textScaler: media.textScaler,
+                  )..layout(maxWidth: textWidth);
+                  // Viewport height is 88; eyebrow + vertical margins take ~34.
+                  needsFullExplanationModal =
+                      painter.height > 54 ||
+                      (textScale >= 1.25 && reasonText.length >= 45);
+                  painter.dispose();
+                }
+                return SizedBox(
+                  key: Key(
+                    isReview
+                        ? 'act0_shell_feedback_guide_viewport'
+                        : 'act0_shell_seat_decision_guide_viewport',
                   ),
-                  if (isReview && feedbackExplanation.trim().isNotEmpty)
-                    _RunnerFullExplanationButtonV1(
-                      explanation: feedbackExplanation,
-                    )
-                  else
-                    const Icon(Icons.unfold_more_rounded, size: 14),
-                ],
-              ),
+                  // Keep the same bounded shelf for feedback and seat decisions.
+                  height: 88,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          key: Key(
+                            isReview
+                                ? 'act0_shell_feedback_guide_scroll'
+                                : 'act0_shell_seat_decision_guide_scroll',
+                          ),
+                          primary: false,
+                          physics: const ClampingScrollPhysics(),
+                          child: buildIntegratedPrompt(
+                            focusPointsUp: true,
+                            masterTable: masterTable,
+                          ),
+                        ),
+                      ),
+                      if (needsFullExplanationModal)
+                        _RunnerFullExplanationButtonV1(
+                          explanation: feedbackExplanation,
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
             actionDock,
           ],
@@ -5234,7 +5262,12 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     Widget originalScene(BuildContext context) => LayoutBuilder(
       key: const Key('act0_shell_canonical_scene_box'),
       builder: (context, sceneConstraints) {
-        const camera = Act0SceneCameraV1.canonical;
+        const camera = kAct0R58MasterTable
+            ? Act0SceneCameraV1(
+                farRailFraction: 0.145,
+                projectedTableHeightFraction: 0.445,
+              )
+            : Act0SceneCameraV1.canonical;
         final sceneBox = sceneConstraints.biggest;
         final stageRect = camera.stageRect(sceneBox);
         return Stack(
@@ -5245,10 +5278,25 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
               child: Act0SceneRecedeMotionV1(
                 motion: sceneAttention,
                 plane: Act0SceneRecedePlaneV1.room,
-                child: Act0SceneHybridShellPlaneV1(
-                  key: const Key('act0_scene_environment_plane'),
-                  horizon: camera.horizonFraction,
-                ),
+                child: kAct0R58MasterTable
+                    ? const DecoratedBox(
+                        key: Key('act0_scene_environment_plane'),
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: Alignment(0, -0.18),
+                            radius: 1.05,
+                            colors: <Color>[
+                              Color(0xFF071D26),
+                              Act0SkinTokensV1.academyBackground,
+                            ],
+                            stops: <double>[0.0, 0.85],
+                          ),
+                        ),
+                      )
+                    : Act0SceneHybridShellPlaneV1(
+                        key: const Key('act0_scene_environment_plane'),
+                        horizon: camera.horizonFraction,
+                      ),
               ),
             ),
             Positioned.fromRect(
@@ -5287,13 +5335,15 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             kAct0R58MasterTable &&
             (language == 'en' || language == 'ru') &&
             _masterTableFitsV1(context, constraints.biggest, source);
-        final sceneProfile = master
+        final sceneProfile = kAct0R58MasterTable
             ? act0R58MasterTableProfileV1
             : act0PremiumTableSceneProfileV1;
         return Act0F7SceneGateV1(
           source: source,
           profile: sceneProfile,
-          enabled: kAct0F7TableScenePreview && (master || language == 'en'),
+          enabled:
+              kAct0F7TableScenePreview &&
+              (kAct0R58MasterTable ? master : language == 'en'),
           originalBuilder: originalScene,
           registeredBuilder: (context, image, profile) => LayoutBuilder(
             key: const Key('act0_f7_registered_scene'),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_source_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_scene_profile_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_w1_rules_check_v1.dart';
 
 void main() {
   test(
@@ -108,5 +110,148 @@ void main() {
         );
       }
     }
+  });
+
+  test(
+    'R58 far-center posted SB/BB flank left/right and clear slot-3 cards',
+    () {
+      const profile = act0R58MasterTableProfileV1;
+      const sbPost = Act0SeatBetStateV1(
+        kind: Act0SeatBetKindV1.post,
+        label: 'SB',
+        amountLabel: '0.5 BB',
+      );
+      const bbPost = Act0SeatBetStateV1(
+        kind: Act0SeatBetKindV1.post,
+        label: 'BB',
+        amountLabel: '1 BB',
+      );
+      for (final view in [const Size(393, 759), const Size(375, 635)]) {
+        final registration = profile.register(view);
+        final geometry = TableGeometryV1.registered(registration);
+        final sbPoint = geometry.commitmentPoint(
+          3,
+          farRevealedHeadsUp: false,
+          bet: sbPost,
+          isSmallBlindSeat: true,
+        );
+        final bbPoint = geometry.commitmentPoint(
+          3,
+          farRevealedHeadsUp: false,
+          bet: bbPost,
+          isSmallBlindSeat: false,
+        );
+        final centerCards = registration.map(
+          profile.holeCardAnchorsFromHero[3],
+        );
+        expect(sbPoint.dx * view.width, lessThan(centerCards.dx));
+        expect(bbPoint.dx * view.width, greaterThan(centerCards.dx));
+      }
+    },
+  );
+
+  testWidgets('R58 six-max admission regression floor across W1–W12 and J1', (
+    tester,
+  ) async {
+    final sixMaxTables = <Act0TableStateV1>[];
+    for (final world in Act0ShellStateV1.sample.worlds) {
+      for (final lesson in world.lessons) {
+        for (final task in lesson.taskList) {
+          final table = task.runner.table;
+          if (!task.runner.hideTable &&
+              table.seats.length == 6 &&
+              table.seats.every((s) => s.isOccupied)) {
+            sixMaxTables.add(table);
+          }
+        }
+      }
+    }
+    expect(sixMaxTables.length, greaterThanOrEqualTo(470));
+
+    late BuildContext refContext;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(393, 759),
+            textScaler: TextScaler.linear(1.0),
+          ),
+          child: Builder(
+            builder: (c) {
+              refContext = c;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+    int admittedRef = 0;
+    for (final table in sixMaxTables) {
+      final reason = act0MasterTableRejectionReasonV1(
+        refContext,
+        const Size(393, 759),
+        Act0F7SceneSourceV1(scenarioKey: 'test', tables: {'decision': table}),
+      );
+      if (reason == null) admittedRef++;
+    }
+    expect(admittedRef, greaterThanOrEqualTo(415));
+
+    // J1 six-max question admits on R58; empty-seat J1 question cleanly falls back.
+    final j1Postflop = act0W1RulesQuestionsV1.firstWhere(
+      (q) => q.id == 'postflop_two_left',
+    );
+    final j1EmptySeat = act0W1RulesQuestionsV1.firstWhere(
+      (q) => q.id == 'check_behind',
+    );
+    expect(
+      act0MasterTableRejectionReasonV1(
+        refContext,
+        const Size(393, 759),
+        Act0F7SceneSourceV1(
+          scenarioKey: 'j1_postflop',
+          tables: {'decision': j1Postflop.runner(0).table},
+        ),
+      ),
+      isNull,
+    );
+    expect(
+      act0MasterTableRejectionReasonV1(
+        refContext,
+        const Size(393, 759),
+        Act0F7SceneSourceV1(
+          scenarioKey: 'j1_empty',
+          tables: {'decision': j1EmptySeat.runner(0).table},
+        ),
+      ),
+      contains('empty_seat'),
+    );
+
+    late BuildContext compactContext;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(375, 635),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: Builder(
+            builder: (c) {
+              compactContext = c;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+    int admittedCompact = 0;
+    for (final table in sixMaxTables) {
+      final reason = act0MasterTableRejectionReasonV1(
+        compactContext,
+        const Size(375, 635),
+        Act0F7SceneSourceV1(scenarioKey: 'test', tables: {'decision': table}),
+      );
+      if (reason == null) admittedCompact++;
+    }
+    expect(admittedCompact, greaterThanOrEqualTo(340));
   });
 }

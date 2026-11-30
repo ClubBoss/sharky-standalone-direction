@@ -555,19 +555,37 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (showAnswerContrast) ...[
-                    Act0SkinAnswerOptionRowV1(
-                      compact: true,
-                      verdict: Act0SkinAnswerVerdictV1.notThisOne,
-                      label: missedAnswer,
+                    DecoratedBox(
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          left: BorderSide(
+                            color: Act0SkinTokensV1.academyLine,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Act0SkinAnswerOptionRowV1(
+                              compact: true,
+                              verdict: Act0SkinAnswerVerdictV1.notThisOne,
+                              label: missedAnswer,
+                            ),
+                            const SizedBox(height: 2),
+                            Act0SkinAnswerOptionRowV1(
+                              compact: true,
+                              verdict: Act0SkinAnswerVerdictV1.better,
+                              verdictLabel: 'Right answer',
+                              label: bestAnswer,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 3),
-                    Act0SkinAnswerOptionRowV1(
-                      compact: true,
-                      verdict: Act0SkinAnswerVerdictV1.better,
-                      verdictLabel: 'Right answer',
-                      label: bestAnswer,
-                    ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 6),
                   ],
                   if (isAcceptable && bestAnswer.isNotEmpty) ...[
                     Act0SkinAnswerOptionRowV1(

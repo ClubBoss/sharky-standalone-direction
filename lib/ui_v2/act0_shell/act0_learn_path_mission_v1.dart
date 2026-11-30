@@ -262,6 +262,7 @@ class _CurrentMissionCardV1 extends StatelessWidget {
     required this.lesson,
     required this.task,
     required this.stepIndex,
+    this.isResumedStep = false,
     required this.totalSteps,
     required this.detailMode,
     required this.firstLessonLanding,
@@ -271,6 +272,7 @@ class _CurrentMissionCardV1 extends StatelessWidget {
   final Act0LessonCardV1 lesson;
   final Act0LessonTaskV1 task;
   final int stepIndex;
+  final bool isResumedStep;
   final int totalSteps;
   final bool detailMode;
   final bool firstLessonLanding;
@@ -309,7 +311,7 @@ class _CurrentMissionCardV1 extends StatelessWidget {
         !detailMode &&
         onStart != null &&
         !replay &&
-        stepIndex > 1 &&
+        (stepIndex > 1 || isResumedStep) &&
         neutralTitle == null &&
         lesson.phaseLabel != 'Practice';
     final supportText = Text(
@@ -407,7 +409,7 @@ class _CurrentMissionCardV1 extends StatelessWidget {
             onPressed: onStart,
             label: replay
                 ? _learnCopyV1(context, en: 'Replay', ru: 'Повторить')
-                : stepIndex > 1
+                : (stepIndex > 1 || isResumedStep)
                 ? _learnCopyV1(context, en: 'Continue', ru: 'Продолжить')
                 : _learnCopyV1(context, en: 'Start', ru: 'Начать'),
           ),

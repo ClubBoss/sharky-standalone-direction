@@ -31,10 +31,12 @@ class _Act0TableV1 extends StatelessWidget {
     this.cameraStageSize,
     this.lockSharedActiveTableGeometry = false,
     this.integratedPerspectivePrototype = false,
+    this.academyFallback = false,
     this.sceneRegistration,
   });
 
   final Act0SceneRegistrationV1? sceneRegistration;
+  final bool academyFallback;
   final Act0TableStateV1 table;
   final List<String> highlightedCardIds;
   final String interactiveCalloutLabel;
@@ -307,6 +309,7 @@ class _Act0TableV1 extends StatelessWidget {
                     integratedPerspective: integratedPerspectivePrototype,
                     refined: refined,
                     heroAnchor: heroSceneSlot?.plateAnchor,
+                    academyFallback: academyFallback,
                   ),
                   Center(
                     child: Transform.translate(
@@ -428,6 +431,9 @@ class _Act0TableV1 extends StatelessWidget {
             if (!integratedPerspectivePrototype) {
               return tableBody;
             }
+            if (academyFallback) {
+              return skin.proceduralRail(tableBody);
+            }
             return ValueListenableBuilder<bool>(
               valueListenable:
                   Act0SceneHybridShellRegistryV1.shellStore.readyNotifier,
@@ -546,13 +552,13 @@ class _Act0TableV1 extends StatelessWidget {
           // `else` branch keeps the pre-existing flat layer for the non-camera
           // preview surface \u2014 it is not an A/B spatial-family switch; there is
           // one production spatial family (V2).
-          if (cameraStageSize != null)
+          if (!academyFallback && cameraStageSize != null)
             tieredOpponentPlane(
               cameraStageSize,
               Act0SceneTieredPlaneV1.back,
               const Key('act0_scene_player_volume_plane'),
             )
-          else
+          else if (!academyFallback)
             Positioned.fill(
               child: Act0SceneRecedeMotionV1(
                 motion: sceneMotion,
@@ -565,13 +571,13 @@ class _Act0TableV1 extends StatelessWidget {
               ),
             ),
           scene,
-          if (cameraStageSize != null)
+          if (!academyFallback && cameraStageSize != null)
             tieredOpponentPlane(
               cameraStageSize,
               Act0SceneTieredPlaneV1.front,
               const Key('act0_scene_player_front_plane'),
             ),
-          if (heroSceneSlot != null)
+          if (!academyFallback && heroSceneSlot != null)
             Positioned.fill(
               child: Act0SceneRecedeMotionV1(
                 motion: sceneMotion,
@@ -646,6 +652,7 @@ class _Act0TableV1 extends StatelessWidget {
     // the cue is temporarily hidden; keep repair/late/completion modes and
     // every card, commitment and pot anchor unchanged.
     final reservePreflopCueLane =
+        !geometry.masterTable &&
         farOpponent != null &&
         !farOpponent.isHero &&
         farOpponent.isOccupied &&
@@ -689,6 +696,7 @@ class _Act0TableV1 extends StatelessWidget {
             bet: active == seats[i].seatId
                 ? betOverride ?? seats[i].bet
                 : seats[i].bet,
+            isSmallBlindSeat: seats[i].isSmallBlind,
           ),
         ),
     ];
@@ -900,47 +908,53 @@ class _Act0TableV1 extends StatelessWidget {
           ),
           logicalOffset: cueLaneOffset,
         ),
-        at(
-          'act0_f7_pot_price',
-          geometry.potAnchor,
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: geometry.potLaneWidth(hasPrice),
-            ),
-            // The fixed rail between board and hero has room for one row.
-            // Allow long values to wrap within their own pill.
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: skin.potLabel(
-                    key: const Key('act0_shell_wave1_pot_priority_stat'),
-                    legacyKey: const Key('act0_shell_center_pot_stat'),
-                    label: act0RuntimeLocalizedPotLabelV1(
-                      context,
-                      potLabelOverride ?? table.potLabel,
+        if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty || hasPrice)
+          at(
+            'act0_f7_pot_price',
+            geometry.potAnchor,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: geometry.potLaneWidth(hasPrice),
+              ),
+              // The fixed rail between board and hero has room for one row.
+              // Allow long values to wrap within their own pill.
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty)
+                    Flexible(
+                      child: skin.potLabel(
+                        key: const Key('act0_shell_wave1_pot_priority_stat'),
+                        legacyKey: const Key('act0_shell_center_pot_stat'),
+                        label: act0RuntimeLocalizedPotLabelV1(
+                          context,
+                          potLabelOverride ?? table.potLabel,
+                        ),
+                        tone: Act0ShellTokensV1.gold,
+                        compact: true,
+                        pulse: table.actionTrail.isNotEmpty,
+                      ),
                     ),
-                    tone: Act0ShellTokensV1.gold,
-                    compact: true,
-                    pulse: table.actionTrail.isNotEmpty,
-                  ),
-                ),
-                if (hasPrice) ...[
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: skin.potLabel(
-                      key: const Key('act0_shell_wave1_price_priority_stat'),
-                      legacyKey: const Key('act0_shell_center_to_call_stat'),
-                      label: act0RuntimeLocalizedToCallLabelV1(context, price),
-                      tone: Act0ShellTokensV1.info,
-                      compact: true,
+                  if (hasPrice) ...[
+                    if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty)
+                      const SizedBox(width: 5),
+                    Flexible(
+                      child: skin.potLabel(
+                        key: const Key('act0_shell_wave1_price_priority_stat'),
+                        legacyKey: const Key('act0_shell_center_to_call_stat'),
+                        label: act0RuntimeLocalizedToCallLabelV1(
+                          context,
+                          price,
+                        ),
+                        tone: Act0ShellTokensV1.info,
+                        compact: true,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
         if (completionSummary != null)
           at(
             'act0_shell_completion_reward_lane',
@@ -957,7 +971,8 @@ class _Act0TableV1 extends StatelessWidget {
             'act0_f7_clue',
             geometry.clueAnchor,
             SizedBox(
-              width: geometry.referenceWidth * .245,
+              width:
+                  geometry.referenceWidth * (geometry.masterTable ? .44 : .245),
               child: lateRouteSignal != null
                   ? _LateRouteCenterSignalV1(signal: lateRouteSignal!)
                   : _CenterSignalAnchorV1(
@@ -1464,36 +1479,40 @@ class _CenterPotV1 extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 6),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 5,
-            runSpacing: 3,
-            children: [
-              skin.potLabel(
-                key: const Key('act0_shell_wave1_pot_priority_stat'),
-                legacyKey: const Key('act0_shell_center_pot_stat'),
-                label: act0RuntimeLocalizedPotLabelV1(
-                  context,
-                  potLabelOverride ?? table.potLabel,
-                ),
-                tone: Act0ShellTokensV1.gold,
-                compact: refined,
-                pulse: table.actionTrail.isNotEmpty,
-              ),
-              if (resolvedToCallLabel.isNotEmpty)
-                skin.potLabel(
-                  key: const Key('act0_shell_wave1_price_priority_stat'),
-                  legacyKey: const Key('act0_shell_center_to_call_stat'),
-                  label: act0RuntimeLocalizedToCallLabelV1(
-                    context,
-                    resolvedToCallLabel,
+          if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty ||
+              resolvedToCallLabel.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 5,
+              runSpacing: 3,
+              children: [
+                if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty)
+                  skin.potLabel(
+                    key: const Key('act0_shell_wave1_pot_priority_stat'),
+                    legacyKey: const Key('act0_shell_center_pot_stat'),
+                    label: act0RuntimeLocalizedPotLabelV1(
+                      context,
+                      potLabelOverride ?? table.potLabel,
+                    ),
+                    tone: Act0ShellTokensV1.gold,
+                    compact: refined,
+                    pulse: table.actionTrail.isNotEmpty,
                   ),
-                  tone: Act0ShellTokensV1.info,
-                  compact: refined,
-                ),
-            ],
-          ),
+                if (resolvedToCallLabel.isNotEmpty)
+                  skin.potLabel(
+                    key: const Key('act0_shell_wave1_price_priority_stat'),
+                    legacyKey: const Key('act0_shell_center_to_call_stat'),
+                    label: act0RuntimeLocalizedToCallLabelV1(
+                      context,
+                      resolvedToCallLabel,
+                    ),
+                    tone: Act0ShellTokensV1.info,
+                    compact: refined,
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -59,6 +59,7 @@ class Act0TableSceneV1 extends StatelessWidget {
         cameraStageSize: input.cameraStageSize,
         lockSharedActiveTableGeometry: input.lockSharedActiveTableGeometry,
         integratedPerspectivePrototype: input.integratedPerspectivePrototype,
+        academyFallback: input.academyFallback,
         attention: input.attention,
       );
     }
@@ -71,7 +72,8 @@ class Act0TableSceneV1 extends StatelessWidget {
               .firstOrNull
               ?.bet
         : null;
-    return _Act0TableV1(
+    Widget buildTable({Act0SceneRegistrationV1? registration}) => _Act0TableV1(
+      sceneRegistration: registration,
       table: table,
       highlightedCardIds: resolved.highlightedCardIds,
       animateBetMotion: activeCommitment != null,
@@ -89,6 +91,79 @@ class Act0TableSceneV1 extends StatelessWidget {
       framingProfile: Act0RunnerFramingProfileV1.neutral,
       viewportFamily: _RunnerViewportFamilyV1.neutral,
       maxTableHeight: resolved.maxTableHeight,
+      academyFallback: kAct0R58MasterTable,
+    );
+    if (!kAct0R58MasterTable || !kAct0F7TableScenePreview) {
+      return buildTable();
+    }
+    final source = Act0F7SceneSourceV1(
+      scenarioKey:
+          'replay|${table.tableFormat.name}|${table.playerCount}|${table.heroSeatId}',
+      tables: {'replay': table},
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final stageViewport = Size(width, 640);
+        final fitsMaster = _masterTableFitsV1(context, stageViewport, source);
+        if (!fitsMaster) {
+          return buildTable();
+        }
+        return Act0F7SceneGateV1(
+          source: source,
+          profile: act0R58MasterTableProfileV1,
+          enabled: true,
+          originalBuilder: (_) => buildTable(),
+          registeredBuilder: (context, image, profile) {
+            final registration = profile.register(stageViewport);
+            final topCrop = registration
+                .map(const Offset(0.5, 0.19))
+                .dy
+                .clamp(0.0, 200.0);
+            final bottomEdge = registration.map(const Offset(0.5, 0.87)).dy;
+            final boxHeight = (bottomEdge - topCrop).clamp(320.0, 460.0);
+            return ClipRRect(
+              key: const Key('act0_f7_registered_scene'),
+              borderRadius: BorderRadius.circular(Act0SkinTokensV1.radiusCard),
+              child: SizedBox(
+                width: width,
+                height: boxHeight,
+                child: Stack(
+                  clipBehavior: Clip.hardEdge,
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: -topCrop,
+                      width: stageViewport.width,
+                      height: stageViewport.height,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          const ColoredBox(
+                            color: Act0SkinTokensV1.academyBackground,
+                          ),
+                          TableSkinScopeV1.of(
+                            context,
+                          ).registeredFelt(image, registration),
+                          _R58FoldedPortraitsV1(
+                            registration: registration,
+                            seats: _visualSeatOrder(table.seats),
+                          ),
+                          Positioned.fill(
+                            child: buildTable(registration: registration),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
@@ -125,8 +200,10 @@ class _Act0TableSceneRunnerInput {
     required this.cameraStageSize,
     required this.lockSharedActiveTableGeometry,
     required this.integratedPerspectivePrototype,
+    this.academyFallback = false,
   });
   final Act0SceneRegistrationV1? sceneRegistration;
+  final bool academyFallback;
   final Act0TableStateV1 table;
   final List<String> highlightedCardIds;
   final String interactiveCalloutLabel;
@@ -189,10 +266,12 @@ class _RunnerTableStageV1 extends StatelessWidget {
     this.cameraStageSize,
     this.lockSharedActiveTableGeometry = false,
     this.integratedPerspectivePrototype = false,
+    this.academyFallback = false,
     this.sceneRegistration,
   });
 
   final Act0SceneRegistrationV1? sceneRegistration;
+  final bool academyFallback;
   final Act0TableStateV1 table;
   final List<String> highlightedCardIds;
   final String interactiveCalloutLabel;
@@ -260,6 +339,7 @@ class _RunnerTableStageV1 extends StatelessWidget {
         cameraStageSize: cameraStageSize,
         lockSharedActiveTableGeometry: lockSharedActiveTableGeometry,
         integratedPerspectivePrototype: integratedPerspectivePrototype,
+        academyFallback: academyFallback,
         attention: attention,
       ),
     );

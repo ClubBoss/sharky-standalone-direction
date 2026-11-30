@@ -10,6 +10,7 @@ abstract interface class TableSkinV1 {
     required bool integratedPerspective,
     required bool refined,
     required Offset? heroAnchor,
+    bool academyFallback = false,
   });
   Widget proceduralRail(Widget child);
   Widget seatPlate({
@@ -96,6 +97,7 @@ class ModernTableSkinV1 implements TableSkinV1 {
     required bool integratedPerspective,
     required bool refined,
     required Offset? heroAnchor,
+    bool academyFallback = false,
   }) => [
     Positioned.fill(
       child: ValueListenableBuilder<bool>(
@@ -107,21 +109,28 @@ class ModernTableSkinV1 implements TableSkinV1 {
           // shell is ready its own felt/rail owns this pixel
           // area, so the procedural felt fill goes transparent
           // rather than double-painting under the same
-          // dynamic-object geometry.
+          // dynamic-object geometry. Academy fallback always owns
+          // its own R58-matched emerald felt surface.
           decoration: !integratedPerspective
               ? Act0ShellTokensV1.feltDecoration()
-              : hybridShellReady
+              : !academyFallback && hybridShellReady
               ? null
               : ShapeDecoration(
-                  gradient: const RadialGradient(
-                    center: Alignment(0, -0.16),
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -0.16),
                     radius: 1.08,
-                    colors: <Color>[
-                      Act0IntegratedSceneFeltV1.centerLit,
-                      Act0IntegratedSceneFeltV1.midLit,
-                      Act0IntegratedSceneFeltV1.edgeDeep,
-                    ],
-                    stops: <double>[0, 0.55, 1],
+                    colors: academyFallback
+                        ? const <Color>[
+                            Color(0xFF165B41),
+                            Color(0xFF0E432F),
+                            Color(0xFF07281C),
+                          ]
+                        : const <Color>[
+                            Act0IntegratedSceneFeltV1.centerLit,
+                            Act0IntegratedSceneFeltV1.midLit,
+                            Act0IntegratedSceneFeltV1.edgeDeep,
+                          ],
+                    stops: const <double>[0, 0.55, 1],
                   ),
                   shape: const Act0SceneTableShapeV1(),
                 ),
@@ -131,7 +140,7 @@ class ModernTableSkinV1 implements TableSkinV1 {
     ValueListenableBuilder<bool>(
       valueListenable: Act0SceneHybridShellRegistryV1.shellStore.readyNotifier,
       builder: (context, hybridShellReady, _) =>
-          integratedPerspective && !hybridShellReady
+          integratedPerspective && (academyFallback || !hybridShellReady)
           ? const Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
@@ -150,7 +159,9 @@ class ModernTableSkinV1 implements TableSkinV1 {
               ? ShapeDecoration(
                   shape: Act0SceneTableShapeV1(
                     side: BorderSide(
-                      color: Act0ShellTokensV1.feltLine.withValues(alpha: 0.30),
+                      color: academyFallback
+                          ? Act0SkinTokensV1.accent.withValues(alpha: 0.30)
+                          : Act0ShellTokensV1.feltLine.withValues(alpha: 0.30),
                       width: 1,
                     ),
                   ),
@@ -160,7 +171,9 @@ class ModernTableSkinV1 implements TableSkinV1 {
                     Act0ShellTokensV1.tableInnerRadius,
                   ),
                   border: Border.all(
-                    color: Act0ShellTokensV1.feltLine.withValues(alpha: 0.30),
+                    color: academyFallback
+                        ? Act0SkinTokensV1.accent.withValues(alpha: 0.30)
+                        : Act0ShellTokensV1.feltLine.withValues(alpha: 0.30),
                   ),
                 ),
         ),

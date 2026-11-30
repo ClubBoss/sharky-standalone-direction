@@ -1470,17 +1470,30 @@ class _TheoryRecallCtaV1 extends StatelessWidget {
     final effectiveCompact =
         compact || _CompactAnswerListDecisionScopeV1.isCompact(context);
     if (effectiveCompact) {
-      final button = IconButton(
+      final button = TextButton.icon(
         key: const Key('act0_shell_theory_recall_cta'),
         onPressed: onPressed,
-        tooltip: label,
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        padding: EdgeInsets.zero,
-        style: IconButton.styleFrom(
-          tapTargetSize: MaterialTapTargetSize.padded,
-          foregroundColor: Act0ShellTokensV1.info,
+        style: TextButton.styleFrom(
+          backgroundColor: Act0SkinTokensV1.academyRaised,
+          side: const BorderSide(color: Act0SkinTokensV1.academyLine),
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          minimumSize: const Size(0, 26),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
+          foregroundColor: Act0SkinTokensV1.academyAccentSoft,
         ),
         icon: const Icon(Icons.auto_stories_rounded, size: 15),
+        label: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Act0SkinTokensV1.tag.copyWith(
+            color: Act0SkinTokensV1.academyAccentSoft,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       );
       if (centered) {
         return Align(alignment: Alignment.center, child: button);

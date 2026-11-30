@@ -61,12 +61,14 @@ class Act0SkinSecondaryButtonV1 extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.destructive = false,
+    this.compact = false,
     this.controlKey,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool destructive;
+  final bool compact;
   final Key? controlKey;
 
   @override
@@ -76,15 +78,18 @@ class Act0SkinSecondaryButtonV1 extends StatelessWidget {
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         splashFactory: InkRipple.splashFactory,
-        backgroundColor: destructive ? _T.badSoft : _T.raised,
-        foregroundColor: destructive ? _T.bad : _T.onSurface,
-        disabledForegroundColor: _T.caption,
-        minimumSize: const Size.fromHeight(_T.controlHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        backgroundColor: destructive ? _T.badSoft : _T.academyRaised,
+        foregroundColor: destructive ? _T.bad : _T.academyOnSurface,
+        disabledForegroundColor: _T.academyMuted.withValues(alpha: 0.45),
+        minimumSize: Size.fromHeight(compact ? _T.minTouch : _T.controlHeight),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 12 : 16,
+          vertical: compact ? 6 : 16,
+        ),
         textStyle: _T.button,
         side: destructive
             ? const BorderSide(color: _T.badEdge, width: 1.5)
-            : _T.controlBorder,
+            : const BorderSide(color: _T.academyLine),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(_T.radiusControl),
         ),
@@ -364,12 +369,32 @@ class Act0SkinAnswerOptionRowV1 extends StatelessWidget {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: tone),
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 15, color: tone),
+          ),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              '$caption: $label',
-              style: _T.tag.copyWith(color: tone),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$caption: ',
+                    style: _T.tag.copyWith(color: _T.academyMuted),
+                  ),
+                  TextSpan(
+                    text: label,
+                    style: _T.tag.copyWith(
+                      color: verdict == Act0SkinAnswerVerdictV1.better
+                          ? _T.academyOnSurface
+                          : _T.academyMuted,
+                      fontWeight: verdict == Act0SkinAnswerVerdictV1.better
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -627,45 +652,55 @@ class Act0SkinDarkAreaV1 extends StatelessWidget {
     return Theme(
       data: theme.copyWith(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: _T.background,
+        scaffoldBackgroundColor: _T.academyBackground,
         colorScheme: const ColorScheme.dark(
           primary: _T.accent,
           onPrimary: _T.onAccent,
-          surface: _T.surface,
-          onSurface: _T.onSurface,
-          onSurfaceVariant: _T.muted,
-          outline: _T.muted,
-          outlineVariant: _T.line,
+          surface: _T.academyRaised,
+          onSurface: _T.academyOnSurface,
+          onSurfaceVariant: _T.academyMuted,
+          outline: _T.academyMuted,
+          outlineVariant: _T.academyLine,
           error: _T.bad,
         ),
         textTheme: theme.textTheme
-            .apply(bodyColor: _T.onSurface, displayColor: _T.onSurface)
+            .apply(
+              bodyColor: _T.academyOnSurface,
+              displayColor: _T.academyOnSurface,
+            )
             .copyWith(
-              bodyLarge: _T.body,
-              bodyMedium: _T.body,
-              bodySmall: _T.secondary,
+              bodyLarge: _T.body.copyWith(color: _T.academyOnSurface),
+              bodyMedium: _T.body.copyWith(color: _T.academyOnSurface),
+              bodySmall: _T.secondary.copyWith(color: _T.academyMuted),
               labelLarge: _T.button,
               labelMedium: _T.tag,
-              labelSmall: _T.captionStyle,
-              titleLarge: _T.title,
-              titleMedium: _T.headline,
-              titleSmall: _T.secondary,
+              labelSmall: _T.captionStyle.copyWith(color: _T.academyMuted),
+              titleLarge: _T.title.copyWith(color: _T.academyOnSurface),
+              titleMedium: _T.headline.copyWith(color: _T.academyOnSurface),
+              titleSmall: _T.secondary.copyWith(color: _T.academyMuted),
             ),
-        inputDecorationTheme: const InputDecorationTheme(
-          labelStyle: _T.secondary,
-          helperStyle: _T.secondary,
+        inputDecorationTheme: InputDecorationTheme(
+          labelStyle: _T.secondary.copyWith(color: _T.academyMuted),
+          helperStyle: _T.secondary.copyWith(color: _T.academyMuted),
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
-            foregroundColor: _T.accent,
-            disabledForegroundColor: _T.caption,
+            foregroundColor: _T.academyAccentSoft,
+            disabledForegroundColor: _T.academyMuted.withValues(alpha: 0.45),
             textStyle: _T.button,
           ),
         ),
-        dividerColor: _T.line,
+        dialogTheme: DialogThemeData(
+          backgroundColor: _T.academyRaised,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_T.radiusCard),
+            side: const BorderSide(color: _T.academyLine),
+          ),
+        ),
+        dividerColor: _T.academyLine,
       ),
       child: paintBackground
-          ? Material(color: _T.background, child: content)
+          ? Material(color: _T.academyBackground, child: content)
           : content,
     );
   }

@@ -362,12 +362,12 @@ const act0R58MasterTableProfileV1 = Act0SceneProfileV1(
     Offset(855 / 965, 1105 / 1630),
   ],
   betAnchorsFromHero: [
-    Offset(758 / 965, 1175 / 1630),
-    Offset(104 / 965, 1187 / 1630),
-    Offset(202 / 965, 780 / 1630),
-    Offset(631 / 965, 741 / 1630),
-    Offset(812 / 965, 780 / 1630),
-    Offset(862 / 965, 1187 / 1630),
+    Offset(728 / 965, 1168 / 1630),
+    Offset(186 / 965, 1196 / 1630),
+    Offset(172 / 965, 816 / 1630),
+    Offset(702 / 965, 646 / 1630),
+    Offset(842 / 965, 816 / 1630),
+    Offset(856 / 965, 1246 / 1630),
   ],
   dealerAnchorsFromHero: [
     Offset(665 / 965, 1264 / 1630),
@@ -380,10 +380,10 @@ const act0R58MasterTableProfileV1 = Act0SceneProfileV1(
   heroCardWidth: 98 / 965,
   opponentCardWidth: 38 / 965,
   boardCardWidth: 77 / 965,
-  boardAnchor: Offset(510 / 965, 911 / 1630),
-  potAnchor: Offset(510 / 965, 799 / 1630),
-  streetAnchor: Offset(510 / 965, 700 / 1630),
-  clueAnchor: Offset(510 / 965, 1017 / 1630),
+  boardAnchor: Offset(510 / 965, 916 / 1630),
+  potAnchor: Offset(510 / 965, 790 / 1630),
+  streetAnchor: Offset(510 / 965, 706 / 1630),
+  clueAnchor: Offset(510 / 965, 1027 / 1630),
   uiExclusionZones: [Rect.fromLTRB(0, 0, 1, .245), Rect.fromLTRB(0, .86, 1, 1)],
   actorOwnership: Act0SceneActorOwnershipV1.bakedIntoPlate,
   supportsFoldedSeatedPlayers: true,
@@ -393,11 +393,22 @@ const act0R58MasterTableProfileV1 = Act0SceneProfileV1(
 );
 
 /// Small blind-post markers sit by the upper owner's hand, clear of the
-/// lower portrait. Larger action markers retain the live betting lane.
+/// lower portrait, owner card backs, and the center street/pot lane.
+/// Larger action markers retain the live betting lane.
 const act0R58UpperBlindPostAnchorsV1 = {
-  2: Offset(325 / 965, 660 / 1630),
-  4: Offset(693 / 965, 644 / 1630),
+  2: Offset(342 / 965, 626 / 1630),
+  4: Offset(678 / 965, 626 / 1630),
 };
+
+/// Far-seat (slot 3) posted blinds sit on the open flank beside seat 3's cards:
+/// SB sits left (when BB is at slot 4); BB sits right (when SB is at slot 2).
+const act0R58FarSmallBlindPostAnchorV1 = Offset(336 / 965, 626 / 1630);
+const act0R58FarBigBlindPostAnchorV1 = Offset(684 / 965, 626 / 1630);
+
+/// Far-seat (slot 3) commitment when opponents' cards are face-up heads-up:
+/// sits upper-right beside seat 3 (strictly nearer seat 3 than seat 4) and
+/// clears both the revealed cards and the center street lane.
+const act0R58FarRevealedBetAnchorV1 = Offset(384 / 965, 576 / 1630);
 
 /// Portrait regions in the R58 plate, excluding the live data overlays.
 const act0R58PortraitRegionsV1 = [

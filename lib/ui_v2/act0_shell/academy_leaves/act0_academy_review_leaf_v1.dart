@@ -379,7 +379,9 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
               ),
             ),
           ],
-          if (featured == null && input.onOpenLearn != null) ...[
+          if (featured == null &&
+              !hasSourceAction &&
+              input.onOpenLearn != null) ...[
             const SizedBox(height: 16),
             _cta(
               key: const Key('act0_academy_review_leaf_learn'),

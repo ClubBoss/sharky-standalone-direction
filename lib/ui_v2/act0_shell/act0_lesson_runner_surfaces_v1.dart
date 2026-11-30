@@ -512,34 +512,65 @@ class _RunnerFullExplanationButtonV1 extends StatelessWidget {
   Widget build(BuildContext context) {
     final isRu = act0AcademyLanguageV1(context) == 'ru';
     final title = isRu ? 'Полное объяснение' : 'Full explanation';
-    return IconButton(
-      key: const Key('act0_shell_feedback_full_explanation'),
-      tooltip: title,
-      color: Act0SkinTokensV1.academyAccentSoft,
-      icon: const Icon(Icons.subject_rounded, size: 19),
-      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-      onPressed: () => showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: Act0SkinTokensV1.academyRaised,
-          title: Text(title, style: Act0SkinTokensV1.title),
-          scrollable: true,
-          content: Text(
-            explanation,
-            style: Act0SkinTokensV1.body.copyWith(
-              color: Act0SkinTokensV1.academyOnSurface,
+    final compactLabel = isRu ? 'Подробнее' : 'More';
+    return Semantics(
+      button: true,
+      label: title,
+      child: TextButton(
+        key: const Key('act0_shell_feedback_full_explanation'),
+        style: TextButton.styleFrom(
+          foregroundColor: Act0SkinTokensV1.academyAccentSoft,
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          visualDensity: VisualDensity.compact,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Act0SkinTokensV1.radiusPill),
+          ),
+        ),
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: Act0SkinTokensV1.academyRaised,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Act0SkinTokensV1.radiusCard),
+              side: const BorderSide(color: Act0SkinTokensV1.academyLine),
+            ),
+            title: Text(
+              title,
+              style: Act0SkinTokensV1.title.copyWith(
+                color: Act0SkinTokensV1.academyOnSurface,
+              ),
+            ),
+            scrollable: true,
+            content: Text(
+              explanation,
+              style: Act0SkinTokensV1.body.copyWith(
+                color: Act0SkinTokensV1.academyOnSurface,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                style: TextButton.styleFrom(
+                  foregroundColor: Act0SkinTokensV1.academyAccentSoft,
+                  minimumSize: const Size(64, 44),
+                ),
+                child: Text(isRu ? 'Закрыть' : 'Close'),
+              ),
+            ],
+          ),
+        ),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: Text(
+            compactLabel,
+            style: Act0SkinTokensV1.tag.copyWith(
+              color: Act0SkinTokensV1.academyAccentSoft,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              style: TextButton.styleFrom(
-                foregroundColor: Act0SkinTokensV1.academyAccentSoft,
-                minimumSize: const Size(64, 44),
-              ),
-              child: Text(isRu ? 'Закрыть' : 'Close'),
-            ),
-          ],
         ),
       ),
     );

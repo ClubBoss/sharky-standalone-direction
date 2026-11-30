@@ -308,12 +308,40 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
                         ),
                       ])
                     IntrinsicWidth(
-                      child: Act0SkinPrimaryButtonV1(
-                        compact: true,
-                        controlKey: Key('act0_attempt_replay_$id'),
-                        label: label,
-                        onPressed: action,
-                      ),
+                      child: id == 'play_pause'
+                          ? Act0SkinPrimaryButtonV1(
+                              compact: true,
+                              controlKey: Key('act0_attempt_replay_$id'),
+                              label: label,
+                              onPressed: action,
+                            )
+                          : FilledButton(
+                              key: Key('act0_attempt_replay_$id'),
+                              onPressed: action,
+                              style: FilledButton.styleFrom(
+                                splashFactory: InkRipple.splashFactory,
+                                backgroundColor: _T.academyRaised,
+                                foregroundColor: _T.academyOnSurface,
+                                disabledBackgroundColor: _T.academyRaised
+                                    .withValues(alpha: 0.45),
+                                disabledForegroundColor: _T.academyMuted
+                                    .withValues(alpha: 0.45),
+                                minimumSize: const Size.fromHeight(_T.minTouch),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                textStyle: _T.button,
+                                elevation: 0,
+                                side: const BorderSide(color: _T.academyLine),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    _T.radiusControl,
+                                  ),
+                                ),
+                              ),
+                              child: Text(label, textAlign: TextAlign.center),
+                            ),
                     ),
                 ],
               ),

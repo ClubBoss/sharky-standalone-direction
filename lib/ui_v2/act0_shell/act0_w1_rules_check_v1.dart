@@ -73,6 +73,7 @@ class Act0W1RulesQuestionV1 {
       nextLessonId: null,
       returnTarget: '',
       table: Act0TableStateV1(
+        scope: Act0TableScopeV1.orientation,
         tableFormat: Act0TableFormatV1.sixMax,
         playerCount: 6,
         heroSeatId: 'btn',

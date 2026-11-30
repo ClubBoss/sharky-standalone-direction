@@ -337,41 +337,58 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
           // learners read the complete authored theory rather than ellipsizing
           // source teaching facts. The physical table remains unchanged.
           if (phase == Act0LearningScenePhaseV3.theory || scrollSupport)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight:
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final maxHeight =
                     (phase == Act0LearningScenePhaseV3.theory
                         ? theorySupportMaxLines
                         : (enlarged ? 3 : 2)) *
                     scaler.scale(11.4) *
-                    1.16,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      key: Key(
-                        scrollSupport
-                            ? 'act0_learning_scene_v3_model_support_scroll'
-                            : 'act0_learning_scene_v3_theory_support_scroll',
-                      ),
-                      physics: const ClampingScrollPhysics(),
-                      child: Text(
-                        support,
-                        key: const Key('act0_learning_scene_v3_support'),
-                        style: Act0ShellTokensV1.muted.copyWith(
-                          color: Act0ShellTokensV1.textMuted,
-                          fontSize: 11.4,
-                          height: 1.16,
-                          fontWeight: FontWeight.w700,
+                    1.16;
+                final textStyle = Act0ShellTokensV1.muted.copyWith(
+                  color: Act0ShellTokensV1.textMuted,
+                  fontSize: 11.4,
+                  height: 1.16,
+                  fontWeight: FontWeight.w700,
+                );
+                final painter = TextPainter(
+                  text: TextSpan(text: support, style: textStyle),
+                  textDirection: Directionality.of(context),
+                  textScaler: scaler,
+                )..layout(maxWidth: constraints.maxWidth);
+                final overflows = painter.height > maxHeight + 1.5;
+                painter.dispose();
+                return ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxHeight),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          key: Key(
+                            scrollSupport
+                                ? 'act0_learning_scene_v3_model_support_scroll'
+                                : 'act0_learning_scene_v3_theory_support_scroll',
+                          ),
+                          physics: const ClampingScrollPhysics(),
+                          child: Text(
+                            support,
+                            key: const Key('act0_learning_scene_v3_support'),
+                            style: textStyle,
+                          ),
                         ),
                       ),
-                    ),
+                      if (overflows) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.unfold_more_rounded,
+                          size: 14,
+                          color: phaseTone,
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(width: 4),
-                  Icon(Icons.unfold_more_rounded, size: 14, color: phaseTone),
-                ],
-              ),
+                );
+              },
             )
           else
             Text(

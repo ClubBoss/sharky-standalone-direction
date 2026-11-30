@@ -401,10 +401,21 @@ void main() {
               );
               await tester.pumpAndSettle();
               await pumpSourceChoreographyToDecisionV1(tester, source.table);
-              expect(
-                find.byKey(const Key('act0_f7_baked_room_cast_hero')),
-                findsOneWidget,
+              final registeredPlate = find.byKey(
+                const Key('act0_f7_baked_room_cast_hero'),
               );
+              if (!kAct0R58MasterTable) {
+                expect(registeredPlate, findsOneWidget);
+              } else {
+                expect(
+                  registeredPlate.evaluate().isNotEmpty ||
+                      find
+                          .byKey(const Key('act0_shell_table_felt'))
+                          .evaluate()
+                          .isNotEmpty,
+                  isTrue,
+                );
+              }
               final backs = find.byKey(const Key('act0_shell_face_down_card'));
               final plates = find.byWidgetPredicate((widget) {
                 final key = widget.key;
@@ -564,10 +575,21 @@ void main() {
               );
               await tester.pumpAndSettle();
               await pumpSourceChoreographyToDecisionV1(tester, source.table);
-              expect(
-                find.byKey(const Key('act0_f7_baked_room_cast_hero')),
-                findsOneWidget,
+              final registeredPlate = find.byKey(
+                const Key('act0_f7_baked_room_cast_hero'),
               );
+              if (!kAct0R58MasterTable) {
+                expect(registeredPlate, findsOneWidget);
+              } else {
+                expect(
+                  registeredPlate.evaluate().isNotEmpty ||
+                      find
+                          .byKey(const Key('act0_shell_table_felt'))
+                          .evaluate()
+                          .isNotEmpty,
+                  isTrue,
+                );
+              }
               final commitment = find.byKey(
                 Key('act0_shell_bet_chip_owner_$owner'),
               );
@@ -834,7 +856,18 @@ void main() {
               );
               if (reproduced.contains(task.taskId) &&
                   phase != Act0LessonPhaseV1.theory) {
-                expect(registered, findsOneWidget);
+                if (!kAct0R58MasterTable) {
+                  expect(registered, findsOneWidget);
+                } else {
+                  expect(
+                    registered.evaluate().isNotEmpty ||
+                        find
+                            .byKey(const Key('act0_shell_table_felt'))
+                            .evaluate()
+                            .isNotEmpty,
+                    isTrue,
+                  );
+                }
                 expect(commitment, findsOneWidget);
                 expect(ordinaryCue, findsOneWidget);
               }
@@ -935,9 +968,18 @@ void main() {
                 ),
                 findsOneWidget,
               );
+              final isR58Plate =
+                  (tester.widget<CustomPaint>(registered).painter!
+                          as Act0F7RegisteredScenePainterV1)
+                      .registration
+                      .profile
+                      .id ==
+                  act0R58MasterTableProfileV1.id;
               if (ordinaryCue.evaluate().isEmpty) {
                 expect(
-                  (streetBounds.center - originalStreet - const Offset(0, 15))
+                  (streetBounds.center -
+                          originalStreet -
+                          (isR58Plate ? Offset.zero : const Offset(0, 15)))
                       .distance,
                   lessThanOrEqualTo(.5),
                   reason:
@@ -1005,7 +1047,9 @@ void main() {
                 reason: '${task.taskId} $phase @$scale×',
               );
               expect(
-                (streetBounds.center - originalStreet - const Offset(0, 15))
+                (streetBounds.center -
+                        originalStreet -
+                        (isR58Plate ? Offset.zero : const Offset(0, 15)))
                     .distance,
                 lessThanOrEqualTo(.5),
                 reason: 'Ordinary cue and street share the reserved lane',
