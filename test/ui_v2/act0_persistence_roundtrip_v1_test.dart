@@ -658,6 +658,155 @@ void main() {
   });
 
   testWidgets(
+    'catalog growth keeps the exact unfinished next-world teaching step',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final catalog = Act0ShellStateV1.sample;
+      final firstWorld = catalog.worldById('world_1');
+      final addedLesson = firstWorld.lessons[7];
+      final nextWorld = catalog.worldById('world_2');
+      final nextLesson = nextWorld.lessons.first;
+      final nextTask = nextLesson.courseTaskList.first;
+      expect(nextTask.runner.teachingSteps.length, greaterThan(1));
+      final completedTasks = <String>{
+        for (final lesson in firstWorld.lessons)
+          if (lesson.lessonId != addedLesson.lessonId)
+            for (final task in lesson.courseTaskList) task.taskId,
+      };
+      final completedLessons = <String>{
+        for (final lesson in firstWorld.lessons)
+          if (lesson.lessonId != addedLesson.lessonId) lesson.lessonId,
+      };
+      final retainedXp = firstWorld.lessons
+          .where((lesson) => lesson.lessonId != addedLesson.lessonId)
+          .expand((lesson) => lesson.courseTaskList)
+          .fold<int>(0, (sum, task) => sum + task.rewardXp);
+      final evidence = Act0LearningEvidenceHistoryV1(
+        records: const [
+          Act0LearningEvidenceRecordV1(
+            recordId: 'catalog-growth-existing-answer',
+            createdOrder: 1,
+            worldId: 'world_1',
+            lessonId: 'what_poker_is',
+            taskId: 'what_poker_is_find_hero',
+            choiceId: 'hero',
+            expectedChoiceId: 'hero',
+            isCorrect: true,
+            errorType: 'none',
+            repairFocusId: 'hero_seat',
+            skillAtomId: 'table_read',
+            decisionTimeBucket: 'under_3s',
+            resultKind: 'correct',
+          ),
+        ],
+      );
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'intake_completed_v1': true,
+        'act0_welcome_completed_v1': true,
+        progressKey: jsonEncode(<String, Object?>{
+          'schemaVersion': 17,
+          'completedTaskIds': completedTasks.toList(),
+          'skippedTaskIds': <String>[],
+          'completedLessonIds': completedLessons.toList(),
+          'completedWorldIds': <String>['world_1'],
+          'retainedAccessWorldIds': <String>['world_1', 'world_2'],
+          'selectedWorldId': nextWorld.worldId,
+          'selectedLessonId': nextLesson.lessonId,
+          'selectedTaskId': nextTask.taskId,
+          'earnedXp': retainedXp,
+          'lessonResume': <String, Object?>{
+            'worldId': nextWorld.worldId,
+            'lessonId': nextLesson.lessonId,
+            'taskId': nextTask.taskId,
+            'phase': 'theory',
+            'teachingStepIndex': 1,
+            'selectedOptionId': null,
+          },
+          'reviewMistakeHistory': <Object>[],
+          'reviewResolutionReceipts': <Object>[],
+          'learningEvidenceHistory': evidence.toPayload(),
+        }),
+      });
+
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('act0_academy_home_leaf_cta')).hitTestable(),
+      );
+      await tester.pumpAndSettle();
+
+      final runner = tester.widget<Act0LessonRunnerShellV1>(
+        find.byType(Act0LessonRunnerShellV1),
+      );
+      expect(runner.selectedLessonId, nextLesson.lessonId);
+      expect(runner.selectedTaskId, nextTask.taskId);
+      expect(runner.runner.phase, Act0LessonPhaseV1.theory);
+      expect(runner.runner.teachingStepIndex, 1);
+
+      await tester.tap(
+        find.byKey(const Key('act0_shell_runner_back')).hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Learn').last);
+      await tester.pumpAndSettle();
+      final allLessons = find.widgetWithText(TextButton, 'All lessons');
+      if (allLessons.evaluate().isNotEmpty) {
+        await tester.tap(allLessons.hitTestable());
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(
+        find.byKey(const Key('act0_shell_levels_menu_button')).hitTestable(),
+      );
+      await tester.pumpAndSettle();
+      final firstWorldNode = find.byKey(const Key('act0_shell_world_1'));
+      await tester.scrollUntilVisible(
+        firstWorldNode,
+        -240,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('act0_shell_worlds_content_scroll')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await Scrollable.ensureVisible(
+        tester.element(firstWorldNode),
+        alignment: 0.5,
+        duration: Duration.zero,
+      );
+      await tester.pump();
+      await tester.tap(firstWorldNode.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text(addedLesson.title), findsWidgets);
+
+      final dynamic shell = tester.state(find.byType(Act0ShellPreviewScreenV1));
+      shell.debugPersistProgressV1();
+      await tester.pump(const Duration(milliseconds: 100));
+      final prefs = await SharedPreferences.getInstance();
+      final restored =
+          jsonDecode(prefs.getString(progressKey)!) as Map<String, dynamic>;
+      expect(restored['earnedXp'], retainedXp);
+      expect(
+        (restored['completedTaskIds'] as List).toSet(),
+        containsAll(completedTasks),
+      );
+      expect(restored['completedWorldIds'], contains('world_1'));
+      expect(restored['retainedAccessWorldIds'], contains('world_2'));
+      expect(restored['learningEvidenceHistory'], evidence.toPayload());
+      expect(restored['lessonResume'], <String, Object?>{
+        'worldId': nextWorld.worldId,
+        'lessonId': nextLesson.lessonId,
+        'taskId': nextTask.taskId,
+        'phase': 'theory',
+        'teachingStepIndex': 1,
+        'selectedOptionId': null,
+      });
+    },
+  );
+
+  testWidgets(
     'a newly added lesson stays visible without revoking completed-world access',
     (tester) async {
       tester.view.physicalSize = const Size(393, 852);
