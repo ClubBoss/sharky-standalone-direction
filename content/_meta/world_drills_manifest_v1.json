@@ -131,18 +131,14 @@
               "id": "find_sb_repeat",
               "path": "content/worlds/world0/v1/sessions/w0.s04/drills/d.find_sb_repeat.json"
             },
-        {
-          "id": "find_seat_s0_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s04/drills/d.find_seat_s0_repeat.json"
-        },
-        {
-          "id": "tap_hole_left_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s04/drills/d.tap_hole_left_repeat.json"
-        },
-        {
-          "id": "tap_turn_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s04/drills/d.tap_turn_repeat.json"
-        }
+            {
+              "id": "find_seat_s0_repeat",
+              "path": "content/worlds/world0/v1/sessions/w0.s04/drills/d.find_seat_s0_repeat.json"
+            },
+            {
+              "id": "tap_turn_repeat",
+              "path": "content/worlds/world0/v1/sessions/w0.s04/drills/d.tap_turn_repeat.json"
+            }
           ]
         },
         {
@@ -165,18 +161,14 @@
               "id": "find_btn_repeat",
               "path": "content/worlds/world0/v1/sessions/w0.s05/drills/d.find_btn_repeat.json"
             },
-        {
-          "id": "find_seat_s1_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s05/drills/d.find_seat_s1_repeat.json"
-        },
-        {
-          "id": "tap_hole_right_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s05/drills/d.tap_hole_right_repeat.json"
-        },
-        {
-          "id": "tap_flop_mid_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s05/drills/d.tap_flop_mid_repeat.json"
-        }
+            {
+              "id": "find_seat_s1_repeat",
+              "path": "content/worlds/world0/v1/sessions/w0.s05/drills/d.find_seat_s1_repeat.json"
+            },
+            {
+              "id": "tap_flop_mid_repeat",
+              "path": "content/worlds/world0/v1/sessions/w0.s05/drills/d.tap_flop_mid_repeat.json"
+            }
           ]
         },
         {
@@ -199,18 +191,14 @@
               "id": "find_bb_repeat",
               "path": "content/worlds/world0/v1/sessions/w0.s06/drills/d.find_bb_repeat.json"
             },
-        {
-          "id": "find_seat_s2_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s06/drills/d.find_seat_s2_repeat.json"
-        },
-        {
-          "id": "tap_hole_left_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s06/drills/d.tap_hole_left_repeat.json"
-        },
-        {
-          "id": "tap_river_repeat",
-          "path": "content/worlds/world0/v1/sessions/w0.s06/drills/d.tap_river_repeat.json"
-        }
+            {
+              "id": "find_seat_s2_repeat",
+              "path": "content/worlds/world0/v1/sessions/w0.s06/drills/d.find_seat_s2_repeat.json"
+            },
+            {
+              "id": "tap_river_repeat",
+              "path": "content/worlds/world0/v1/sessions/w0.s06/drills/d.tap_river_repeat.json"
+            }
           ]
         },
         {
@@ -233,18 +221,14 @@
               "id": "find_btn_focus",
               "path": "content/worlds/world0/v1/sessions/w0.s07/drills/d.find_btn_focus.json"
             },
-        {
-          "id": "find_seat_s3_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s07/drills/d.find_seat_s3_focus.json"
-        },
-        {
-          "id": "tap_hole_right_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s07/drills/d.tap_hole_right_focus.json"
-        },
-        {
-          "id": "tap_flop_left_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s07/drills/d.tap_flop_left_focus.json"
-        }
+            {
+              "id": "find_seat_s3_focus",
+              "path": "content/worlds/world0/v1/sessions/w0.s07/drills/d.find_seat_s3_focus.json"
+            },
+            {
+              "id": "tap_flop_left_focus",
+              "path": "content/worlds/world0/v1/sessions/w0.s07/drills/d.tap_flop_left_focus.json"
+            }
           ]
         },
         {
@@ -267,18 +251,14 @@
               "id": "find_bb_focus",
               "path": "content/worlds/world0/v1/sessions/w0.s08/drills/d.find_bb_focus.json"
             },
-        {
-          "id": "find_seat_s4_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s08/drills/d.find_seat_s4_focus.json"
-        },
-        {
-          "id": "tap_hole_left_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s08/drills/d.tap_hole_left_focus.json"
-        },
-        {
-          "id": "tap_river_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s08/drills/d.tap_river_focus.json"
-        }
+            {
+              "id": "find_seat_s4_focus",
+              "path": "content/worlds/world0/v1/sessions/w0.s08/drills/d.find_seat_s4_focus.json"
+            },
+            {
+              "id": "tap_river_focus",
+              "path": "content/worlds/world0/v1/sessions/w0.s08/drills/d.tap_river_focus.json"
+            }
           ]
         },
         {
@@ -301,18 +281,14 @@
               "id": "find_sb_focus",
               "path": "content/worlds/world0/v1/sessions/w0.s09/drills/d.find_sb_focus.json"
             },
-        {
-          "id": "find_seat_s5_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s09/drills/d.find_seat_s5_focus.json"
-        },
-        {
-          "id": "tap_hole_right_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s09/drills/d.tap_hole_right_focus.json"
-        },
-        {
-          "id": "tap_turn_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s09/drills/d.tap_turn_focus.json"
-        }
+            {
+              "id": "find_seat_s5_focus",
+              "path": "content/worlds/world0/v1/sessions/w0.s09/drills/d.find_seat_s5_focus.json"
+            },
+            {
+              "id": "tap_turn_focus",
+              "path": "content/worlds/world0/v1/sessions/w0.s09/drills/d.tap_turn_focus.json"
+            }
           ]
         },
         {
@@ -335,18 +311,14 @@
               "id": "find_btn_focus",
               "path": "content/worlds/world0/v1/sessions/w0.s10/drills/d.find_btn_focus.json"
             },
-        {
-          "id": "find_seat_s6_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s10/drills/d.find_seat_s6_focus.json"
-        },
-        {
-          "id": "tap_hole_left_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s10/drills/d.tap_hole_left_focus.json"
-        },
-        {
-          "id": "tap_flop_mid_focus",
-          "path": "content/worlds/world0/v1/sessions/w0.s10/drills/d.tap_flop_mid_focus.json"
-        }
+            {
+              "id": "find_seat_s6_focus",
+              "path": "content/worlds/world0/v1/sessions/w0.s10/drills/d.find_seat_s6_focus.json"
+            },
+            {
+              "id": "tap_flop_mid_focus",
+              "path": "content/worlds/world0/v1/sessions/w0.s10/drills/d.tap_flop_mid_focus.json"
+            }
           ]
         }
       ]
@@ -2223,10 +2195,6 @@
           "path": "content/worlds/world7/v1/sessions/w7.s04/",
           "drills": [
             {
-              "id": "chain_world7_deep_leverage_v1",
-              "path": "content/worlds/world7/v1/sessions/w7.s04/drills/d.chain_world7_deep_leverage_v1.json"
-            },
-            {
               "id": "choose_call_deep_leverage",
               "path": "content/worlds/world7/v1/sessions/w7.s04/drills/d.choose_call_deep_leverage.json"
             },
@@ -2417,10 +2385,6 @@
           "path": "content/worlds/world7/v1/sessions/w7.s09/",
           "drills": [
             {
-              "id": "chain_world7_river_depth_recap_v1",
-              "path": "content/worlds/world7/v1/sessions/w7.s09/drills/d.chain_world7_river_depth_recap_v1.json"
-            },
-            {
               "id": "choose_call_river_depth",
               "path": "content/worlds/world7/v1/sessions/w7.s09/drills/d.choose_call_river_depth.json"
             },
@@ -2459,24 +2423,12 @@
           "path": "content/worlds/world7/v1/sessions/w7.s10/",
           "drills": [
             {
-              "id": "chain_depth_synthesis_counterweight_v1",
-              "path": "content/worlds/world7/v1/sessions/w7.s10/drills/d.chain_depth_synthesis_counterweight_v1.json"
-            },
-            {
-              "id": "chain_depth_synthesis_checkpoint_v1",
-              "path": "content/worlds/world7/v1/sessions/w7.s10/drills/d.chain_depth_synthesis_checkpoint_v1.json"
-            },
-            {
               "id": "choose_call_depth_synth",
               "path": "content/worlds/world7/v1/sessions/w7.s10/drills/d.choose_call_depth_synth.json"
             },
             {
               "id": "choose_raise_depth_synth",
               "path": "content/worlds/world7/v1/sessions/w7.s10/drills/d.choose_raise_depth_synth.json"
-            },
-            {
-              "id": "choose_fold_depth_synth",
-              "path": "content/worlds/world7/v1/sessions/w7.s10/drills/d.choose_fold_depth_synth.json"
             },
             {
               "id": "find_btn_depth_synth",
@@ -2493,10 +2445,6 @@
             {
               "id": "tap_hole_left_depth_synth",
               "path": "content/worlds/world7/v1/sessions/w7.s10/drills/d.tap_hole_left_depth_synth.json"
-            },
-            {
-              "id": "tap_hole_right_depth_synth",
-              "path": "content/worlds/world7/v1/sessions/w7.s10/drills/d.tap_hole_right_depth_synth.json"
             },
             {
               "id": "tap_river_depth_synth",
@@ -2708,10 +2656,6 @@
           "path": "content/worlds/world8/v1/sessions/w8.s06/",
           "drills": [
             {
-              "id": "chain_world8_short_stack_threshold_v1",
-              "path": "content/worlds/world8/v1/sessions/w8.s06/drills/d.chain_world8_short_stack_threshold_v1.json"
-            },
-            {
               "id": "choose_fold_short_threshold",
               "path": "content/worlds/world8/v1/sessions/w8.s06/drills/d.choose_fold_short_threshold.json"
             },
@@ -2826,10 +2770,6 @@
           "path": "content/worlds/world8/v1/sessions/w8.s09/",
           "drills": [
             {
-              "id": "chain_world8_late_icm_recap_v1",
-              "path": "content/worlds/world8/v1/sessions/w8.s09/drills/d.chain_world8_late_icm_recap_v1.json"
-            },
-            {
               "id": "choose_call_late_icm",
               "path": "content/worlds/world8/v1/sessions/w8.s09/drills/d.choose_call_late_icm.json"
             },
@@ -2868,24 +2808,12 @@
           "path": "content/worlds/world8/v1/sessions/w8.s10/",
           "drills": [
             {
-              "id": "chain_icm_synthesis_counterweight_v1",
-              "path": "content/worlds/world8/v1/sessions/w8.s10/drills/d.chain_icm_synthesis_counterweight_v1.json"
-            },
-            {
-              "id": "chain_icm_synthesis_checkpoint_v1",
-              "path": "content/worlds/world8/v1/sessions/w8.s10/drills/d.chain_icm_synthesis_checkpoint_v1.json"
-            },
-            {
               "id": "choose_call_icm_synth",
               "path": "content/worlds/world8/v1/sessions/w8.s10/drills/d.choose_call_icm_synth.json"
             },
             {
               "id": "choose_raise_icm_synth",
               "path": "content/worlds/world8/v1/sessions/w8.s10/drills/d.choose_raise_icm_synth.json"
-            },
-            {
-              "id": "choose_fold_icm_synth",
-              "path": "content/worlds/world8/v1/sessions/w8.s10/drills/d.choose_fold_icm_synth.json"
             },
             {
               "id": "find_btn_icm_synth",
@@ -2902,10 +2830,6 @@
             {
               "id": "tap_hole_left_icm_synth",
               "path": "content/worlds/world8/v1/sessions/w8.s10/drills/d.tap_hole_left_icm_synth.json"
-            },
-            {
-              "id": "tap_hole_right_icm_synth",
-              "path": "content/worlds/world8/v1/sessions/w8.s10/drills/d.tap_hole_right_icm_synth.json"
             },
             {
               "id": "tap_river_icm_synth",
@@ -3193,10 +3117,6 @@
           "path": "content/worlds/world9/v1/sessions/w9.s08/",
           "drills": [
             {
-              "id": "chain_world9_counter_exploit_v1",
-              "path": "content/worlds/world9/v1/sessions/w9.s08/drills/d.chain_world9_counter_exploit_v1.json"
-            },
-            {
               "id": "choose_call_counter_exploit",
               "path": "content/worlds/world9/v1/sessions/w9.s08/drills/d.choose_call_counter_exploit.json"
             },
@@ -3234,10 +3154,6 @@
           "id": "w9.s09",
           "path": "content/worlds/world9/v1/sessions/w9.s09/",
           "drills": [
-            {
-              "id": "chain_world9_late_exploit_recap_v1",
-              "path": "content/worlds/world9/v1/sessions/w9.s09/drills/d.chain_world9_late_exploit_recap_v1.json"
-            },
             {
               "id": "choose_call_late_exploit",
               "path": "content/worlds/world9/v1/sessions/w9.s09/drills/d.choose_call_late_exploit.json"
@@ -3277,24 +3193,12 @@
           "path": "content/worlds/world9/v1/sessions/w9.s10/",
           "drills": [
             {
-              "id": "chain_exploit_synthesis_counterweight_v1",
-              "path": "content/worlds/world9/v1/sessions/w9.s10/drills/d.chain_exploit_synthesis_counterweight_v1.json"
-            },
-            {
-              "id": "chain_exploit_synthesis_checkpoint_v1",
-              "path": "content/worlds/world9/v1/sessions/w9.s10/drills/d.chain_exploit_synthesis_checkpoint_v1.json"
-            },
-            {
               "id": "choose_call_exploit_synth",
               "path": "content/worlds/world9/v1/sessions/w9.s10/drills/d.choose_call_exploit_synth.json"
             },
             {
               "id": "choose_raise_exploit_synth",
               "path": "content/worlds/world9/v1/sessions/w9.s10/drills/d.choose_raise_exploit_synth.json"
-            },
-            {
-              "id": "choose_fold_exploit_synth",
-              "path": "content/worlds/world9/v1/sessions/w9.s10/drills/d.choose_fold_exploit_synth.json"
             },
             {
               "id": "find_btn_exploit_synth",
@@ -3307,10 +3211,6 @@
             {
               "id": "tap_flop_exploit_synth",
               "path": "content/worlds/world9/v1/sessions/w9.s10/drills/d.tap_flop_exploit_synth.json"
-            },
-            {
-              "id": "tap_hole_left_exploit_synth",
-              "path": "content/worlds/world9/v1/sessions/w9.s10/drills/d.tap_hole_left_exploit_synth.json"
             },
             {
               "id": "tap_hole_right_exploit_synth",
