@@ -257,6 +257,12 @@ Act0RepairIntentV1? buildAct0RepairIntentV1({
     choiceId: selectedOption.id,
     diagnosticVariantId: diagnosticVariantId,
   );
+  final attribution = act0RepairAttributionForSourceV1(
+    worldId: sourceWorldId,
+    lessonId: sourceLessonId,
+    taskId: sourceTaskId,
+    choiceId: selectedOption.id,
+  );
   if (receipt == null && concept == null && goal == null) {
     return null;
   }
@@ -267,32 +273,22 @@ Act0RepairIntentV1? buildAct0RepairIntentV1({
       : _receiptOutcomeIdV1(receipt.outcome);
   final canonicalPositionSource =
       sourceTaskId == act0PositionPersonalizationSourceTaskIdV1;
-  final skillAtomId = canonicalPositionSource
+  final receiptSkillAtomId = canonicalPositionSource
       ? act0PositionPersonalizationSkillIdV1
       : receipt?.skillAtomId ?? concept?.eligibleRepairFamily ?? goal!.goalId;
-  final skillLabel = canonicalPositionSource
+  final receiptSkillLabel = canonicalPositionSource
       ? 'Table position read'
       : receipt?.skillLabel ??
             concept?.learnerInterpretation ??
             goal!.learnerGoalLabel;
-  final sourceSignalId = canonicalPositionSource
+  final receiptSignalId = canonicalPositionSource
       ? act0PositionPersonalizationSignalIdV1
       : receipt?.sourceSignalId ?? concept?.id ?? goal!.goalId;
-  final sourceSignalLabel = canonicalPositionSource
+  final receiptSignalLabel = canonicalPositionSource
       ? 'Button'
       : receipt?.sourceSignalLabel ??
             concept?.learnerInterpretation ??
             goal!.learnerGoalLabel;
-  final nextRepId = canonicalPositionSource
-      ? 'repeat_table_position_read'
-      : receipt?.nextRepId ?? 'repeat_$skillAtomId';
-  mapSameSignalRep?.call(
-    nextRepId: nextRepId,
-    skillAtomId: skillAtomId,
-    sourceSignalId: sourceSignalId,
-    sourceTaskId: sourceTaskId,
-    receiptOutcome: receiptOutcome,
-  );
 
   final canonicalChoices = runner.options
       .where((o) => o.id == selectedOption.id)
@@ -344,6 +340,31 @@ Act0RepairIntentV1? buildAct0RepairIntentV1({
       currentSourceBound &&
       expected.length == 1 &&
       expected.single.id == goal.sourceCorrectChoiceId;
+  final attributedByGoal = sourceBound && attribution != null;
+  final skillAtomId = attributedByGoal
+      ? attribution.skillAtomId
+      : receiptSkillAtomId;
+  final skillLabel = attributedByGoal
+      ? attribution.skillLabel
+      : receiptSkillLabel;
+  final sourceSignalId = attributedByGoal
+      ? attribution.signalId
+      : receiptSignalId;
+  final sourceSignalLabel = attributedByGoal
+      ? attribution.signalLabel
+      : receiptSignalLabel;
+  final nextRepId = attributedByGoal
+      ? 'repeat_$skillAtomId'
+      : canonicalPositionSource
+      ? 'repeat_table_position_read'
+      : receipt?.nextRepId ?? 'repeat_$skillAtomId';
+  mapSameSignalRep?.call(
+    nextRepId: nextRepId,
+    skillAtomId: skillAtomId,
+    sourceSignalId: sourceSignalId,
+    sourceTaskId: sourceTaskId,
+    receiptOutcome: receiptOutcome,
+  );
   // Persist structural source IDs for a held obligation, never as a fallback
   // target. All launchers must consume the semantic eligibility helper.
   final validatedTarget =
