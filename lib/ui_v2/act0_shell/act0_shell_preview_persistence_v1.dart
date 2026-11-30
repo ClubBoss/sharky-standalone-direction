@@ -34,6 +34,65 @@ String _resumeLessonIdentityV1(String worldId, String lessonId, String taskId) {
   };
 }
 
+List<Act0MultiRepairQueueEntryV1> _restoreOpenRepairQueueEntriesV1(
+  Iterable<Act0MultiRepairQueueEntryV1> entries,
+) {
+  final byMigratedIdentity = <String, Act0MultiRepairQueueEntryV1>{};
+  for (final entry in entries) {
+    final migratedIntent = migrateAct0ConfirmedOpenR56RepairIntentV1(
+      entry.repairIntent,
+      isOpen: true,
+    );
+    final migratedEntry = identical(migratedIntent, entry.repairIntent)
+        ? entry
+        : entry.copyWith(
+            repairIntent: migratedIntent,
+            queueItemId: queueItemIdForAct0RepairIntentV1(migratedIntent),
+            sourceRepairIdentity: repairQueueIdentityKeyForAct0RepairIntentV1(
+              migratedIntent,
+            ),
+            conceptFamilyId: migratedIntent.missedSignalId,
+          );
+    final identity = migratedEntry.sourceRepairIdentity;
+    final existing = byMigratedIdentity[identity];
+    byMigratedIdentity[identity] = existing == null
+        ? migratedEntry
+        : _mergeRestoredOpenRepairQueueEntriesV1(existing, migratedEntry);
+  }
+  return List<Act0MultiRepairQueueEntryV1>.unmodifiable(
+    byMigratedIdentity.values,
+  );
+}
+
+Act0MultiRepairQueueEntryV1 _mergeRestoredOpenRepairQueueEntriesV1(
+  Act0MultiRepairQueueEntryV1 a,
+  Act0MultiRepairQueueEntryV1 b,
+) {
+  // Distinct stored identities can converge after attribution repair. Keep
+  // their full lifecycle evidence while restoring one actionable debt.
+  final latest = a.lastUpdatedAtOrder >= b.lastUpdatedAtOrder ? a : b;
+  final fallback = identical(latest, a) ? b : a;
+  final attemptedNotResolved =
+      a.resolutionState == act0MultiRepairQueueStateAttemptedNotResolvedV1 ||
+      b.resolutionState == act0MultiRepairQueueStateAttemptedNotResolvedV1;
+  return Act0MultiRepairQueueEntryV1(
+    queueItemId: latest.queueItemId,
+    sourceRepairIdentity: latest.sourceRepairIdentity,
+    conceptFamilyId: latest.conceptFamilyId,
+    sourceTaskId: latest.sourceTaskId,
+    sourceSessionId: latest.sourceSessionId ?? fallback.sourceSessionId,
+    createdAtOrder: a.createdAtOrder < b.createdAtOrder
+        ? a.createdAtOrder
+        : b.createdAtOrder,
+    lastUpdatedAtOrder: latest.lastUpdatedAtOrder,
+    attemptCount: a.attemptCount + b.attemptCount,
+    resolutionState: attemptedNotResolved
+        ? act0MultiRepairQueueStateAttemptedNotResolvedV1
+        : act0MultiRepairQueueStateUnresolvedV1,
+    repairIntent: latest.repairIntent,
+  );
+}
+
 extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
   bool _handleLearnLessonSelectV1({
     required Act0LessonCardV1 lesson,
@@ -614,17 +673,10 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
           validWorldIds.contains(intent.sourceWorldId) &&
           validLessonIds.contains(intent.sourceLessonId) &&
           validTaskIds.contains(intent.sourceTaskId);
-      final restoredRepairQueueEntries = parsed.multiRepairQueue.entries
-          .map((entry) {
-            final intent = _migratePersistedW1HeroButtonIntentV1(
-              entry.repairIntent,
-            );
-            return identical(intent, entry.repairIntent)
-                ? entry
-                : entry.copyWith(repairIntent: intent);
-          })
-          .where((entry) => isRestorableRepairIntentV1(entry.repairIntent))
-          .toList(growable: false);
+      final restoredRepairQueueEntries =
+          _restoreOpenRepairQueueEntriesV1(parsed.multiRepairQueue.entries)
+              .where((entry) => isRestorableRepairIntentV1(entry.repairIntent))
+              .toList(growable: false);
       final restoredRepairQueue = Act0MultiRepairQueueV1(
         entries: List<Act0MultiRepairQueueEntryV1>.unmodifiable(
           restoredRepairQueueEntries,

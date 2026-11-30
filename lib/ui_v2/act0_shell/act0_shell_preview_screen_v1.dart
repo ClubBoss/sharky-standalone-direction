@@ -140,50 +140,6 @@ part 'act0_shell_preview_growth_v1.dart';
 @visibleForTesting
 bool act0DevMenuEnabledV1({required bool isReleaseMode}) => !isReleaseMode;
 
-Act0RepairIntentV1 _migratePersistedW1HeroButtonIntentV1(
-  Act0RepairIntentV1 intent,
-) {
-  if (intent.sourceWorldId != 'world_1' ||
-      intent.sourceLessonId != 'what_poker_is' ||
-      intent.sourceTaskId != 'what_poker_is_find_hero' ||
-      intent.result != 'incorrect' ||
-      intent.errorType != 'confused_table_identity' ||
-      intent.missedSignalId != 'hero_button' ||
-      intent.skillAtomId != 'table_position_read' ||
-      intent.mappingType != 'repair' ||
-      intent.reasonCode != 'same_signal_table_position_read_hero_button' ||
-      intent.targetWorldId != 'world_3' ||
-      intent.targetLessonId != 'position_checkpoint' ||
-      intent.targetTaskId !=
-          'position_checkpoint_position_checkpoint_table_notice') {
-    return intent;
-  }
-  return Act0RepairIntentV1(
-    schemaVersion: intent.schemaVersion,
-    repairOccurrenceId: intent.repairOccurrenceId,
-    goalId: intent.goalId,
-    relationId: intent.relationId,
-    relationRevision: intent.relationRevision,
-    sourceFingerprint: intent.sourceFingerprint,
-    targetFingerprint: intent.targetFingerprint,
-    sourceWorldId: intent.sourceWorldId,
-    sourceLessonId: intent.sourceLessonId,
-    sourceTaskId: intent.sourceTaskId,
-    choiceId: intent.choiceId,
-    result: intent.result,
-    errorType: intent.errorType,
-    missedSignalId: intent.missedSignalId,
-    missedSignalLabel: intent.missedSignalLabel,
-    skillAtomId: intent.skillAtomId,
-    skillLabel: intent.skillLabel,
-    targetWorldId: 'world_3',
-    targetLessonId: 'position_six_seats',
-    targetTaskId: 'position_six_seats_position_repair_seat_id_btn',
-    mappingType: intent.mappingType,
-    reasonCode: intent.reasonCode,
-  );
-}
-
 Act0RunnerStateV1 normalizeAct0SeatTapRunnerV1(Act0RunnerStateV1 runner) {
   final seatOptions = runner.options
       .where((option) => (option.seatId ?? '').trim().isNotEmpty)
