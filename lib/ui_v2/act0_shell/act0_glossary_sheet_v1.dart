@@ -59,7 +59,13 @@ Future<void> showAct0GlossarySheetV1(
         : null,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Act0SkinTokensV1.surface,
+    backgroundColor: Act0SkinTokensV1.academyRaised,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(Act0SkinTokensV1.radiusSheet),
+      ),
+      side: BorderSide(color: Act0SkinTokensV1.academyLine),
+    ),
     builder: (_) => Act0GlossarySheetV1(
       taskText: taskText,
       tools: tools,
@@ -124,32 +130,129 @@ class Act0GlossarySheetV1 extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Act0SkinTokensV1.headline),
-          Text(body, style: Act0SkinTokensV1.secondary),
+          Text(
+            title,
+            style: Act0SkinTokensV1.headline.copyWith(
+              color: Act0SkinTokensV1.academyOnSurface,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            body,
+            style: Act0SkinTokensV1.secondary.copyWith(
+              color: Act0SkinTokensV1.academyMuted,
+            ),
+          ),
         ],
       ),
     );
+    final isLongReference =
+        tools.isNotEmpty ||
+        showRanks ||
+        startingHandsSeat != null ||
+        inTask.length > 2;
+    final sheetHeader = Act0SkinSheetHeaderV1(
+      title: 'Help',
+      trailing: IconButton(
+        key: const Key('act0_glossary_close'),
+        tooltip: 'Close',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: const Icon(Icons.close_rounded),
+        color: Act0SkinTokensV1.academyMuted,
+      ),
+    );
+    if (!isLongReference) {
+      final maxCompactHeight = MediaQuery.sizeOf(context).height * 0.45;
+      return Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxCompactHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Act0SkinTokensV1.screenGutter,
+                Act0SkinTokensV1.gapMd,
+                Act0SkinTokensV1.screenGutter,
+                Act0SkinTokensV1.gapLg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  sheetHeader,
+                  const SizedBox(height: Act0SkinTokensV1.gapXs),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      key: const Key('act0_glossary_sheet'),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 2),
+                            child: Act0SkinSharkyExpressionV1(
+                              moment: Act0SkinSharkyMomentV1.hint,
+                              useApprovedReaction: true,
+                              size: 40,
+                            ),
+                          ),
+                          const SizedBox(width: Act0SkinTokensV1.gapMd),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (inTask.isNotEmpty) ...[
+                                  Text(
+                                    'IN THIS TASK',
+                                    key: const Key('act0_glossary_in_task'),
+                                    style: Act0SkinTokensV1.sectionLabel
+                                        .copyWith(
+                                          color: Act0SkinTokensV1
+                                              .academyAccentSoft,
+                                        ),
+                                  ),
+                                  for (final term in inTask)
+                                    entry(
+                                      term.name,
+                                      term.definition,
+                                      'act0_glossary_term_${slug(term.name)}',
+                                    ),
+                                ] else
+                                  Text(
+                                    'Use the question and visible facts to make your decision.',
+                                    style: Act0SkinTokensV1.secondary.copyWith(
+                                      color: Act0SkinTokensV1.academyMuted,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.75,
-        maxChildSize: 0.95,
+        initialChildSize: 0.68,
+        maxChildSize: 0.92,
         builder: (context, controller) => SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(Act0SkinTokensV1.screenGutter),
             child: Column(
               children: [
-                Act0SkinSheetHeaderV1(
-                  title: 'Help',
-                  trailing: IconButton(
-                    key: const Key('act0_glossary_close'),
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                    color: Act0SkinTokensV1.muted,
-                  ),
-                ),
+                sheetHeader,
                 Expanded(
                   child: ListView(
                     key: const Key('act0_glossary_sheet'),
@@ -159,6 +262,7 @@ class Act0GlossarySheetV1 extends StatelessWidget {
                         Act0SkinListRowV1(
                           title: 'Starting hands',
                           controlKey: const Key('act0_help_starting_hands'),
+                          dark: true,
                           onTap: () => showAct0StartingHandsReferenceV1(
                             context,
                             taskSeat: startingHandsSeat,
@@ -171,10 +275,12 @@ class Act0GlossarySheetV1 extends StatelessWidget {
                           initialFromFlop: initialFromFlop,
                         ),
                       if (inTask.isNotEmpty) ...[
-                        const Text(
+                        Text(
                           'IN THIS TASK',
-                          key: Key('act0_glossary_in_task'),
-                          style: Act0SkinTokensV1.sectionLabel,
+                          key: const Key('act0_glossary_in_task'),
+                          style: Act0SkinTokensV1.sectionLabel.copyWith(
+                            color: Act0SkinTokensV1.academyAccentSoft,
+                          ),
                         ),
                         for (final term in inTask)
                           entry(
@@ -184,10 +290,12 @@ class Act0GlossarySheetV1 extends StatelessWidget {
                           ),
                       ],
                       if (showRanks) ...[
-                        const Text(
+                        Text(
                           'HAND RANKS, BEST FIRST',
-                          key: Key('act0_glossary_hand_ranks'),
-                          style: Act0SkinTokensV1.sectionLabel,
+                          key: const Key('act0_glossary_hand_ranks'),
+                          style: Act0SkinTokensV1.sectionLabel.copyWith(
+                            color: Act0SkinTokensV1.academyAccentSoft,
+                          ),
                         ),
                         for (final (i, rank) in act0HandRanksV1.indexed)
                           entry(
@@ -196,14 +304,6 @@ class Act0GlossarySheetV1 extends StatelessWidget {
                             'act0_glossary_rank_${slug(rank.name)}',
                           ),
                       ],
-                      if (tools.isEmpty &&
-                          inTask.isEmpty &&
-                          !showRanks &&
-                          startingHandsSeat == null)
-                        const Text(
-                          'Use the question and visible facts to make your decision.',
-                          style: Act0SkinTokensV1.secondary,
-                        ),
                     ],
                   ),
                 ),

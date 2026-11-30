@@ -50,26 +50,43 @@ void main() {
     await show(Act0WelcomeShellV1(replayMode: false, onCompleted: () {}));
     expectSlot(tester, Act0SkinSharkyMomentV1.idle);
     expect(tester.getSize(expression), const Size.square(56));
-    await show(
-      Act0BlockCompletionShellV1(
-        summary: const Act0BlockCompletionSummaryV1(
-          lessonTitle: 'Read the table',
-          xpEarned: 10,
-          errorCount: 0,
-          taskCount: 1,
-          correctCount: 1,
-          startLevel: 1,
-          endLevel: 1,
-          startXp: 0,
-          endXp: 10,
-          xpTarget: 100,
-          curriculumCompleted: true,
+    for (final independent in [null, 1]) {
+      await show(
+        Act0BlockCompletionShellV1(
+          summary: Act0BlockCompletionSummaryV1(
+            lessonTitle: 'Read the table',
+            xpEarned: 10,
+            errorCount: 0,
+            taskCount: 1,
+            correctCount: 1,
+            startLevel: 1,
+            endLevel: 1,
+            startXp: 0,
+            endXp: 10,
+            xpTarget: 100,
+            curriculumCompleted: true,
+            independentCount: independent,
+          ),
+          onContinue: () {},
+          onBackToMap: () {},
         ),
-        onContinue: () {},
-        onBackToMap: () {},
-      ),
-    );
-    expectSlot(tester, Act0SkinSharkyMomentV1.lessonDone);
+      );
+      expectSlot(
+        tester,
+        independent == null
+            ? Act0SkinSharkyMomentV1.idle
+            : Act0SkinSharkyMomentV1.lessonDone,
+      );
+      final image = tester.widget<Image>(
+        find.descendant(of: expression, matching: find.byType(Image)),
+      );
+      expect(
+        (image.image as AssetImage).assetName,
+        independent == null
+            ? endsWith('sharky_neutral_fallback_v1.png')
+            : endsWith('r59/sharky-earned-120pt@3x.png'),
+      );
+    }
   });
 
   testWidgets('decision and ordinary correct feedback have no Sharky slot', (
@@ -119,5 +136,33 @@ void main() {
       );
       expectSlot(tester, slot);
     }
+  });
+
+  testWidgets('A source-confirmed recheck can use the repair reaction', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Act0LearningSceneGuideV3(
+            phase: Act0LearningScenePhaseV3.feedbackCorrect,
+            sharkyState: Act0SharkyCompanionStateV1.confirm,
+            feedbackGrade: Act0SkinFeedbackGradeV1.correct,
+            approvedReaction: Act0SkinSharkyMomentV1.selfFix,
+            eyebrow: 'Correct read',
+            headline: 'Recheck confirmed',
+            support: 'The same clue is marked.',
+          ),
+        ),
+      ),
+    );
+    expectSlot(tester, Act0SkinSharkyMomentV1.selfFix);
+    final image = tester.widget<Image>(
+      find.descendant(of: expression, matching: find.byType(Image)),
+    );
+    expect(
+      (image.image as AssetImage).assetName,
+      endsWith('r59/sharky-self-repair-56pt@3x.png'),
+    );
   });
 }

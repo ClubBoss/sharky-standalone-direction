@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_compatibility_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_gate_v1.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/app_root.dart';
@@ -19,6 +21,44 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_table_presentation_config_v
 
 import '../support/act0_catalog_snapshot_v1.dart';
 import '../support/act0_source_choreography_test_wait_v1.dart';
+
+Future<ui.Image?> _warmRegisteredArt() async {
+  if (kAct0R58MasterTable) {
+    expect(await Act0F7SceneGateV1.masterTableStore.warmUp(), isNotNull);
+  }
+  return Act0F7SceneGateV1.premiumStore.warmUp();
+}
+
+void _expectExactSceneRendererV1(WidgetTester tester, Finder registeredPlate) {
+  if (!kAct0R58MasterTable) {
+    expect(registeredPlate, findsOneWidget);
+    return;
+  }
+  final gate = tester.widget<Act0F7SceneGateV1>(find.byType(Act0F7SceneGateV1));
+  final expectsR58 =
+      gate.enabled &&
+      act0F7SceneCompatibilityV1(gate.source, profile: gate.profile).canUsePng;
+  if (expectsR58) {
+    expect(
+      registeredPlate,
+      findsOneWidget,
+      reason:
+          'Compatible R58 scene (${gate.source.scenarioKey}) must not silently fall back',
+    );
+    final painter =
+        tester.widget<CustomPaint>(registeredPlate).painter!
+            as Act0F7RegisteredScenePainterV1;
+    expect(painter.registration.profile.id, act0R58MasterTableProfileV1.id);
+  } else {
+    expect(
+      registeredPlate,
+      findsNothing,
+      reason:
+          'Incompatible scene (${gate.source.scenarioKey}) must not force R58',
+    );
+    expect(find.byKey(const Key('act0_shell_table_felt')), findsOneWidget);
+  }
+}
 
 Rect _paintedTableBounds(WidgetTester tester) {
   final plate = find.byKey(const Key('act0_f7_baked_room_cast_hero'));
@@ -242,10 +282,7 @@ void main() {
     tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    expect(
-      await tester.runAsync(() => Act0F7SceneGateV1.premiumStore.warmUp()),
-      isNotNull,
-    );
+    expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
 
     await tester.pumpWidget(const AppRoot());
     await tester.pumpAndSettle();
@@ -350,12 +387,7 @@ void main() {
           tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
           addTearDown(tester.view.reset);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          expect(
-            await tester.runAsync(
-              () => Act0F7SceneGateV1.premiumStore.warmUp(),
-            ),
-            isNotNull,
-          );
+          expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
           for (final scale in [1.0, 1.3]) {
             for (final phase in [
               if (source.teachingSteps.isNotEmpty) Act0LessonPhaseV1.theory,
@@ -401,10 +433,10 @@ void main() {
               );
               await tester.pumpAndSettle();
               await pumpSourceChoreographyToDecisionV1(tester, source.table);
-              expect(
-                find.byKey(const Key('act0_f7_baked_room_cast_hero')),
-                findsOneWidget,
+              final registeredPlate = find.byKey(
+                const Key('act0_f7_baked_room_cast_hero'),
               );
+              _expectExactSceneRendererV1(tester, registeredPlate);
               final backs = find.byKey(const Key('act0_shell_face_down_card'));
               final plates = find.byWidgetPredicate((widget) {
                 final key = widget.key;
@@ -519,12 +551,7 @@ void main() {
           tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
           addTearDown(tester.view.reset);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          expect(
-            await tester.runAsync(
-              () => Act0F7SceneGateV1.premiumStore.warmUp(),
-            ),
-            isNotNull,
-          );
+          expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
           Offset? referenceChip;
           Rect? referenceTable;
           for (final scale in [1.0, 1.3]) {
@@ -569,10 +596,10 @@ void main() {
               );
               await tester.pumpAndSettle();
               await pumpSourceChoreographyToDecisionV1(tester, source.table);
-              expect(
-                find.byKey(const Key('act0_f7_baked_room_cast_hero')),
-                findsOneWidget,
+              final registeredPlate = find.byKey(
+                const Key('act0_f7_baked_room_cast_hero'),
               );
+              _expectExactSceneRendererV1(tester, registeredPlate);
               final commitment = find.byKey(
                 Key('act0_shell_bet_chip_owner_$owner'),
               );
@@ -775,12 +802,7 @@ void main() {
           tester.view.padding = FakeViewPadding(top: top, bottom: bottom);
           addTearDown(tester.view.reset);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          expect(
-            await tester.runAsync(
-              () => Act0F7SceneGateV1.premiumStore.warmUp(),
-            ),
-            isNotNull,
-          );
+          expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
           for (final scale in [1.0, 1.3]) {
             Rect? referenceTable;
             Offset? referenceStreet;
@@ -844,7 +866,7 @@ void main() {
               );
               if (reproduced.contains(task.taskId) &&
                   phase != Act0LessonPhaseV1.theory) {
-                expect(registered, findsOneWidget);
+                _expectExactSceneRendererV1(tester, registered);
                 expect(commitment, findsOneWidget);
                 expect(ordinaryCue, findsOneWidget);
               }
@@ -945,9 +967,18 @@ void main() {
                 ),
                 findsOneWidget,
               );
+              final isR58Plate =
+                  (tester.widget<CustomPaint>(registered).painter!
+                          as Act0F7RegisteredScenePainterV1)
+                      .registration
+                      .profile
+                      .id ==
+                  act0R58MasterTableProfileV1.id;
               if (ordinaryCue.evaluate().isEmpty) {
                 expect(
-                  (streetBounds.center - originalStreet - const Offset(0, 15))
+                  (streetBounds.center -
+                          originalStreet -
+                          (isR58Plate ? Offset.zero : const Offset(0, 15)))
                       .distance,
                   lessThanOrEqualTo(.5),
                   reason:
@@ -1015,7 +1046,9 @@ void main() {
                 reason: '${task.taskId} $phase @$scale×',
               );
               expect(
-                (streetBounds.center - originalStreet - const Offset(0, 15))
+                (streetBounds.center -
+                        originalStreet -
+                        (isR58Plate ? Offset.zero : const Offset(0, 15)))
                     .distance,
                 lessThanOrEqualTo(.5),
                 reason: 'Ordinary cue and street share the reserved lane',
@@ -1129,10 +1162,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
       addTearDown(tester.view.reset);
-      expect(
-        await tester.runAsync(() => Act0F7SceneGateV1.premiumStore.warmUp()),
-        isNotNull,
-      );
+      expect(await tester.runAsync(_warmRegisteredArt), isNotNull);
 
       final source = task.runner;
       final wrong = source.options
@@ -1335,6 +1365,17 @@ void main() {
               findsOneWidget,
             );
           }
+        }
+        if (kAct0R58MasterTable && id == 'w4_checkpoint_price') {
+          final baked = tester.widget<CustomPaint>(
+            find.byKey(const Key('act0_f7_baked_room_cast_hero')),
+          );
+          final painter = baked.painter! as Act0F7RegisteredScenePainterV1;
+          expect(
+            painter.registration.profile.id,
+            act0R58MasterTableProfileV1.id,
+            reason: '${state.label} @${state.scale}',
+          );
         }
         checkedTableFrames++;
         final actual = _paintedTableBounds(tester);
@@ -1563,6 +1604,8 @@ void main() {
         String lesson,
         String id, {
         bool feedback = false,
+        double textScale = 1,
+        Locale locale = const Locale('en'),
       }) async {
         final task = Act0ShellStateV1.sample
             .lessonById(lesson)
@@ -1570,6 +1613,15 @@ void main() {
             .firstWhere((t) => t.taskId == id);
         await t.pumpWidget(
           MaterialApp(
+            locale: locale,
+            supportedLocales: const [Locale('en'), Locale('ru')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
             home: Scaffold(
               body: Act0LessonRunnerShellV1(
                 key: ValueKey('$id:$feedback'),
@@ -1628,6 +1680,39 @@ void main() {
       expect(
         find.byKey(const Key('act0_shell_bet_chip_owner_hj')),
         findsNothing,
+      );
+      t.view.physicalSize = const Size(375, 667);
+      t.view.padding = const FakeViewPadding(top: 20);
+      await mount('price_checkpoint', 'w4_checkpoint_price', textScale: 1.6);
+      final shelf = find.byKey(const Key('act0_r55_long_question_shelf'));
+      expect(shelf, findsOneWidget);
+      final task = Act0ShellStateV1.sample
+          .lessonById('price_checkpoint')
+          .taskList
+          .firstWhere((task) => task.taskId == 'w4_checkpoint_price');
+      expect(
+        find.descendant(of: shelf, matching: find.text(task.runner.question)),
+        findsOneWidget,
+      );
+      for (final option in task.runner.options) {
+        final choice = find.byKey(Key('act0_shell_option_${option.id}'));
+        await t.ensureVisible(choice);
+        await t.pumpAndSettle();
+        expect(choice.hitTestable(), findsOneWidget);
+      }
+      await mount(
+        'price_checkpoint',
+        'w4_checkpoint_price',
+        textScale: 1.6,
+        locale: const Locale('ru'),
+      );
+      expect(shelf, findsOneWidget);
+      expect(
+        find.descendant(
+          of: shelf,
+          matching: find.textContaining(RegExp('[А-Яа-яЁё]')),
+        ),
+        findsWidgets,
       );
     },
   );

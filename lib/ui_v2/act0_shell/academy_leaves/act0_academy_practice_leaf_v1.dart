@@ -111,7 +111,8 @@ class _Act0AcademyPracticeLeafV1State extends State<Act0AcademyPracticeLeafV1> {
     final showRepairEmpty =
         !input.repairQueue.hasItems &&
         repairGroup != null &&
-        !repairGroup.isEnabled;
+        !repairGroup.isEnabled &&
+        (canStart || input.nextAction == null);
     // Enabled topics first; source order is otherwise kept (stable). The
     // recommended group is already featured above and is not repeated.
     final topicSource = input.groups

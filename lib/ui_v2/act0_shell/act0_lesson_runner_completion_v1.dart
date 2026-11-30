@@ -68,6 +68,12 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final earnedReaction =
+        summary.masteryStatus == Act0MasteryStatusV1.cleanPass &&
+        summary.independentProvenanceKnown &&
+        (summary.independentCount ?? 0) > 0 &&
+        summary.errorCount == 0 &&
+        summary.assistedCount == 0;
     final celebrateTone = summary.qualifiesForNextLesson
         ? (summary.leveledUp
               ? Act0SkinTokensV1.academyWarn
@@ -297,10 +303,13 @@ class Act0BlockCompletionShellV1 extends StatelessWidget {
                   icon: const Icon(Icons.close_rounded),
                 ),
               ),
-              const Center(
+              Center(
                 child: Act0SkinSharkyExpressionV1(
-                  key: Key('act0_shell_session_summary_payoff_sharky'),
-                  moment: Act0SkinSharkyMomentV1.lessonDone,
+                  key: const Key('act0_shell_session_summary_payoff_sharky'),
+                  moment: earnedReaction
+                      ? Act0SkinSharkyMomentV1.lessonDone
+                      : Act0SkinSharkyMomentV1.idle,
+                  useApprovedReaction: earnedReaction,
                   size: Act0SkinTokensV1.ringLarge,
                 ),
               ),

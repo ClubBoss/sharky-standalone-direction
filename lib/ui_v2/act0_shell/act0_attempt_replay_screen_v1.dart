@@ -5,6 +5,7 @@ import 'package:poker_analyzer/models/poker_street.dart';
 
 import 'act0_attempt_archive_v1.dart';
 import 'act0_attempt_replay_table_v1.dart';
+import 'act0_f7_scene_source_v1.dart';
 import 'act0_imported_hand_v1.dart';
 import 'act0_replay_playback_v1.dart';
 import 'act0_lesson_runner_shell_v1.dart';
@@ -69,6 +70,7 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
     with WidgetsBindingObserver {
   late var _table = _buildReplayTable();
   late var _own = widget.hand == null ? null : _OwnHandReplay(widget.hand!);
+  late var _replaySceneSource = _buildReplaySceneSource();
   List<Act0ActionTrailItemV1> get _events =>
       widget.attempt?.events ??
       _own?.events ??
@@ -87,6 +89,35 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
     return attempt == null
         ? null
         : Act0AttemptReplayTableV1.fromAttempt(attempt);
+  }
+
+  Act0F7SceneSourceV1? _buildReplaySceneSource() {
+    if (_table case final replayTable?) {
+      final attempt = widget.attempt!;
+      final frames = <Act0TableStateV1>[
+        for (var position = 0; position <= _events.length; position++)
+          if (replayTable.atPosition(position)?.table case final frameTable?
+              when frameTable.supportsLearnerTable)
+            frameTable,
+      ];
+      if (frames.isEmpty) return null;
+      return Act0F7SceneSourceV1.fromReplay(
+        scenarioKey: 'archive_replay|${attempt.evidence.recordId}',
+        frames: frames,
+      );
+    }
+    if (_own case final own?) {
+      final frames = <Act0TableStateV1>[
+        for (final frameTable in own.frames)
+          if (frameTable.supportsLearnerTable) frameTable,
+      ];
+      if (frames.isEmpty) return null;
+      return Act0F7SceneSourceV1.fromReplay(
+        scenarioKey: 'own_hand_replay|${widget.hand!.sourceKey}',
+        frames: frames,
+      );
+    }
+    return null;
   }
 
   void _configure({required int position, required double speed}) {
@@ -135,6 +166,7 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
         oldWidget.taskHistory != widget.taskHistory) {
       _own = widget.hand == null ? null : _OwnHandReplay(widget.hand!);
       _table = _buildReplayTable();
+      _replaySceneSource = _buildReplaySceneSource();
       _configure(
         position: widget.taskHistory == null ? 0 : _events.length,
         speed: 1,
@@ -308,12 +340,40 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
                         ),
                       ])
                     IntrinsicWidth(
-                      child: Act0SkinPrimaryButtonV1(
-                        compact: true,
-                        controlKey: Key('act0_attempt_replay_$id'),
-                        label: label,
-                        onPressed: action,
-                      ),
+                      child: id == 'play_pause'
+                          ? Act0SkinPrimaryButtonV1(
+                              compact: true,
+                              controlKey: Key('act0_attempt_replay_$id'),
+                              label: label,
+                              onPressed: action,
+                            )
+                          : FilledButton(
+                              key: Key('act0_attempt_replay_$id'),
+                              onPressed: action,
+                              style: FilledButton.styleFrom(
+                                splashFactory: InkRipple.splashFactory,
+                                backgroundColor: _T.academyRaised,
+                                foregroundColor: _T.academyOnSurface,
+                                disabledBackgroundColor: _T.academyRaised
+                                    .withValues(alpha: 0.45),
+                                disabledForegroundColor: _T.academyMuted
+                                    .withValues(alpha: 0.45),
+                                minimumSize: const Size.fromHeight(_T.minTouch),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: _T.gapMd,
+                                  vertical: _T.gapXs,
+                                ),
+                                textStyle: _T.button,
+                                elevation: 0,
+                                side: const BorderSide(color: _T.academyLine),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    _T.radiusControl,
+                                  ),
+                                ),
+                              ),
+                              child: Text(label, textAlign: TextAlign.center),
+                            ),
                     ),
                 ],
               ),
@@ -352,6 +412,7 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
                   child: Act0TableSceneV1(
                     key: const Key('act0_attempt_replay_table'),
                     table: table,
+                    sceneSource: _replaySceneSource,
                     config: Act0TablePresentationConfigV1(
                       animateActiveCommitment:
                           (frame?.newCommitment ?? false) &&

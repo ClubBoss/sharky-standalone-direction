@@ -40,7 +40,13 @@ Future<void> showAct0StartingHandsReferenceV1(
       : null,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: Act0SkinTokensV1.surface,
+  backgroundColor: Act0SkinTokensV1.academyRaised,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(Act0SkinTokensV1.radiusSheet),
+    ),
+    side: BorderSide(color: Act0SkinTokensV1.academyLine),
+  ),
   builder: (_) => Act0StartingHandsReferenceV1(taskSeat: taskSeat),
 );
 
@@ -110,49 +116,104 @@ class _Act0StartingHandsReferenceV1State
                     style: Act0SkinTokensV1.secondary,
                   ),
                   if (!covered)
-                    const Text(
-                      'The first-in chart does not cover this blind position.',
-                      style: Act0SkinTokensV1.body,
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        top: Act0SkinTokensV1.gapMd,
+                      ),
+                      child: Text(
+                        'The first-in chart does not cover this blind position.',
+                        style: Act0SkinTokensV1.body.copyWith(
+                          color: Act0SkinTokensV1.academyOnSurface,
+                        ),
+                      ),
                     )
                   else ...[
-                    const Text(
-                      's = suited · o = offsuit. Scroll sideways for all hands.',
-                      style: Act0SkinTokensV1.secondary,
+                    const SizedBox(height: Act0SkinTokensV1.gapSm),
+                    Wrap(
+                      spacing: Act0SkinTokensV1.gapMd,
+                      runSpacing: Act0SkinTokensV1.gapXs,
+                      children: [
+                        for (final action in _presentActions())
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: _actionFill(action),
+                                  borderRadius: BorderRadius.circular(
+                                    Act0SkinTokensV1.gapXs,
+                                  ),
+                                  border: Border.all(
+                                    color: _actionTextColor(action),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                _actionLabel(action),
+                                style: Act0SkinTokensV1.captionStyle.copyWith(
+                                  color: Act0SkinTokensV1.academyMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
                     ),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Table(
-                        defaultColumnWidth: const FixedColumnWidth(
-                          Act0SkinTokensV1.controlHeight,
-                        ),
-                        children: [
-                          for (var row = 0; row < ranks.length; row++)
-                            TableRow(
-                              children: [
-                                for (var col = 0; col < ranks.length; col++)
-                                  _cell(act0StartingHandsCellV1(row, col)),
-                              ],
-                            ),
-                        ],
+                    const SizedBox(height: Act0SkinTokensV1.gapXs),
+                    Text(
+                      's = suited · o = offsuit. Scroll sideways for all hands.',
+                      style: Act0SkinTokensV1.secondary.copyWith(
+                        color: Act0SkinTokensV1.academyMuted,
                       ),
                     ),
-                    for (final action in [
-                      Act0ChartActionV1.raise,
-                      Act0ChartActionV1.fold,
-                    ]) ...[
+                    const SizedBox(height: Act0SkinTokensV1.gapSm),
+                    Container(
+                      padding: const EdgeInsets.all(Act0SkinTokensV1.gapXs),
+                      decoration: BoxDecoration(
+                        color: Act0SkinTokensV1.academyBackground,
+                        borderRadius: BorderRadius.circular(
+                          Act0SkinTokensV1.radiusControl,
+                        ),
+                        border: Border.all(color: Act0SkinTokensV1.academyLine),
+                      ),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Table(
+                          defaultColumnWidth: const FixedColumnWidth(54),
+                          children: [
+                            for (var row = 0; row < ranks.length; row++)
+                              TableRow(
+                                children: [
+                                  for (var col = 0; col < ranks.length; col++)
+                                    _cell(act0StartingHandsCellV1(row, col)),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    for (final action in _presentActions()) ...[
+                      const SizedBox(height: Act0SkinTokensV1.gapMd),
                       Semantics(
                         header: true,
                         child: Text(
-                          action.name.toUpperCase(),
-                          style: Act0SkinTokensV1.sectionLabel,
+                          _actionLabel(action).toUpperCase(),
+                          style: Act0SkinTokensV1.sectionLabel.copyWith(
+                            color: _actionTextColor(action),
+                          ),
                         ),
                       ),
+                      const SizedBox(height: Act0SkinTokensV1.gapXs),
                       Text(
                         act0ChartHandsV1
                             .where((hand) => _action(hand) == action)
                             .join(', '),
                         key: Key('act0_starting_hands_${action.name}'),
-                        style: Act0SkinTokensV1.body,
+                        style: Act0SkinTokensV1.secondary.copyWith(
+                          color: Act0SkinTokensV1.academyOnSurface,
+                        ),
                       ),
                     ],
                   ],
@@ -165,20 +226,66 @@ class _Act0StartingHandsReferenceV1State
     );
   }
 
+  List<Act0ChartActionV1> _presentActions() => [
+    for (final action in Act0ChartActionV1.values)
+      if (act0ChartHandsV1.any((hand) => _action(hand) == action)) action,
+  ];
+
+  String _actionLabel(Act0ChartActionV1 action) => switch (action) {
+    Act0ChartActionV1.raise => 'Raise',
+    Act0ChartActionV1.call => 'Call',
+    Act0ChartActionV1.fold => 'Fold',
+    Act0ChartActionV1.priceDecision => 'Price decision',
+    Act0ChartActionV1.notCovered => 'Not covered',
+  };
+
+  Color _actionTextColor(Act0ChartActionV1 action) => switch (action) {
+    Act0ChartActionV1.raise => Act0SkinTokensV1.ok,
+    Act0ChartActionV1.call => Act0SkinTokensV1.academyAccentSoft,
+    Act0ChartActionV1.priceDecision => Act0SkinTokensV1.accent,
+    Act0ChartActionV1.fold => Act0SkinTokensV1.academyMuted,
+    Act0ChartActionV1.notCovered => Act0SkinTokensV1.caption,
+  };
+
+  Color _actionFill(Act0ChartActionV1 action) => switch (action) {
+    Act0ChartActionV1.raise => Act0SkinTokensV1.ok.withValues(alpha: 0.16),
+    Act0ChartActionV1.call => Act0SkinTokensV1.academyAccentSoft.withValues(
+      alpha: 0.14,
+    ),
+    Act0ChartActionV1.priceDecision => Act0SkinTokensV1.accentSoft,
+    Act0ChartActionV1.fold => Act0SkinTokensV1.academyRaised,
+    Act0ChartActionV1.notCovered => Colors.transparent,
+  };
+
   Widget _cell(String hand) {
     final action = _action(hand);
+    final fg = _actionTextColor(action);
     return Semantics(
       label: '$hand, ${action.name}',
       excludeSemantics: true,
-      child: Padding(
+      child: Container(
+        margin: const EdgeInsets.all(Act0SkinTokensV1.gapXs / 2),
         padding: const EdgeInsets.all(Act0SkinTokensV1.gapXs),
+        decoration: BoxDecoration(
+          color: _actionFill(action),
+          borderRadius: BorderRadius.circular(Act0SkinTokensV1.gapXs),
+          border: Border.all(
+            color: action == Act0ChartActionV1.fold
+                ? Act0SkinTokensV1.academyLine.withValues(alpha: 0.55)
+                : fg.withValues(alpha: 0.45),
+          ),
+        ),
         child: Text(
           '$hand\n${action.name}',
           key: Key('act0_starting_hand_$hand'),
+          textAlign: TextAlign.center,
           style: Act0SkinTokensV1.captionStyle.copyWith(
-            color: action == Act0ChartActionV1.raise
-                ? Act0SkinTokensV1.ok
-                : Act0SkinTokensV1.muted,
+            color: fg,
+            fontSize: 11,
+            fontWeight: action == Act0ChartActionV1.raise
+                ? FontWeight.w700
+                : FontWeight.w500,
+            height: 1.2,
           ),
         ),
       ),

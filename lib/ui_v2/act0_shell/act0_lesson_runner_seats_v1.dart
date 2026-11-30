@@ -19,6 +19,7 @@ class _SeatNodeV1 extends StatelessWidget {
     this.showCards = true,
     this.showDealerMarker = true,
     this.registeredScene = false,
+    this.masterTable = false,
   });
 
   final Act0SeatStateV1 seat;
@@ -43,7 +44,7 @@ class _SeatNodeV1 extends StatelessWidget {
   /// column's dead vertical space only. No type size, no plate width, no
   /// content changes.
   final bool compactInformativeColumn;
-  final bool showCards, showDealerMarker, registeredScene;
+  final bool showCards, showDealerMarker, registeredScene, masterTable;
 
   @override
   Widget build(BuildContext context) {
@@ -78,11 +79,17 @@ class _SeatNodeV1 extends StatelessWidget {
         ? Act0ShellTokensV1.info
         : hero
         ? Act0ShellTokensV1.text
+        : masterTable
+        ? act0MasterTableOnSurfaceV1
         : isPassive
         ? (refined ? Act0ShellTokensV1.textDim : Act0ShellTokensV1.textMuted)
         : (refined ? Act0ShellTokensV1.textMuted : Act0ShellTokensV1.text);
     final subLabelColor = hero
         ? Act0ShellTokensV1.textMuted
+        : masterTable
+        ? (folded || !seat.isInHand
+              ? act0MasterTableOnSurfaceV1
+              : act0MasterTableMutedV1)
         : isPassive
         ? (refined
               ? Act0ShellTokensV1.textDim.withValues(alpha: 0.65)
@@ -2192,10 +2199,7 @@ class _BetChipV1 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showLabelPill =
-        !(compact &&
-            bet.kind == Act0SeatBetKindV1.post &&
-            (bet.label == 'SB' || bet.label == 'BB'));
+    final showLabelPill = !(compact && _isPostedBlindV1(bet));
     final color = switch (bet.kind) {
       Act0SeatBetKindV1.post => Act0ShellTokensV1.gold,
       Act0SeatBetKindV1.call => Act0ShellTokensV1.info,

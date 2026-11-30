@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'act0_club_night_tokens_v1.dart';
 import 'act0_shell_state_v1.dart';
 
 /// Owner-restored presentation only; explicit false retains procedural rollback.
@@ -8,6 +9,13 @@ const kAct0F7TableScenePreview = bool.fromEnvironment(
   'SHARKY_F7_TABLE_SCENE_PREVIEW',
   defaultValue: true,
 );
+
+const kAct0R58MasterTable = bool.fromEnvironment(
+  'SHARKY_R58_MASTER_TABLE',
+  defaultValue: true,
+);
+
+enum Act0SceneFramingV1 { fitted, masterTable }
 
 enum Act0SceneActorOwnershipV1 { independentLayers, bakedIntoPlate }
 
@@ -38,6 +46,7 @@ class Act0SceneProfileV1 {
     required this.actorOwnership,
     required this.supportsFoldedSeatedPlayers,
     required this.supportsEmptySeats,
+    this.framing = Act0SceneFramingV1.fitted,
     this.fit = BoxFit.contain,
     this.alignment = Alignment.topCenter,
     this.controlShelfTop,
@@ -46,6 +55,7 @@ class Act0SceneProfileV1 {
 
   final String id, assetPath;
   final Size sourceSize;
+  final Act0SceneFramingV1 framing;
   final BoxFit fit;
   final Alignment alignment;
   final List<Offset> tableBoundary;
@@ -183,6 +193,23 @@ class Act0SceneProfileV1 {
 @immutable
 class Act0SceneRegistrationV1 {
   Act0SceneRegistrationV1(this.profile, this.viewport) {
+    if (profile.framing == Act0SceneFramingV1.masterTable) {
+      // Fit the art to a safe runner viewport, independent of question height,
+      // board count, feedback or which controls are currently visible.
+      final widthBudget = (viewport.width - 16).clamp(1.0, 480.0);
+      final heightBudget = (viewport.height * .49).clamp(1.0, 480.0);
+      final artWidth = widthBudget < heightBudget ? widthBudget : heightBudget;
+      final scale = artWidth / profile.sourceSize.width;
+      final hero = profile.seatAnchorsFromHero.first;
+      sourceRect = Offset.zero & profile.sourceSize;
+      destinationRect = Rect.fromLTWH(
+        viewport.width / 2 - hero.dx * artWidth,
+        viewport.height * .59 - hero.dy * profile.sourceSize.height * scale,
+        artWidth,
+        profile.sourceSize.height * scale,
+      );
+      return;
+    }
     final fitted = applyBoxFit(profile.fit, profile.sourceSize, viewport);
     sourceRect = profile.alignment.inscribe(
       fitted.source,
@@ -301,6 +328,119 @@ const act0PremiumTableSceneProfileV1 = Act0SceneProfileV1(
   controlShelfTop: .875,
   headerScrimBottom: .245,
 );
+
+/// Frozen Academy Midnight Teal / Brass palette constants owned by Modern Table
+/// scenes (R58 plate edge fade, opponent labels, and Academy procedural
+/// fallback). Kept outside Act0SkinTokensV1 so UI skin-swap rehearsal leaves
+/// Modern Table pixels untouched.
+const Color act0MasterTableBackdropV1 =
+    Act0ClubNightTokensV1.masterTableBackdrop;
+const Color act0MasterTableBackdropTransparentV1 =
+    Act0ClubNightTokensV1.masterTableBackdropTransparent;
+const Color act0MasterTableFoldedDimCoreV1 =
+    Act0ClubNightTokensV1.masterTableFoldedDimCore;
+const Color act0MasterTableFoldedDimMidV1 =
+    Act0ClubNightTokensV1.masterTableFoldedDimMid;
+const Color act0MasterTableSurfaceHighlightV1 =
+    Act0ClubNightTokensV1.masterTableSurfaceHighlight;
+const Color act0MasterTableBrassV1 = Act0ClubNightTokensV1.masterTableBrass;
+const Color act0MasterTableAccentSoftV1 =
+    Act0ClubNightTokensV1.masterTableAccentSoft;
+const Color act0MasterTableOnSurfaceV1 =
+    Act0ClubNightTokensV1.masterTableOnSurface;
+const Color act0MasterTableMutedV1 = Act0ClubNightTokensV1.masterTableMuted;
+
+/// R58 is the R34-registered portrait plate. UI points come from the measured
+/// R55/R58 overlay, in source pixels, in clockwise physical order from Hero.
+const act0R58MasterTableProfileV1 = Act0SceneProfileV1(
+  id: 'r58_6max_r34',
+  assetPath: 'assets/design/sharky/master_table/r58_6max.png',
+  sourceSize: Size(965, 1630),
+  framing: Act0SceneFramingV1.masterTable,
+  tableBoundary: [
+    Offset(510 / 965, 575 / 1630),
+    Offset(761 / 965, 693 / 1630),
+    Offset(812.5 / 965, 1065 / 1630),
+    Offset(510 / 965, 1313 / 1630),
+    Offset(207.5 / 965, 1065 / 1630),
+    Offset(259 / 965, 693 / 1630),
+  ],
+  feltSafeRegion: Rect.fromLTRB(327 / 965, 755 / 1630, 694 / 965, 1188 / 1630),
+  heroAnchor: Offset(510 / 965, 1154 / 1630),
+  seatAnchorsFromHero: [
+    Offset(510 / 965, 1264 / 1630),
+    Offset(108 / 965, 1019 / 1630),
+    Offset(205 / 965, 614 / 1630),
+    Offset(510 / 965, 538 / 1630),
+    Offset(812 / 965, 614 / 1630),
+    Offset(855 / 965, 1019 / 1630),
+  ],
+  holeCardAnchorsFromHero: [
+    Offset(510 / 965, 1154 / 1630),
+    Offset(108 / 965, 1105 / 1630),
+    Offset(205 / 965, 700 / 1630),
+    Offset(510 / 965, 624 / 1630),
+    Offset(812 / 965, 700 / 1630),
+    Offset(855 / 965, 1105 / 1630),
+  ],
+  betAnchorsFromHero: [
+    Offset(728 / 965, 1168 / 1630),
+    Offset(186 / 965, 1196 / 1630),
+    Offset(202 / 965, 792 / 1630),
+    Offset(702 / 965, 646 / 1630),
+    Offset(818 / 965, 792 / 1630),
+    Offset(856 / 965, 1246 / 1630),
+  ],
+  dealerAnchorsFromHero: [
+    Offset(665 / 965, 1264 / 1630),
+    Offset(210 / 965, 1019 / 1630),
+    Offset(315 / 965, 614 / 1630),
+    Offset(617 / 965, 538 / 1630),
+    Offset(700 / 965, 614 / 1630),
+    Offset(753 / 965, 1019 / 1630),
+  ],
+  heroCardWidth: 98 / 965,
+  opponentCardWidth: 38 / 965,
+  boardCardWidth: 77 / 965,
+  boardAnchor: Offset(510 / 965, 916 / 1630),
+  potAnchor: Offset(510 / 965, 790 / 1630),
+  streetAnchor: Offset(510 / 965, 706 / 1630),
+  clueAnchor: Offset(510 / 965, 1027 / 1630),
+  uiExclusionZones: [Rect.fromLTRB(0, 0, 1, .245), Rect.fromLTRB(0, .86, 1, 1)],
+  actorOwnership: Act0SceneActorOwnershipV1.bakedIntoPlate,
+  supportsFoldedSeatedPlayers: true,
+  supportsEmptySeats: false,
+  headerScrimBottom: .32,
+  controlShelfTop: .855,
+);
+
+/// Small blind-post markers sit by the upper owner's hand, clear of the
+/// lower portrait, owner card backs, and the center street/pot lane.
+/// Larger action markers retain the live betting lane.
+const act0R58UpperBlindPostAnchorsV1 = {
+  2: Offset(342 / 965, 626 / 1630),
+  4: Offset(678 / 965, 626 / 1630),
+};
+
+/// Far-seat (slot 3) posted blinds sit on the open flank beside seat 3's cards:
+/// SB sits left (when BB is at slot 4); BB sits right (when SB is at slot 2).
+const act0R58FarSmallBlindPostAnchorV1 = Offset(336 / 965, 626 / 1630);
+const act0R58FarBigBlindPostAnchorV1 = Offset(684 / 965, 626 / 1630);
+
+/// Far-seat (slot 3) commitment when opponents' cards are face-up heads-up:
+/// sits upper-right beside seat 3 (strictly nearer seat 3 than seat 4) and
+/// clears both the revealed cards and the center street lane.
+const act0R58FarRevealedBetAnchorV1 = Offset(384 / 965, 576 / 1630);
+
+/// Portrait regions in the R58 plate, excluding the live data overlays.
+const act0R58PortraitRegionsV1 = [
+  Rect.zero,
+  Rect.fromLTWH(-43, 640, 305, 451),
+  Rect.fromLTWH(106, 410, 271, 371),
+  Rect.fromLTWH(400, 337, 230, 266),
+  Rect.fromLTWH(652, 422, 270, 380),
+  Rect.fromLTWH(708, 707, 288, 397),
+];
 
 /// Review calibration is supplied as data, not permanent A/B/C production
 /// presets. Bad/missing fields fail closed at the asset/compatibility gate.

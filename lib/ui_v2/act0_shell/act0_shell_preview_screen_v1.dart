@@ -2958,11 +2958,15 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
         _bootSurfaceReady &&
         !_showPlacement &&
         !_showWelcome &&
+        !_showAttemptArchiveV1 &&
         !isPlayRunner &&
         _blockCompletionSummary == null;
     final showLearnHeader = showTopBar && _tab == Act0ShellTabV1.learn;
     final useDarkAcademyChrome =
-        premiumAcademy || showLearnHeader || _blockCompletionSummary != null;
+        premiumAcademy ||
+        showLearnHeader ||
+        _blockCompletionSummary != null ||
+        (_tab == Act0ShellTabV1.review && _showAttemptArchiveV1);
     final firstValueTodayCarry =
         _tab == Act0ShellTabV1.home &&
             !_showPlacement &&
@@ -3214,10 +3218,8 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
 
     final shell = Scaffold(
       key: const Key('act0_shell_preview_screen'),
-      backgroundColor:
-          (_tab == Act0ShellTabV1.review && _showAttemptArchiveV1) ||
-              _showWelcome
-          ? Act0SkinTokensV1.background
+      backgroundColor: _showWelcome
+          ? Act0SkinTokensV1.academyBackground
           : useDarkAcademyChrome || _showPlacement
           ? Act0AcademyLeafPaletteV1.ink
           : academySurface

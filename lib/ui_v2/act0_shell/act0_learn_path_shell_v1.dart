@@ -685,6 +685,8 @@ class _Act0LearnPathShellV1State extends State<Act0LearnPathShellV1> {
                           currentMissionLesson: currentMissionLesson,
                           currentMissionTask: currentMissionTask,
                           currentMissionStepIndex: view.currentMissionStepIndex,
+                          currentMissionResumable:
+                              widget.nextAction?.ctaLabel == 'Continue lesson',
                           detailMode: detailLessonId != null,
                           firstLessonLanding: view.firstRun,
                           onStartMission:

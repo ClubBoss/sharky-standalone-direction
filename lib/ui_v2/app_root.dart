@@ -422,11 +422,52 @@ class _AppRootState extends State<AppRoot> {
         locale: kReleaseMode
             ? const Locale('en')
             : proofLocaleOverride ?? _languageController.currentLocale,
-        // Providing a basic dark theme to ensure text is visible on dark backgrounds
-        // defined in AppColors. Complex theme logic will be restored later.
-        theme: ThemeData.dark(
-          useMaterial3: true,
-        ).copyWith(splashFactory: InkRipple.splashFactory),
+        // Academy dark theme so root-overlay dialogs, sheets, and snackbars
+        // share the same Midnight Teal palette instead of default M3 lilac.
+        theme: ThemeData.dark(useMaterial3: true).copyWith(
+          splashFactory: InkRipple.splashFactory,
+          scaffoldBackgroundColor: Act0AcademyLeafPaletteV1.ink,
+          colorScheme: const ColorScheme.dark(
+            primary: Act0AcademyLeafPaletteV1.aqua,
+            onPrimary: Act0AcademyLeafPaletteV1.ink,
+            secondary: Act0AcademyLeafPaletteV1.aquaSoft,
+            onSecondary: Act0AcademyLeafPaletteV1.ink,
+            surface: Act0AcademyLeafPaletteV1.inkRaised,
+            onSurface: Act0AcademyLeafPaletteV1.text,
+            onSurfaceVariant: Act0AcademyLeafPaletteV1.textMuted,
+            outline: Act0AcademyLeafPaletteV1.rule,
+            outlineVariant: Act0AcademyLeafPaletteV1.rule,
+          ),
+          dialogTheme: DialogThemeData(
+            backgroundColor: Act0AcademyLeafPaletteV1.inkRaised,
+            surfaceTintColor: Colors.transparent,
+            titleTextStyle: const TextStyle(
+              color: Act0AcademyLeafPaletteV1.text,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+            ),
+            contentTextStyle: const TextStyle(
+              color: Act0AcademyLeafPaletteV1.textMuted,
+              fontSize: 14,
+              height: 1.4,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: Act0AcademyLeafPaletteV1.rule),
+            ),
+          ),
+          bottomSheetTheme: const BottomSheetThemeData(
+            backgroundColor: Act0AcademyLeafPaletteV1.inkRaised,
+            surfaceTintColor: Colors.transparent,
+          ),
+          snackBarTheme: const SnackBarThemeData(
+            backgroundColor: Act0AcademyLeafPaletteV1.inkRaised,
+            contentTextStyle: TextStyle(
+              color: Act0AcademyLeafPaletteV1.text,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: kReleaseMode
             ? const [Locale('en')]

@@ -8,6 +8,7 @@ import 'act0_f7_scene_compatibility_v1.dart';
 import 'act0_f7_scene_source_v1.dart';
 import 'act0_scene_hybrid_shell_v1.dart';
 import 'act0_scene_profile_v1.dart';
+import 'skin/act0_skin_tokens_v1.dart';
 
 typedef Act0F7RegisteredSceneBuilderV1 =
     Widget Function(BuildContext, ui.Image, Act0SceneProfileV1);
@@ -41,6 +42,11 @@ class Act0F7SceneGateV1 extends StatefulWidget {
   static final premiumStore = Act0SceneSinglePlateImageStoreV1(
     act0PremiumTableSceneProfileV1.assetPath,
     library: 'Sharky F7 preparation',
+  );
+
+  static final masterTableStore = Act0SceneSinglePlateImageStoreV1(
+    act0R58MasterTableProfileV1.assetPath,
+    library: 'Sharky R58 master table',
   );
 
   @override
@@ -91,7 +97,11 @@ class _Act0F7SceneGateStateV1 extends State<Act0F7SceneGateV1> {
       _resolved = true;
       return;
     }
-    final store = widget.store ?? Act0F7SceneGateV1.premiumStore;
+    final store =
+        widget.store ??
+        (_profile.framing == Act0SceneFramingV1.masterTable
+            ? Act0F7SceneGateV1.masterTableStore
+            : Act0F7SceneGateV1.premiumStore);
     if (store.assetPath != _profile.assetPath) {
       _resolved = true;
       return;
@@ -165,6 +175,43 @@ class Act0F7RegisteredScenePainterV1 extends CustomPainter {
       registration.destinationRect,
       Paint()..filterQuality = FilterQuality.high,
     );
+    if (registration.profile.framing == Act0SceneFramingV1.masterTable) {
+      final art = registration.destinationRect;
+      const background = act0MasterTableBackdropV1;
+      const transparent = act0MasterTableBackdropTransparentV1;
+      final edge = art.width * .032;
+      final left = Rect.fromLTWH(art.left, art.top, edge, art.height);
+      final right = left.shift(Offset(art.width - edge, 0));
+      final foot = Rect.fromLTRB(
+        art.left,
+        art.bottom - art.height * .13,
+        art.right,
+        art.bottom,
+      );
+      canvas.drawRect(
+        left,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [background, transparent],
+          ).createShader(left),
+      );
+      canvas.drawRect(
+        right,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [transparent, background],
+          ).createShader(right),
+      );
+      canvas.drawRect(
+        foot,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [transparent, background],
+          ).createShader(foot),
+      );
+    }
     canvas.restore();
   }
 
