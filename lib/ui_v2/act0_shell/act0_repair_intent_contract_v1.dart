@@ -214,6 +214,106 @@ bool act0IsExactRepairMappingTypeV1(String mappingType) {
   return mappingType == 'exact' || mappingType == 'intentional_exact';
 }
 
+/// Repairs only an open, fully witnessed R56 intent that retained the old
+/// incidental BTN attribution. Callers must pass [isOpen] from their owning
+/// lifecycle; completed evidence and immutable history must pass `false`.
+Act0RepairIntentV1 migrateAct0ConfirmedOpenR56RepairIntentV1(
+  Act0RepairIntentV1 intent, {
+  required bool isOpen,
+}) {
+  if (!isOpen || intent.schemaVersion != 1) return intent;
+
+  final goal = act0RepairGoalContractForSourceV1(
+    worldId: intent.sourceWorldId,
+    lessonId: intent.sourceLessonId,
+    taskId: intent.sourceTaskId,
+    choiceId: intent.choiceId,
+  );
+  final attribution = act0RepairAttributionForSourceV1(
+    worldId: intent.sourceWorldId,
+    lessonId: intent.sourceLessonId,
+    taskId: intent.sourceTaskId,
+    choiceId: intent.choiceId,
+  );
+  if (goal == null || attribution == null || !goal.hasValidatedTarget) {
+    return intent;
+  }
+
+  final hasCurrentSourceWitness =
+      intent.sourceWorldId == goal.sourceWorldId &&
+      act0CanonicalLessonForTaskV1(
+            intent.sourceWorldId,
+            intent.sourceLessonId,
+            intent.sourceTaskId,
+          ) ==
+          goal.sourceLessonId &&
+      intent.sourceTaskId == goal.sourceTaskId &&
+      intent.choiceId == goal.sourceChoiceId &&
+      intent.goalId == goal.goalId &&
+      intent.relationId == goal.relationId &&
+      intent.relationRevision == goal.relationRevision &&
+      intent.sourceFingerprint == goal.sourceFingerprint &&
+      intent.targetFingerprint == goal.targetFingerprint;
+  final hasStaleAttribution =
+      intent.result == 'incorrect' &&
+      const <String>{
+        'confused_table_identity',
+        'confused_private_board_cards',
+      }.contains(intent.errorType) &&
+      intent.missedSignalId == 'hero_button' &&
+      const <String>{
+        'Button',
+        'Hero on the Button',
+      }.contains(intent.missedSignalLabel) &&
+      intent.skillAtomId == 'table_position_read' &&
+      intent.skillLabel == 'Table position read' &&
+      intent.mappingType == 'repair' &&
+      intent.reasonCode == 'same_signal_table_position_read_hero_button';
+  final hasCompatibleTarget =
+      (intent.targetWorldId == 'world_3' &&
+          intent.targetLessonId == 'position_checkpoint' &&
+          intent.targetTaskId ==
+              'position_checkpoint_position_checkpoint_table_notice') ||
+      (intent.targetWorldId == 'world_3' &&
+          intent.targetLessonId == 'position_six_seats' &&
+          intent.targetTaskId ==
+              'position_six_seats_position_repair_seat_id_btn') ||
+      (intent.targetWorldId == goal.targetWorldId &&
+          intent.targetLessonId == goal.targetLessonId &&
+          intent.targetTaskId == goal.targetTaskId);
+  if (!hasCurrentSourceWitness ||
+      !hasStaleAttribution ||
+      !hasCompatibleTarget) {
+    return intent;
+  }
+
+  return Act0RepairIntentV1(
+    schemaVersion: intent.schemaVersion,
+    repairOccurrenceId: intent.repairOccurrenceId,
+    goalId: intent.goalId,
+    relationId: intent.relationId,
+    relationRevision: intent.relationRevision,
+    sourceFingerprint: intent.sourceFingerprint,
+    targetFingerprint: intent.targetFingerprint,
+    sourceWorldId: intent.sourceWorldId,
+    sourceLessonId: intent.sourceLessonId,
+    sourceTaskId: intent.sourceTaskId,
+    choiceId: intent.choiceId,
+    result: intent.result,
+    errorType: 'confused_private_board_cards',
+    missedSignalId: attribution.signalId,
+    missedSignalLabel: attribution.signalLabel,
+    skillAtomId: attribution.skillAtomId,
+    skillLabel: attribution.skillLabel,
+    targetWorldId: goal.targetWorldId,
+    targetLessonId: goal.targetLessonId,
+    targetTaskId: goal.targetTaskId,
+    mappingType: intent.mappingType,
+    reasonCode:
+        'same_signal_${attribution.skillAtomId}_${attribution.signalId}',
+  );
+}
+
 Act0RepairIntentV1? buildAct0RepairIntentV1({
   required String sourceWorldId,
   required String sourceLessonId,
