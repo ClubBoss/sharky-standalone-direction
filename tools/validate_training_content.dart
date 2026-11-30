@@ -6,6 +6,25 @@ import 'package:poker_analyzer/training/lesson_module_ids.dart';
 
 import 'content_quality_validator_v1.dart';
 
+const List<String> kActiveAct0ModuleBundleIdsV1 = <String>[
+  'world1_act0_table_literacy',
+  'world1_act0_action_literacy',
+  'world1_act0_street_flow',
+];
+
+const Set<int> _kIndexAuthoritativeWorldsV1 = <int>{
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+};
+
 Future<void> main(List<String> args) async {
   final stagedOnly = args.contains('--staged-only');
   final stagedModules = stagedOnly
@@ -79,32 +98,61 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  final Set<String>? tableFirstModules;
+  final Set<String>? activeAct0Modules;
   if (stagedModules != null) {
     final stagedModuleSet = stagedModules.keys.toSet();
-    final tableFirstSet = {...tableFirstLessonOrder};
-    tableFirstModules = stagedModuleSet.intersection(tableFirstSet);
+    final activeAct0Set = {...kActiveAct0ModuleBundleIdsV1};
+    activeAct0Modules = stagedModuleSet.intersection(activeAct0Set);
   } else {
-    tableFirstModules = null;
+    activeAct0Modules = null;
   }
 
-  if (tableFirstModules != null && tableFirstModules.isEmpty) {
+  if (activeAct0Modules != null && activeAct0Modules.isEmpty) {
     stdout.writeln(
-      '[INFO] table-first validation skipped (no staged table-first modules)',
+      '[INFO] active Act0 validation skipped (no staged active Act0 modules)',
     );
   } else {
-    final tableFirstErrors = await _validateTableFirstBundles(
-      modules: tableFirstModules,
+    final activeAct0Errors = validateActiveAct0BundlesV1(
+      contentRoot: root,
+      modules: activeAct0Modules,
     );
-    if (tableFirstErrors.isNotEmpty) {
+    if (activeAct0Errors.isNotEmpty) {
       overallSuccess = false;
-      stdout.writeln('[FAIL] table-first bundle validation');
-      for (final error in tableFirstErrors) {
+      stdout.writeln('[FAIL] active Act0 bundle validation');
+      for (final error in activeAct0Errors) {
         stdout.writeln('  - $error');
       }
     } else {
-      stdout.writeln('[PASS] table-first bundle validation');
+      stdout.writeln('[PASS] active Act0 bundle validation');
     }
+  }
+
+  if (stagedModules == null || stagedModules.containsKey('worlds')) {
+    final worldErrors = validateActiveWorldCatalogV1(contentRoot: root);
+    if (worldErrors.isNotEmpty) {
+      overallSuccess = false;
+      stdout.writeln('[FAIL] active world catalog validation');
+      for (final error in worldErrors) {
+        stdout.writeln('  - $error');
+      }
+    } else {
+      stdout.writeln('[PASS] active world catalog validation');
+    }
+  } else {
+    stdout.writeln(
+      '[INFO] active world validation skipped (no staged world content)',
+    );
+  }
+
+  final legacyErrors = validateLegacyTableFirstCompatibilityV1();
+  if (legacyErrors.isNotEmpty) {
+    overallSuccess = false;
+    stdout.writeln('[FAIL] legacy table-first compatibility validation');
+    for (final error in legacyErrors) {
+      stdout.writeln('  - $error');
+    }
+  } else {
+    stdout.writeln('[PASS] legacy table-first compatibility validation');
   }
 
   exit(overallSuccess ? 0 : 1);
@@ -504,15 +552,18 @@ String _inferModuleIdFromPath(String path) {
   return parts.first.trim();
 }
 
-Future<List<String>> _validateTableFirstBundles({Set<String>? modules}) async {
+List<String> validateActiveAct0BundlesV1({
+  required Directory contentRoot,
+  Set<String>? modules,
+}) {
   final errors = <String>[];
   final modulesToCheck = modules == null
-      ? tableFirstLessonOrder
-      : tableFirstLessonOrder.where((id) => modules.contains(id));
+      ? kActiveAct0ModuleBundleIdsV1
+      : kActiveAct0ModuleBundleIdsV1.where(modules.contains);
   for (final moduleId in modulesToCheck) {
-    final versionDir = Directory('content/$moduleId/v1');
+    final versionDir = Directory('${contentRoot.path}/$moduleId/v1');
     if (!versionDir.existsSync()) {
-      errors.add('$moduleId: missing content/v1 bundle');
+      errors.add('$moduleId: missing active bundle $moduleId/v1');
       continue;
     }
     final manifest = File('${versionDir.path}/manifest.json');
@@ -524,6 +575,9 @@ Future<List<String>> _validateTableFirstBundles({Set<String>? modules}) async {
         if (data is! Map) {
           errors.add('$moduleId manifest.json must be an object');
         } else {
+          if (data['id'] != moduleId) {
+            errors.add('$moduleId manifest.json id must equal $moduleId');
+          }
           _requireStringField(data, 'id', moduleId, errors);
           _requireStringField(data, 'title', moduleId, errors);
           _requireStringField(data, 'version', moduleId, errors);
@@ -533,19 +587,36 @@ Future<List<String>> _validateTableFirstBundles({Set<String>? modules}) async {
       }
     }
 
+    final theory = File('${versionDir.path}/theory.md');
+    if (!theory.existsSync() || theory.readAsStringSync().trim().isEmpty) {
+      errors.add('$moduleId: missing or empty theory.md');
+    }
+
     final drills = File('${versionDir.path}/drills.jsonl');
     if (!drills.existsSync()) {
       errors.add('$moduleId: missing drills.jsonl');
     } else {
       final lines = drills.readAsLinesSync();
+      var drillCount = 0;
+      final seenDrillIds = <String>{};
       for (var i = 0; i < lines.length; i++) {
         final raw = lines[i].trim();
         if (raw.isEmpty) continue;
+        drillCount++;
         try {
           final decoded = jsonDecode(raw);
           if (decoded is! Map) {
             errors.add('$moduleId drills.jsonl line ${i + 1} not an object');
             continue;
+          }
+          final drillId = decoded['id'];
+          if (drillId is! String ||
+              !RegExp(r'^[a-z0-9_]+$').hasMatch(drillId)) {
+            errors.add(
+              '$moduleId drills.jsonl line ${i + 1} missing or invalid id',
+            );
+          } else if (!seenDrillIds.add(drillId)) {
+            errors.add('$moduleId drills.jsonl duplicate drill id $drillId');
           }
           final goal = decoded['goal'];
           if (goal is! String || goal.trim().isEmpty) {
@@ -554,6 +625,293 @@ Future<List<String>> _validateTableFirstBundles({Set<String>? modules}) async {
         } catch (e) {
           errors.add('$moduleId drills.jsonl line ${i + 1} invalid JSON ($e)');
         }
+      }
+      if (drillCount == 0) {
+        errors.add('$moduleId drills.jsonl must contain at least one drill');
+      }
+    }
+  }
+  return errors;
+}
+
+List<String> validateActiveWorldCatalogV1({required Directory contentRoot}) {
+  final errors = <String>[];
+  final sessionManifest = File(
+    '${contentRoot.path}/_meta/world_sessions_manifest_v1.json',
+  );
+  final drillManifest = File(
+    '${contentRoot.path}/_meta/world_drills_manifest_v1.json',
+  );
+  _validateWorldManifestV1(
+    file: sessionManifest,
+    contentRoot: contentRoot,
+    requireDrills: false,
+    errors: errors,
+  );
+  _validateWorldManifestV1(
+    file: drillManifest,
+    contentRoot: contentRoot,
+    requireDrills: true,
+    errors: errors,
+  );
+  return errors;
+}
+
+void _validateWorldManifestV1({
+  required File file,
+  required Directory contentRoot,
+  required bool requireDrills,
+  required List<String> errors,
+}) {
+  if (!file.existsSync()) {
+    errors.add('${file.path}: missing active catalog manifest');
+    return;
+  }
+  Object? decoded;
+  try {
+    decoded = jsonDecode(file.readAsStringSync());
+  } catch (error) {
+    errors.add('${file.path}: invalid JSON ($error)');
+    return;
+  }
+  if (decoded is! Map || decoded['worlds'] is! List) {
+    errors.add('${file.path}: worlds must be a list');
+    return;
+  }
+  final worlds = decoded['worlds'] as List;
+  final seenWorlds = <int>{};
+  for (final rawWorld in worlds) {
+    if (rawWorld is! Map || rawWorld['world'] is! int) {
+      errors.add('${file.path}: world entry must contain an integer world');
+      continue;
+    }
+    final world = rawWorld['world'] as int;
+    if (!seenWorlds.add(world)) {
+      errors.add('${file.path}: duplicate world $world');
+    }
+    final worldRoot = Directory('${contentRoot.path}/worlds/world$world/v1');
+    for (final name in const <String>['world.md', 'sessions/index.md']) {
+      final requiredFile = File('${worldRoot.path}/$name');
+      if (!requiredFile.existsSync() ||
+          requiredFile.readAsStringSync().trim().isEmpty) {
+        errors.add('world$world: missing or empty $name');
+      }
+    }
+    final sessions = rawWorld['sessions'];
+    if (sessions is! List || sessions.isEmpty) {
+      errors.add('${file.path}: world $world must contain sessions');
+      continue;
+    }
+    final seenSessions = <String>{};
+    for (final rawSession in sessions) {
+      if (rawSession is! Map) {
+        errors.add('${file.path}: world $world session must be an object');
+        continue;
+      }
+      final id = rawSession['id'];
+      final path = rawSession['path'];
+      if (id is! String || id.isEmpty || path is! String || path.isEmpty) {
+        errors.add('${file.path}: world $world session missing id/path');
+        continue;
+      }
+      if (!seenSessions.add(id)) {
+        errors.add('${file.path}: duplicate session id $id');
+      }
+      final expectedSessionPath = 'content/worlds/world$world/v1/sessions/$id/';
+      if (path != expectedSessionPath) {
+        errors.add(
+          '${file.path}: $id path must equal $expectedSessionPath (got $path)',
+        );
+        continue;
+      }
+      final sessionDir = Directory(_resolveContentPathV1(contentRoot, path));
+      if (!sessionDir.existsSync()) {
+        errors.add('$id: missing active session path $path');
+        continue;
+      }
+      for (final name in const <String>['session.md', 'notes.md']) {
+        final requiredFile = File('${sessionDir.path}/$name');
+        if (!requiredFile.existsSync() ||
+            requiredFile.readAsStringSync().trim().isEmpty) {
+          errors.add('$id: missing or empty $name');
+        }
+      }
+      if (!requireDrills) continue;
+      final drills = rawSession['drills'];
+      if (drills is! List || drills.isEmpty) {
+        errors.add('$id: active drill manifest must contain drills');
+        continue;
+      }
+      final seenDrills = <String>{};
+      for (final rawDrill in drills) {
+        if (rawDrill is! Map) {
+          errors.add('$id: drill entry must be an object');
+          continue;
+        }
+        final drillId = rawDrill['id'];
+        final drillPath = rawDrill['path'];
+        if (drillId is! String ||
+            drillId.isEmpty ||
+            drillPath is! String ||
+            drillPath.isEmpty) {
+          errors.add('$id: drill entry missing id/path');
+          continue;
+        }
+        if (!seenDrills.add(drillId)) {
+          errors.add('$id: duplicate drill id $drillId');
+        }
+        final expectedDrillPrefix = '${expectedSessionPath}drills/';
+        if (!drillPath.startsWith(expectedDrillPrefix) ||
+            !drillPath.endsWith('.json') ||
+            drillPath.contains('..') ||
+            drillPath.contains('\\')) {
+          errors.add(
+            '$id/$drillId: drill path must be an authored JSON under $expectedDrillPrefix',
+          );
+          continue;
+        }
+        final drillFile = File(_resolveContentPathV1(contentRoot, drillPath));
+        if (!drillFile.existsSync()) {
+          errors.add('$id/$drillId: missing active drill path $drillPath');
+          continue;
+        }
+        try {
+          final drill = jsonDecode(drillFile.readAsStringSync());
+          if (drill is! Map || drill['id'] != drillId) {
+            errors.add(
+              '$id/$drillId: authored drill id does not match manifest',
+            );
+          }
+        } catch (error) {
+          errors.add('$id/$drillId: invalid JSON ($error)');
+        }
+      }
+      if (_kIndexAuthoritativeWorldsV1.contains(world)) {
+        final drillIndex = File('${sessionDir.path}/drills/index.md');
+        final indexedDrills = _readAdmissionIndexIdsV1(
+          file: drillIndex,
+          pattern: RegExp(r'^- ([a-z0-9_]+):'),
+          recordLabel: 'drill',
+          errors: errors,
+        );
+        _requireExactAdmissionIdsV1(
+          ownerPath: drillIndex.path,
+          indexedIds: indexedDrills,
+          manifestIds: seenDrills,
+          recordLabel: 'drill',
+          errors: errors,
+        );
+      }
+    }
+    if (_kIndexAuthoritativeWorldsV1.contains(world)) {
+      final sessionIndex = File('${worldRoot.path}/sessions/index.md');
+      final indexedSessions = _readAdmissionIndexIdsV1(
+        file: sessionIndex,
+        pattern: RegExp(r'^- ([A-Za-z0-9._-]+):'),
+        recordLabel: 'session',
+        errors: errors,
+      );
+      _requireExactAdmissionIdsV1(
+        ownerPath: sessionIndex.path,
+        indexedIds: indexedSessions,
+        manifestIds: seenSessions,
+        recordLabel: 'session',
+        errors: errors,
+      );
+    }
+  }
+  for (var world = 0; world <= 10; world++) {
+    if (!seenWorlds.contains(world)) {
+      errors.add('${file.path}: missing required active world $world');
+    }
+  }
+}
+
+Set<String> _readAdmissionIndexIdsV1({
+  required File file,
+  required RegExp pattern,
+  required String recordLabel,
+  required List<String> errors,
+}) {
+  final ids = <String>{};
+  if (!file.existsSync()) {
+    errors.add('${file.path}: missing authoritative admission index');
+    return ids;
+  }
+  final lines = file.readAsLinesSync();
+  for (var index = 0; index < lines.length; index++) {
+    final line = lines[index].trim();
+    if (!line.startsWith('- ')) continue;
+    final match = pattern.firstMatch(line);
+    if (match == null) {
+      errors.add(
+        '${file.path}:${index + 1}: malformed $recordLabel admission record',
+      );
+      continue;
+    }
+    final id = match.group(1)!;
+    if (!ids.add(id)) {
+      errors.add(
+        '${file.path}:${index + 1}: duplicate $recordLabel admission id $id',
+      );
+    }
+  }
+  if (ids.isEmpty) {
+    errors.add('${file.path}: no admitted $recordLabel ids');
+  }
+  return ids;
+}
+
+void _requireExactAdmissionIdsV1({
+  required String ownerPath,
+  required Set<String> indexedIds,
+  required Set<String> manifestIds,
+  required String recordLabel,
+  required List<String> errors,
+}) {
+  final missing = indexedIds.difference(manifestIds).toList()..sort();
+  final stale = manifestIds.difference(indexedIds).toList()..sort();
+  for (final id in missing) {
+    errors.add('$ownerPath: manifest missing admitted $recordLabel id $id');
+  }
+  for (final id in stale) {
+    errors.add('$ownerPath: manifest contains non-indexed $recordLabel id $id');
+  }
+}
+
+String _resolveContentPathV1(Directory contentRoot, String manifestPath) {
+  final normalized = manifestPath.replaceAll('\\', '/');
+  const prefix = 'content/';
+  final relative = normalized.startsWith(prefix)
+      ? normalized.substring(prefix.length)
+      : normalized;
+  return '${contentRoot.path}/$relative';
+}
+
+List<String> validateLegacyTableFirstCompatibilityV1({
+  List<String> moduleIds = tableFirstLessonOrder,
+}) {
+  final errors = <String>[];
+  final seen = <String>{};
+  final idPattern = RegExp(r'^[a-z0-9_]+$');
+  for (final id in moduleIds) {
+    if (!idPattern.hasMatch(id)) {
+      errors.add('legacy module id "$id" is invalid');
+    }
+    if (!seen.add(id)) {
+      errors.add('legacy module id "$id" is duplicated');
+    }
+  }
+  if (moduleIds.isEmpty) {
+    errors.add('legacy table-first compatibility chain is empty');
+  }
+  if (moduleIds.length == tableFirstLessonOrder.length) {
+    for (var index = 0; index < moduleIds.length; index++) {
+      final expectedNext = index + 1 < moduleIds.length
+          ? moduleIds[index + 1]
+          : null;
+      if (nextTableFirstLessonId(moduleIds[index]) != expectedNext) {
+        errors.add('legacy navigation is broken at ${moduleIds[index]}');
       }
     }
   }

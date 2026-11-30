@@ -649,6 +649,104 @@ void main() {
     },
   );
 
+  test('approved W0 W7-W9 drill indexes stay in exact manifest parity', () async {
+    final sourceManifest = _sourceDrillManifest();
+    final bundledManifest = await _bundledDrillManifest();
+    final runtimeBundleManifest = _optionalRuntimeBundleManifest();
+    final expectedDrillsBySession = _activeDrillIdsBySessionForWorlds({
+      0,
+      7,
+      8,
+      9,
+    });
+
+    for (final world in const <int>[0, 7, 8, 9]) {
+      final sourceSessions = _sessionEntriesForWorld(sourceManifest, world);
+      final bundledSessions = _sessionEntriesForWorld(bundledManifest, world);
+      final runtimeSessions = runtimeBundleManifest == null
+          ? null
+          : _sessionEntriesForWorld(runtimeBundleManifest, world);
+      final worldSessionIds = expectedDrillsBySession.keys
+          .where((sessionId) => sessionId.startsWith('w$world.'))
+          .toList(growable: false);
+
+      for (final sessionId in worldSessionIds) {
+        final expected = [...expectedDrillsBySession[sessionId]!]..sort();
+        expect(
+          _drillIdsForSession(sourceSessions, sessionId),
+          equals(expected),
+          reason:
+              'Source manifest drift from approved active index remains for $sessionId',
+        );
+        expect(
+          _drillIdsForSession(bundledSessions, sessionId),
+          equals(expected),
+          reason:
+              'Test bundle manifest drift from approved active index remains for $sessionId',
+        );
+        if (runtimeSessions != null) {
+          expect(
+            _drillIdsForSession(runtimeSessions, sessionId),
+            equals(expected),
+            reason:
+                'Runtime bundle manifest drift from approved active index remains for $sessionId',
+          );
+        }
+      }
+    }
+  });
+
+  test(
+    'active admission index rejects missing, malformed, and duplicate IDs',
+    () {
+      expect(
+        () => parseActiveDrillAdmissionIndexV1('', sessionId: 'w7.s10'),
+        throwsFormatException,
+      );
+      expect(
+        () => parseActiveDrillAdmissionIndexV1(
+          '# Drills\n- malformed record\n',
+          sessionId: 'w7.s10',
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => parseActiveDrillAdmissionIndexV1(
+          '# Drills\n- admitted: First\n- admitted: Duplicate\n',
+          sessionId: 'w7.s10',
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'preserved non-indexed sources are not admitted by the adapter',
+    () async {
+      final adapter = const DrillRuntimeAdapterV1();
+      const preservedSourceBySession = <String, String>{
+        'w0.s04': 'tap_hole_left_repeat',
+        'w7.s10': 'chain_depth_synthesis_checkpoint_v1',
+        'w8.s10': 'chain_icm_synthesis_checkpoint_v1',
+        'w9.s10': 'chain_exploit_synthesis_checkpoint_v1',
+      };
+
+      for (final entry in preservedSourceBySession.entries) {
+        final sessionPath = adapter.debugSessionPathForIdV1(entry.key);
+        final source = File('$sessionPath/drills/d.${entry.value}.json');
+        expect(
+          source.existsSync(),
+          isTrue,
+          reason: 'Preserved source is missing',
+        );
+        final admitted = (await adapter.loadSessionDrills(
+          entry.key,
+        )).map((item) => item.drillId);
+        expect(admitted, isNot(contains(entry.value)));
+      }
+    },
+  );
+
   test(
     'representative W1 W3 W5 W6 adapter paths load active index order deterministically',
     () async {
