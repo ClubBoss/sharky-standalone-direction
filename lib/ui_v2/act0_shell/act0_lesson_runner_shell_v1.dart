@@ -4686,6 +4686,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       bool focusPointsUp = false,
       bool masterTable = false,
       bool fullTextInShelf = false,
+      double? coachSize,
     }) {
       // Academy scene copy only; legacy table locale helpers remain frozen.
       final isRu = act0AcademyLanguageV1(context) == 'ru';
@@ -4875,6 +4876,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         focusPointsUp: focusPointsUp,
         academyComposition: masterTable,
         showCoach: widget.showDecisionCoach,
+        coachSize: coachSize,
         focusLabel: focusLabel,
         progressLabel: progressLabel,
       );
@@ -4953,30 +4955,49 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 final textScale = media.textScaler.scale(1);
                 final reasonText = feedbackExplanation.trim();
                 var needsFullExplanationModal = false;
+                var coachSize = Act0SkinSharkyExpressionV1.coachSizeOf(context);
                 if (isReview && reasonText.isNotEmpty) {
-                  // Measure at the real card text width (without the More
-                  // button) so unclipped explanations at 1.0x do not spawn a
-                  // redundant modal button: avatar (56 + 8) + padding (48).
-                  final textWidth = math.max(120.0, box.maxWidth - 112);
+                  // Keep the reason and clue visible in the fixed-height shelf
+                  // whenever they fit together. With a larger portrait, use
+                  // the real text column width including the frame and gap.
+                  const guideInsets = 53.0 + Act0SkinTokensV1.gapSm;
                   final painter = TextPainter(
                     text: TextSpan(
                       text: reasonText,
-                      style: Act0ShellTokensV1.body.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        height: 1.22,
+                      style: DefaultTextStyle.of(context).style.merge(
+                        Act0ShellTokensV1.body.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          height: 1.22,
+                        ),
                       ),
                     ),
                     textDirection: Directionality.of(context),
                     textScaler: media.textScaler,
-                  )..layout(maxWidth: textWidth);
-                  // Viewport height is 88; eyebrow + vertical margins take ~24,
-                  // and an optional focus cue line adds ~15.
+                    locale: Localizations.maybeLocaleOf(context),
+                  );
                   final availableReasonHeight = feedbackSignalProof != null
                       ? 49.0
                       : 60.0;
+                  bool reasonFits(double portraitSize) {
+                    painter.layout(
+                      maxWidth: math.max(
+                        120.0,
+                        box.maxWidth - guideInsets - portraitSize,
+                      ),
+                    );
+                    return painter.height <= availableReasonHeight;
+                  }
+
+                  if (coachSize == Act0SkinTokensV1.ringCoach &&
+                      !reasonFits(coachSize)) {
+                    const mediumCoachSize = 64.0;
+                    coachSize = reasonFits(mediumCoachSize)
+                        ? mediumCoachSize
+                        : Act0SkinTokensV1.ringSmall;
+                  }
                   needsFullExplanationModal =
-                      painter.height > availableReasonHeight ||
+                      !reasonFits(coachSize) ||
                       (textScale >= 1.25 && reasonText.length >= 45);
                   painter.dispose();
                 }
@@ -5002,6 +5023,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                           child: buildIntegratedPrompt(
                             focusPointsUp: true,
                             masterTable: masterTable,
+                            coachSize: coachSize,
                           ),
                         ),
                       ),

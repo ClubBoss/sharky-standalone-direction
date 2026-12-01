@@ -1636,8 +1636,9 @@ class _DecisionHintPeekV1 extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (showReaction) ...[
-                const Act0SkinSharkyExpressionV1(
+                Act0SkinSharkyExpressionV1(
                   moment: Act0SkinSharkyMomentV1.hint,
+                  size: Act0SkinSharkyExpressionV1.coachSizeOf(context),
                   useApprovedReaction: true,
                 ),
                 const SizedBox(width: Act0SkinTokensV1.gapSm),
@@ -1758,8 +1759,9 @@ class _TheoryRecallSheetV1 extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (showReaction) ...[
-                      const Act0SkinSharkyExpressionV1(
+                      Act0SkinSharkyExpressionV1(
                         moment: Act0SkinSharkyMomentV1.hint,
+                        size: Act0SkinSharkyExpressionV1.coachSizeOf(context),
                         useApprovedReaction: true,
                       ),
                       const SizedBox(width: Act0SkinTokensV1.gapSm),

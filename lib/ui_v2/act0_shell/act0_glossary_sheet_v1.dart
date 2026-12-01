@@ -190,12 +190,15 @@ class Act0GlossarySheetV1 extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 2),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
                             child: Act0SkinSharkyExpressionV1(
                               moment: Act0SkinSharkyMomentV1.hint,
                               useApprovedReaction: true,
-                              size: 40,
+                              size: Act0SkinSharkyExpressionV1.coachSizeOf(
+                                context,
+                                compactSize: 48,
+                              ),
                             ),
                           ),
                           const SizedBox(width: Act0SkinTokensV1.gapMd),
