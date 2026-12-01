@@ -4,17 +4,21 @@ Reference: English, iPhone 14 Pro (393×852). Record the build/commit, pilot fla
 entry point, task/recipe IDs, observed result and any failure. This checklist is
 not a device-pass receipt.
 
-Logic prerequisite: `test/ui_v2/act0_post17_timed_logic_v1_test.dart` (Tier A,
-with and without `--dart-define=SHARKY_W13_PLUS_PILOT=true`). It covers expiry at
-the deadline, late submissions, authored grades before the deadline, terminal
-result stability, generated harder-variant source/action parity, pilot isolation,
-and the exact W1–W12 release snapshot.
+Logic prerequisites: `test/ui_v2/act0_post17_timed_logic_v1_test.dart` and
+`test/ui_v2/act0_post17_timed_shell_v1_test.dart` (Tier A, with and without
+`--dart-define=SHARKY_W13_PLUS_PILOT=true`). They cover expiry at the deadline,
+late submissions, authored grades before the deadline, terminal result
+stability, attempt reset/dispose, countdown formatting and terminal semantics,
+generated harder-variant source/action parity, pilot isolation, and the exact
+W1–W12 release snapshot.
 
-Current boundary: Act0 has no timed-decision entry or countdown wired to
-`Act0TimedDecisionV1`. Do not confuse replay/theory timers with decision timing.
-The timed steps remain blocked until an actual learner-facing integration exists;
-this package changes no UI or route. The W14 `slightly_harder` authored drills
-are counterfactuals, not same-answer copies: seven of their ten embedded
+Current boundary: Act0 has no timed-decision learner entry. A reusable countdown
+and lifecycle shell wraps `Act0TimedDecisionV1`, but it is isolated behind the
+existing debug-only pilot boundary and is not imported by a production route.
+Do not confuse replay/theory timers with decision timing. The timed device steps
+remain blocked until an actual learner-facing integration exists. The W14
+`slightly_harder` authored drills are counterfactuals, not same-answer copies:
+seven of their ten embedded
 baselines intentionally have a different best action. Same-answer parity applies
 to the six source-linked generated Daily Practice variants, not those original
 counterfactuals. Four authored harder drills have no generated recipe.
