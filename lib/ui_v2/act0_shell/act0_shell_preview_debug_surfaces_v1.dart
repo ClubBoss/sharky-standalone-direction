@@ -422,50 +422,15 @@ extension _PreviewDebugSurfacesV1 on _Act0ShellPreviewScreenV1State {
     Act0ShellStateV1 state, {
     required _Act0DebugRepairProofOutcomeV1 outcome,
   }) {
-    _resetDebugSurfaceChrome();
-    final world = state.worldById('world_1');
-    final sourceLesson = _lessonById(world.lessons, 'fold_check_call_raise');
-    final sourceTask = _taskById(sourceLesson, 'actions_legal_context');
-    final missedOption = sourceTask.runner.options
-        .cast<Act0RunnerOptionV1?>()
-        .firstWhere(
-          (option) =>
-              option != null && option.quality == Act0FeedbackQualityV1.wrong,
-          orElse: () => sourceTask.runner.options.isEmpty
-              ? null
-              : sourceTask.runner.options.first,
-        );
-    final betterOption = sourceTask.runner.options
-        .cast<Act0RunnerOptionV1?>()
-        .firstWhere(
-          (option) => option != null && option.isCorrect,
-          orElse: () => missedOption,
-        );
-    if (missedOption == null || betterOption == null) {
+    final mistake = _seedDebugDay2OpenRepairStateV1(
+      state,
+      recordCanonicalMissWitness: true,
+    );
+    if (mistake == null) {
       _applyDebugHomeSurface();
       return;
     }
-    _storeOpenRepairIntentForMissV1(
-      sourceWorldId: world.worldId,
-      sourceLessonId: sourceLesson.lessonId,
-      sourceTaskId: sourceTask.taskId,
-      runner: sourceTask.runner,
-      option: missedOption,
-    );
-    final mistake = Act0MistakeCardV1(
-      taskId: sourceTask.taskId,
-      lessonId: sourceLesson.lessonId,
-      worldId: world.worldId,
-      title: _localizedTaskTitleV1(sourceTask),
-      weaknessLabel: _categoryForLesson(sourceLesson.lessonId),
-      selectedOptionId: missedOption.id,
-      selectedLabel: missedOption.label,
-      betterLabel: betterOption.betterAnswerLabel,
-      reason: missedOption.feedbackReason,
-      attempts: 1,
-      contextLabels: _repairContextLabels(sourceTask.runner, missedOption),
-      repairActionLabel: _repairActionLabel(sourceTask),
-    );
+    final world = state.worldById('world_1');
     _startMistakeRepair(
       world,
       mistake,
@@ -503,7 +468,10 @@ extension _PreviewDebugSurfacesV1 on _Act0ShellPreviewScreenV1State {
     _selectedOptionId = selectedOption.id;
   }
 
-  Act0MistakeCardV1? _seedDebugDay2OpenRepairStateV1(Act0ShellStateV1 state) {
+  Act0MistakeCardV1? _seedDebugDay2OpenRepairStateV1(
+    Act0ShellStateV1 state, {
+    bool recordCanonicalMissWitness = false,
+  }) {
     _resetDebugSurfaceChrome();
     final world = state.worldById('world_1');
     final sourceLesson = _lessonById(world.lessons, 'fold_check_call_raise');
@@ -562,6 +530,45 @@ extension _PreviewDebugSurfacesV1 on _Act0ShellPreviewScreenV1State {
       lastRecheckSequence: 0,
       successfulRecheckCount: 0,
     );
+    if (recordCanonicalMissWitness) {
+      _startLearningEvidenceRunV1(
+        worldId: world.worldId,
+        lessonId: sourceLesson.lessonId,
+        runKind: 'lesson',
+        startedBy: 'debug_capture_fixture',
+      );
+      _ensureActiveSessionIdentityV1(
+        worldId: world.worldId,
+        lessonId: sourceLesson.lessonId,
+      );
+      final intent = _openRepairIntentBySourceTaskId[sourceTask.taskId];
+      if (intent == null) return null;
+      _recordCanonicalRepairDecisionV1(
+        Act0CompletedDecisionV1(
+          attemptKey:
+              'v1|${world.worldId}|${sourceLesson.lessonId}|'
+              '${sourceTask.taskId}|actionList|${missedOption.id}|'
+              '${_latestEvidenceOrderV1() + 1}',
+          worldId: world.worldId,
+          lessonId: sourceLesson.lessonId,
+          taskId: sourceTask.taskId,
+          sourceTaskId: sourceTask.taskId,
+          decisionKind: Act0CompletedDecisionKindV1.actionList,
+          selectedId: missedOption.id,
+          expectedId: betterOption.id,
+          isCorrect: false,
+          decisionTimeBucket: '3_to_10s',
+          taskFamily: sourceTask.resolvedTaskFamily,
+          resultKind: intent.result,
+          errorType: intent.errorType,
+          skillAtomId: intent.skillAtomId,
+          repairFocusId: intent.missedSignalId,
+          missedSignalId: intent.missedSignalId,
+          assistanceKind: Act0DecisionAssistanceV1.none,
+        ),
+        selectedTask: sourceTask,
+      );
+    }
     return record.toCard(
       repairActionLabelOverride: _repairIntentSurfaceCopyLineV1(
         sourceTask.taskId,
