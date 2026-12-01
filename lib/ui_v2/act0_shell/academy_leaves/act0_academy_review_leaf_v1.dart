@@ -1,4 +1,5 @@
 import '../skin/act0_skin_components_v1.dart';
+import '../skin/act0_skin_tokens_v1.dart';
 import 'act0_academy_home_leaf_v1.dart';
 import '../act0_club_night_components_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_leak_dashboard_v1.dart';
@@ -124,6 +125,7 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
       ...input.openMistakes.where((mistake) => mistake != repeat),
     ];
     final featured = mistakes.firstOrNull;
+    final hasSourceAction = input.nextAction != null;
     final due = input.dueItems;
     final dueFirst = due.firstOrNull;
     final pastRepair = input.pastRepairs.isNotEmpty;
@@ -161,22 +163,7 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
           if (input.nextAction case final action?)
             Act0AcademyNextActionCardV1(action: action),
           if (input.reasonRepairs case final repairs?) repairs,
-          if (input.onOpenAttempts != null)
-            Act0SkinListRowV1(
-              controlKey: const Key('act0_review_open_attempts'),
-              title: 'Attempt archive',
-              kind: Act0SkinListRowKindV1.retry,
-              dark: true,
-              onTap: input.onOpenAttempts,
-            ),
-          if (input.onOpenOwnHands != null)
-            Act0SkinListRowV1(
-              controlKey: const Key('act0_review_open_own_hands'),
-              title: 'Own hands',
-              kind: Act0SkinListRowKindV1.hand,
-              dark: true,
-              onTap: input.onOpenOwnHands,
-            ),
+          const SizedBox(height: Act0SkinTokensV1.gapMd),
           Padding(
             padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
             child: Column(
@@ -191,7 +178,7 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
                         '${mistakes.length}',
                         key: const Key('act0_academy_review_leaf_open_count'),
                         style: const TextStyle(
-                          color: _aqua,
+                          color: Act0AcademyLeafPaletteV1.repair,
                           fontSize: 44,
                           height: 1.1,
                           fontWeight: FontWeight.w700,
@@ -241,7 +228,8 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
               ],
             ),
           ),
-          if (featured != null) _featuredCard(featured),
+          if (featured != null)
+            _featuredCard(featured, primary: !hasSourceAction),
           if (mistakes.length > 1) ...[
             const SizedBox(height: 12),
             _eyebrow('OTHER MISTAKES TO REVIEW', color: _muted),
@@ -249,6 +237,22 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
             for (var i = 1; i < mistakes.length; i++)
               _mistakeRow(mistakes[i], number: i + 1),
           ],
+          if (input.onOpenAttempts != null)
+            Act0SkinListRowV1(
+              controlKey: const Key('act0_review_open_attempts'),
+              title: 'Attempt archive',
+              kind: Act0SkinListRowKindV1.retry,
+              dark: true,
+              onTap: input.onOpenAttempts,
+            ),
+          if (input.onOpenOwnHands != null)
+            Act0SkinListRowV1(
+              controlKey: const Key('act0_review_open_own_hands'),
+              title: 'Own hands',
+              kind: Act0SkinListRowKindV1.hand,
+              dark: true,
+              onTap: input.onOpenOwnHands,
+            ),
           if (showFocus) ...[
             const SizedBox(height: 16),
             _cta(
@@ -257,7 +261,10 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
                   ? 'Reinforce this read'
                   : 'Resume this focus',
               primary:
-                  featured == null && due.isEmpty && input.savedChecks.isEmpty,
+                  !hasSourceAction &&
+                  featured == null &&
+                  due.isEmpty &&
+                  input.savedChecks.isEmpty,
               onPressed: input.onOpenRecommendedAction,
             ),
           ],
@@ -296,7 +303,7 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
                     _cta(
                       key: const Key('act0_academy_review_leaf_start_due'),
                       label: 'Start review',
-                      primary: featured == null,
+                      primary: !hasSourceAction && featured == null,
                       onPressed: input.onStartDueReview == null
                           ? null
                           : () => input.onStartDueReview!(dueFirst),
@@ -372,12 +379,18 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
               ),
             ),
           ],
-          if (featured == null && input.onOpenLearn != null) ...[
+          if (featured == null &&
+              !hasSourceAction &&
+              input.onOpenLearn != null) ...[
             const SizedBox(height: 16),
             _cta(
               key: const Key('act0_academy_review_leaf_learn'),
               label: 'Continue learning',
-              primary: due.isEmpty && input.savedChecks.isEmpty && !showFocus,
+              primary:
+                  !hasSourceAction &&
+                  due.isEmpty &&
+                  input.savedChecks.isEmpty &&
+                  !showFocus,
               onPressed: input.onOpenLearn,
             ),
           ],
@@ -386,11 +399,12 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
     );
   }
 
-  Widget _featuredCard(Act0MistakeCardV1 mistake) => Act0AcademyLeafSurfaceV1(
-    key: const Key('act0_academy_review_leaf_featured'),
-    emphasized: true,
-    child: Padding(
-      padding: const EdgeInsets.all(18),
+  Widget _featuredCard(Act0MistakeCardV1 mistake, {required bool primary}) {
+    const key = Key('act0_academy_review_leaf_featured');
+    final content = Padding(
+      padding: primary
+          ? const EdgeInsets.all(18)
+          : const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -439,14 +453,22 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
           _cta(
             key: const Key('act0_academy_review_leaf_repair_cta'),
             label: 'Review this mistake',
+            primary: primary,
             onPressed: input.onRepairMistake == null
                 ? null
                 : () => input.onRepairMistake!(mistake),
           ),
         ],
       ),
-    ),
-  );
+    );
+    return primary
+        ? Act0AcademyLeafSurfaceV1(key: key, emphasized: true, child: content)
+        : DecoratedBox(
+            key: key,
+            decoration: Act0AcademyLeafPaletteV1.sectionRule,
+            child: content,
+          );
+  }
 
   Widget _mistakeRow(
     Act0MistakeCardV1 mistake, {
@@ -543,8 +565,10 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
       key: key,
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: primary ? _aqua : const Color(0xFF0B3439),
-        foregroundColor: primary ? Act0AcademyLeafPaletteV1.ink : _text,
+        backgroundColor: primary
+            ? Act0SkinTokensV1.accent
+            : Act0AcademyLeafPaletteV1.inkRaised,
+        foregroundColor: primary ? Act0SkinTokensV1.onAccent : _text,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: primary ? BorderSide.none : const BorderSide(color: _rule),
@@ -562,7 +586,7 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
           const SizedBox(width: 8),
           Act0AcademyLeafGlyphV1(
             kind: Act0AcademyLeafGlyphKindV1.forward,
-            color: primary ? Act0AcademyLeafPaletteV1.ink : _text,
+            color: primary ? Act0SkinTokensV1.onAccent : _text,
             size: 22,
           ),
         ],

@@ -31,10 +31,12 @@ class _Act0TableV1 extends StatelessWidget {
     this.cameraStageSize,
     this.lockSharedActiveTableGeometry = false,
     this.integratedPerspectivePrototype = false,
+    this.academyFallback = false,
     this.sceneRegistration,
   });
 
   final Act0SceneRegistrationV1? sceneRegistration;
+  final bool academyFallback;
   final Act0TableStateV1 table;
   final List<String> highlightedCardIds;
   final String interactiveCalloutLabel;
@@ -307,6 +309,7 @@ class _Act0TableV1 extends StatelessWidget {
                     integratedPerspective: integratedPerspectivePrototype,
                     refined: refined,
                     heroAnchor: heroSceneSlot?.plateAnchor,
+                    academyFallback: academyFallback,
                   ),
                   Center(
                     child: Transform.translate(
@@ -428,6 +431,9 @@ class _Act0TableV1 extends StatelessWidget {
             if (!integratedPerspectivePrototype) {
               return tableBody;
             }
+            if (academyFallback) {
+              return skin.proceduralRail(tableBody);
+            }
             return ValueListenableBuilder<bool>(
               valueListenable:
                   Act0SceneHybridShellRegistryV1.shellStore.readyNotifier,
@@ -546,13 +552,13 @@ class _Act0TableV1 extends StatelessWidget {
           // `else` branch keeps the pre-existing flat layer for the non-camera
           // preview surface \u2014 it is not an A/B spatial-family switch; there is
           // one production spatial family (V2).
-          if (cameraStageSize != null)
+          if (!academyFallback && cameraStageSize != null)
             tieredOpponentPlane(
               cameraStageSize,
               Act0SceneTieredPlaneV1.back,
               const Key('act0_scene_player_volume_plane'),
             )
-          else
+          else if (!academyFallback)
             Positioned.fill(
               child: Act0SceneRecedeMotionV1(
                 motion: sceneMotion,
@@ -565,13 +571,13 @@ class _Act0TableV1 extends StatelessWidget {
               ),
             ),
           scene,
-          if (cameraStageSize != null)
+          if (!academyFallback && cameraStageSize != null)
             tieredOpponentPlane(
               cameraStageSize,
               Act0SceneTieredPlaneV1.front,
               const Key('act0_scene_player_front_plane'),
             ),
-          if (heroSceneSlot != null)
+          if (!academyFallback && heroSceneSlot != null)
             Positioned.fill(
               child: Act0SceneRecedeMotionV1(
                 motion: sceneMotion,
@@ -615,23 +621,92 @@ class _Act0TableV1 extends StatelessWidget {
     final repairCallout = table.focusCalloutLabel.isNotEmpty
         ? table.focusCalloutLabel
         : interactiveCalloutLabel;
+    bool ordinaryCueLabel(String value) =>
+        value.isNotEmpty &&
+        value != 'Blinds posted' &&
+        value != 'Action on hero';
+    final showsRepairCallout = showRepairCallout && repairCallout.isNotEmpty;
+    final cueLabel = showsRepairCallout ? repairCallout : label;
+    final heroCardsOwnClue =
+        attention?.phase == Act0SceneAttentionPhaseV1.theory &&
+        (cueLabel == 'Your cards' || cueLabel == 'Your private cards') &&
+        table.heroCards.isNotEmpty &&
+        highlightedCardIds.every((id) => id.startsWith('hero_'));
     final showClue =
+        !heroCardsOwnClue &&
         (showFocusBadge || _isSafePriorActionTableCueV1(label)) &&
-        label.isNotEmpty &&
-        label != 'Blinds posted' &&
-        label != 'Action on hero';
+        ordinaryCueLabel(label);
     final slots = geometry.seatAnchors
         .map(geometry.normalizedViewportPoint)
         .toList();
+    final identitySlots = [
+      for (var i = 0; i < seats.length; i++) geometry.seatIdentityPoint(i),
+    ];
+    final farOpponent = geometry.registeredCardClearance && seats.length == 6
+        ? seats[3]
+        : null;
+    // A far posted blind and the ordinary two-line clue share the narrow
+    // upper-center lane. Moving the commitment upward would cover its own
+    // cards on compact phones. Reserve the empty preflop board lane for the
+    // cue/street pair using the source cue's existing eligibility, even when
+    // the cue is temporarily hidden; keep repair/late/completion modes and
+    // every card, commitment and pot anchor unchanged.
+    final reservePreflopCueLane =
+        !geometry.masterTable &&
+        farOpponent != null &&
+        !farOpponent.isHero &&
+        farOpponent.isOccupied &&
+        !farOpponent.isFolded &&
+        farOpponent.bet?.kind == Act0SeatBetKindV1.post &&
+        table.boardCards.isEmpty &&
+        table.streetLabel == 'Preflop' &&
+        (streetLabelOverride ?? table.streetLabel) == 'Preflop' &&
+        ordinaryCueLabel(table.centerLabel.trim()) &&
+        completionSummary == null &&
+        lateRouteSignal == null &&
+        !(showRepairCallout && repairCallout.isNotEmpty);
+    final cueLaneOffset = reservePreflopCueLane
+        ? const Offset(0, 15)
+        : Offset.zero;
+    final farRevealedHeadsUp =
+        farOpponent != null &&
+        !farOpponent.isHero &&
+        farOpponent.isOccupied &&
+        farOpponent.isInHand &&
+        !farOpponent.isFolded &&
+        farOpponent.cardsVisibleMode == Act0CardsVisibleModeV1.faceUp &&
+        farOpponent.holeCards.length == 2 &&
+        // Both neighboring slots must be folded, not merely absent from the
+        // live count. No stale side commitment can occupy the clearance.
+        seats[2].isFolded &&
+        seats[4].isFolded &&
+        seats
+                .where(
+                  (seat) => seat.isOccupied && seat.isInHand && !seat.isFolded,
+                )
+                .length ==
+            2;
     final commitments = [
       for (var i = 0; i < seats.length; i++)
         Act0SceneCommitmentAnchorV1(
           seatId: seats[i].seatId,
-          anchor: geometry.normalizedViewportPoint(geometry.betAnchors[i]),
+          anchor: geometry.commitmentPoint(
+            i,
+            farRevealedHeadsUp: farRevealedHeadsUp,
+            bet: active == seats[i].seatId
+                ? betOverride ?? seats[i].bet
+                : seats[i].bet,
+            isSmallBlindSeat: seats[i].isSmallBlind,
+          ),
         ),
     ];
-    Widget at(String key, Offset anchor, Widget child) {
-      final point = geometry.map(anchor);
+    Widget at(
+      String key,
+      Offset anchor,
+      Widget child, {
+      Offset logicalOffset = Offset.zero,
+    }) {
+      final point = geometry.map(anchor) + logicalOffset;
       return Positioned(
         left: point.dx,
         top: point.dy,
@@ -658,30 +733,41 @@ class _Act0TableV1 extends StatelessWidget {
       final width =
           geometry.referenceWidth *
           (hero ? geometry.heroCardWidth : geometry.opponentCardWidth);
+      final faces = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < visible.length; i++) ...[
+            Transform.rotate(
+              angle: hero
+                  ? (i == 0 ? -geometry.heroCardTilt : geometry.heroCardTilt)
+                  : 0,
+              child: back
+                  ? skin.cardBack()
+                  : skin.cardFace(
+                      card: visible[i],
+                      cardId: hero ? 'hero_$i' : '${seat.seatId}_$i',
+                      highlighted: highlightedCardIds.contains(
+                        hero ? 'hero_$i' : '${seat.seatId}_$i',
+                      ),
+                    ),
+            ),
+            if (i < visible.length - 1) const SizedBox(width: 4),
+          ],
+        ],
+      );
       return Transform.scale(
         scale: width / (back ? 22 : Act0ShellTokensV1.heroCardWidth),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < visible.length; i++) ...[
-              Transform.rotate(
-                angle: hero
-                    ? (i == 0 ? -geometry.heroCardTilt : geometry.heroCardTilt)
-                    : 0,
-                child: back
-                    ? skin.cardBack()
-                    : skin.cardFace(
-                        card: visible[i],
-                        cardId: hero ? 'hero_$i' : '${seat.seatId}_$i',
-                        highlighted: highlightedCardIds.contains(
-                          hero ? 'hero_$i' : '${seat.seatId}_$i',
-                        ),
-                      ),
-              ),
-              if (i < visible.length - 1) const SizedBox(width: 4),
-            ],
-          ],
-        ),
+        child: hero && heroCardsOwnClue
+            ? DecoratedBox(
+                key: const Key('act0_f7_hero_cards_clue'),
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: Border.all(color: act0MasterTableAccentSoftV1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: faces,
+              )
+            : faces,
       );
     }
 
@@ -735,12 +821,13 @@ class _Act0TableV1 extends StatelessWidget {
             onChooseSeat: onChooseSeat,
             tableWidth: geometry.viewport.width,
             tableHeight: geometry.viewport.height,
-            seatSlots: slots,
+            seatSlots: identitySlots,
             visualVariant: visualVariant,
             identityPolicy: identityPolicy,
             showCards: false,
             showDealerMarker: false,
             registeredScene: true,
+            masterTable: geometry.masterTable,
           ),
           at(
             'act0_f7_dealer_anchor_${seats[i].seatId}',
@@ -819,48 +906,55 @@ class _Act0TableV1 extends StatelessWidget {
             ).toUpperCase(),
             compact: true,
           ),
+          logicalOffset: cueLaneOffset,
         ),
-        at(
-          'act0_f7_pot_price',
-          geometry.potAnchor,
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: geometry.referenceWidth * (hasPrice ? .60 : .23),
-            ),
-            // The fixed rail between board and hero has room for one row.
-            // Allow long values to wrap within their own pill.
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: skin.potLabel(
-                    key: const Key('act0_shell_wave1_pot_priority_stat'),
-                    legacyKey: const Key('act0_shell_center_pot_stat'),
-                    label: act0RuntimeLocalizedPotLabelV1(
-                      context,
-                      potLabelOverride ?? table.potLabel,
+        if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty || hasPrice)
+          at(
+            'act0_f7_pot_price',
+            geometry.potAnchor,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: geometry.potLaneWidth(hasPrice),
+              ),
+              // The fixed rail between board and hero has room for one row.
+              // Allow long values to wrap within their own pill.
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty)
+                    Flexible(
+                      child: skin.potLabel(
+                        key: const Key('act0_shell_wave1_pot_priority_stat'),
+                        legacyKey: const Key('act0_shell_center_pot_stat'),
+                        label: act0RuntimeLocalizedPotLabelV1(
+                          context,
+                          potLabelOverride ?? table.potLabel,
+                        ),
+                        tone: Act0ShellTokensV1.gold,
+                        compact: true,
+                        pulse: table.actionTrail.isNotEmpty,
+                      ),
                     ),
-                    tone: Act0ShellTokensV1.gold,
-                    compact: true,
-                    pulse: table.actionTrail.isNotEmpty,
-                  ),
-                ),
-                if (hasPrice) ...[
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: skin.potLabel(
-                      key: const Key('act0_shell_wave1_price_priority_stat'),
-                      legacyKey: const Key('act0_shell_center_to_call_stat'),
-                      label: act0RuntimeLocalizedToCallLabelV1(context, price),
-                      tone: Act0ShellTokensV1.info,
-                      compact: true,
+                  if (hasPrice) ...[
+                    if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty)
+                      const SizedBox(width: 5),
+                    Flexible(
+                      child: skin.potLabel(
+                        key: const Key('act0_shell_wave1_price_priority_stat'),
+                        legacyKey: const Key('act0_shell_center_to_call_stat'),
+                        label: act0RuntimeLocalizedToCallLabelV1(
+                          context,
+                          price,
+                        ),
+                        tone: Act0ShellTokensV1.info,
+                        compact: true,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        ),
         if (completionSummary != null)
           at(
             'act0_shell_completion_reward_lane',
@@ -872,25 +966,28 @@ class _Act0TableV1 extends StatelessWidget {
           )
         else if (lateRouteSignal != null ||
             showClue ||
-            (showRepairCallout && repairCallout.isNotEmpty))
+            (showsRepairCallout && !heroCardsOwnClue))
           at(
             'act0_f7_clue',
             geometry.clueAnchor,
-            SizedBox(
-              width: geometry.referenceWidth * .245,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth:
+                    geometry.referenceWidth *
+                    (geometry.masterTable ? .44 : .245),
+              ),
               child: lateRouteSignal != null
                   ? _LateRouteCenterSignalV1(signal: lateRouteSignal!)
                   : _CenterSignalAnchorV1(
                       label: act0RuntimeLocalizedCenterLabelV1(
                         context,
-                        showRepairCallout && repairCallout.isNotEmpty
-                            ? repairCallout
-                            : label,
+                        cueLabel,
                       ),
                       compact: true,
                       clueMotion: attention,
                     ),
             ),
+            logicalOffset: cueLaneOffset,
           ),
       ],
     );
@@ -1299,6 +1396,12 @@ class _CenterPotV1 extends StatelessWidget {
         .trim();
     final usesCompactCenterSafeLane =
         refined && table.density == Act0TableDensityV1.compactLesson;
+    final farSeatHasBet =
+        table.seats.length == 6 &&
+        _visualSeatOrder(table.seats)[3].bet != null &&
+        !_visualSeatOrder(table.seats)[3].isFolded;
+    final placeLateSignalBelowPot =
+        lateRouteSignal != null && table.boardCards.isNotEmpty && farSeatHasBet;
     final centerCard = Container(
       key: const Key('act0_shell_center_info_card'),
       width: refined ? 182 : Act0ShellTokensV1.centerInfoWidth,
@@ -1322,7 +1425,12 @@ class _CenterPotV1 extends StatelessWidget {
                   key: const Key('act0_shell_wave1b_status_lane'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (lateRouteSignal != null) ...[
+                    if (placeLateSignalBelowPot) ...[
+                      // Reserve the top lane for slot-3's live bet chip so both
+                      // TURN and the board stay clear while the W12 badge sits
+                      // below the pot.
+                      const SizedBox(height: 30),
+                    ] else if (lateRouteSignal != null) ...[
                       _LateRouteCenterSignalV1(signal: lateRouteSignal!),
                     ] else if (shouldShowFocusBadge) ...[
                       _CenterSignalAnchorV1(
@@ -1346,7 +1454,9 @@ class _CenterPotV1 extends StatelessWidget {
                   spacing: 5,
                   runSpacing: 3,
                   children: [
-                    if (lateRouteSignal != null) ...[
+                    if (placeLateSignalBelowPot) ...[
+                      const SizedBox(height: 30),
+                    ] else if (lateRouteSignal != null) ...[
                       _LateRouteCenterSignalV1(signal: lateRouteSignal!),
                     ] else if (shouldShowFocusBadge) ...[
                       _CenterSignalAnchorV1(
@@ -1385,36 +1495,44 @@ class _CenterPotV1 extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 6),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 5,
-            runSpacing: 3,
-            children: [
-              skin.potLabel(
-                key: const Key('act0_shell_wave1_pot_priority_stat'),
-                legacyKey: const Key('act0_shell_center_pot_stat'),
-                label: act0RuntimeLocalizedPotLabelV1(
-                  context,
-                  potLabelOverride ?? table.potLabel,
-                ),
-                tone: Act0ShellTokensV1.gold,
-                compact: refined,
-                pulse: table.actionTrail.isNotEmpty,
-              ),
-              if (resolvedToCallLabel.isNotEmpty)
-                skin.potLabel(
-                  key: const Key('act0_shell_wave1_price_priority_stat'),
-                  legacyKey: const Key('act0_shell_center_to_call_stat'),
-                  label: act0RuntimeLocalizedToCallLabelV1(
-                    context,
-                    resolvedToCallLabel,
+          if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty ||
+              resolvedToCallLabel.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 5,
+              runSpacing: 3,
+              children: [
+                if ((potLabelOverride ?? table.potLabel).trim().isNotEmpty)
+                  skin.potLabel(
+                    key: const Key('act0_shell_wave1_pot_priority_stat'),
+                    legacyKey: const Key('act0_shell_center_pot_stat'),
+                    label: act0RuntimeLocalizedPotLabelV1(
+                      context,
+                      potLabelOverride ?? table.potLabel,
+                    ),
+                    tone: Act0ShellTokensV1.gold,
+                    compact: refined,
+                    pulse: table.actionTrail.isNotEmpty,
                   ),
-                  tone: Act0ShellTokensV1.info,
-                  compact: refined,
-                ),
-            ],
-          ),
+                if (resolvedToCallLabel.isNotEmpty)
+                  skin.potLabel(
+                    key: const Key('act0_shell_wave1_price_priority_stat'),
+                    legacyKey: const Key('act0_shell_center_to_call_stat'),
+                    label: act0RuntimeLocalizedToCallLabelV1(
+                      context,
+                      resolvedToCallLabel,
+                    ),
+                    tone: Act0ShellTokensV1.info,
+                    compact: refined,
+                  ),
+              ],
+            ),
+          ],
+          if (placeLateSignalBelowPot) ...[
+            const SizedBox(height: 3),
+            _LateRouteCenterSignalV1(signal: lateRouteSignal!),
+          ],
         ],
       ),
     );
@@ -1779,6 +1897,7 @@ class _SeatPlacementV1 extends StatelessWidget {
     this.showCards = true,
     this.showDealerMarker = true,
     this.registeredScene = false,
+    this.masterTable = false,
   });
 
   final int slot;
@@ -1799,7 +1918,7 @@ class _SeatPlacementV1 extends StatelessWidget {
   final Act0TableIdentityPolicyV1 identityPolicy;
   final bool depthTieredPrototype;
   final bool compactInformativeColumn;
-  final bool showCards, showDealerMarker, registeredScene;
+  final bool showCards, showDealerMarker, registeredScene, masterTable;
 
   @override
   Widget build(BuildContext context) {
@@ -1828,6 +1947,7 @@ class _SeatPlacementV1 extends StatelessWidget {
             showCards: showCards,
             showDealerMarker: showDealerMarker,
             registeredScene: registeredScene,
+            masterTable: masterTable,
             compactInformativeColumn: compactInformativeColumn,
             seat: seat,
             heroCards: heroCards,
@@ -1846,6 +1966,54 @@ class _SeatPlacementV1 extends StatelessWidget {
             compact: slot != 0,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Fixed soft masks over the photographed cast. Source fold state controls
+/// only opacity. Live commitments, names and cards are painted above them.
+class _R58FoldedPortraitsV1 extends StatelessWidget {
+  const _R58FoldedPortraitsV1({
+    required this.registration,
+    required this.seats,
+  });
+
+  final Act0SceneRegistrationV1 registration;
+  final List<Act0SeatStateV1> seats;
+
+  @override
+  Widget build(BuildContext context) {
+    final sourceSize = registration.profile.sourceSize;
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          for (var index = 1; index < seats.length; index++)
+            if (seats[index].isFolded || !seats[index].isInHand)
+              Positioned.fromRect(
+                rect: registration.mapRect(
+                  Rect.fromLTRB(
+                    act0R58PortraitRegionsV1[index].left / sourceSize.width,
+                    act0R58PortraitRegionsV1[index].top / sourceSize.height,
+                    act0R58PortraitRegionsV1[index].right / sourceSize.width,
+                    act0R58PortraitRegionsV1[index].bottom / sourceSize.height,
+                  ),
+                ),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      radius: .48,
+                      colors: [
+                        act0MasterTableFoldedDimCoreV1,
+                        act0MasterTableFoldedDimMidV1,
+                        act0MasterTableBackdropTransparentV1,
+                      ],
+                      stops: [0, .48, 1],
+                    ),
+                  ),
+                ),
+              ),
+        ],
       ),
     );
   }

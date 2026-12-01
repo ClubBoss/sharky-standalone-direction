@@ -140,83 +140,260 @@ extension _PreviewW1RulesV1 on _Act0ShellPreviewScreenV1State {
       );
     } else if (result != null) {
       final missed = view.missed;
+      final missedTopics = missed.map((question) => question.topic).toSet();
       body = Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+        padding: const EdgeInsets.fromLTRB(
+          Act0SkinTokensV1.screenGutter,
+          Act0SkinTokensV1.gapMd,
+          Act0SkinTokensV1.screenGutter,
+          Act0SkinTokensV1.gapLg,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Act0ShellRouteHeaderV1(
-              title: 'Your start',
+            Act0SkinScreenHeaderV1(
               onBack: _closeW1RulesCheckV1,
+              title: 'Your start',
             ),
-            const SizedBox(height: 8),
-            Text(
-              result.passed
-                  ? 'W1 passed by test. You start at W2.'
-                  : 'Start with W1.',
-              style: Act0ShellTokensV1.body,
-            ),
-            if (missed.isNotEmpty && !result.passed) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Focus: ${missed.map((question) => question.topic).toSet().join(', ')}',
-                style: Act0ShellTokensV1.body,
+            const SizedBox(height: Act0SkinTokensV1.gapMd),
+            Container(
+              padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
+              decoration: Act0SkinTokensV1.cardDecoration(
+                color: Act0SkinTokensV1.academyRaised,
+                borderColor: result.passed
+                    ? Act0SkinTokensV1.ok.withValues(alpha: 0.45)
+                    : Act0SkinTokensV1.academyLine,
               ),
-            ],
-            const SizedBox(height: 8),
-            Text('${result.score} of ${view.total} correct'),
-            const SizedBox(height: 12),
-            Expanded(
-              child: ListView.separated(
-                itemCount: missed.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (_, index) {
-                  final question = missed[index];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(question.topic, style: Act0ShellTokensV1.label),
-                      Text(question.reason, style: Act0ShellTokensV1.body),
-                    ],
-                  );
-                },
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Act0SkinSharkyExpressionV1(
+                    moment: result.passed
+                        ? Act0SkinSharkyMomentV1.milestone
+                        : Act0SkinSharkyMomentV1.hint,
+                    useApprovedReaction: true,
+                    size: 52,
+                  ),
+                  const SizedBox(width: Act0SkinTokensV1.gapMd),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          result.passed
+                              ? 'W1 passed by test. You start at W2.'
+                              : 'Start with W1.',
+                          style: Act0SkinTokensV1.headline.copyWith(
+                            color: Act0SkinTokensV1.academyOnSurface,
+                          ),
+                        ),
+                        const SizedBox(height: Act0SkinTokensV1.gapXs),
+                        Text(
+                          '${result.score} of ${view.total} correct',
+                          style: Act0SkinTokensV1.secondary.copyWith(
+                            color: result.passed
+                                ? Act0SkinTokensV1.ok
+                                : Act0SkinTokensV1.academyAccentSoft,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (missed.isNotEmpty && !result.passed) ...[
+                          const SizedBox(height: Act0SkinTokensV1.gapSm),
+                          Text(
+                            missedTopics.length <= 3
+                                ? 'Focus: ${missedTopics.join(', ')}'
+                                : '${missedTopics.length} topics to build in World 1',
+                            style: Act0SkinTokensV1.secondary.copyWith(
+                              color: Act0SkinTokensV1.academyMuted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            FilledButton(
-              key: const Key('act0_shell_w1_rules_continue'),
+            const SizedBox(height: Act0SkinTokensV1.gapMd),
+            if (missed.isEmpty)
+              const Spacer()
+            else
+              Expanded(
+                child: ListView.separated(
+                  itemCount: missed.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: Act0SkinTokensV1.gapSm),
+                  itemBuilder: (_, index) {
+                    final question = missed[index];
+                    return Container(
+                      padding: const EdgeInsets.all(Act0SkinTokensV1.gapMd),
+                      decoration: Act0SkinTokensV1.cardDecoration(
+                        color: Act0SkinTokensV1.academyRaised,
+                        borderColor: Act0SkinTokensV1.academyLine,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            question.topic,
+                            style: Act0SkinTokensV1.sectionLabel.copyWith(
+                              color: Act0SkinTokensV1.academyAccentSoft,
+                            ),
+                          ),
+                          const SizedBox(height: Act0SkinTokensV1.gapXs),
+                          Text(
+                            question.reason,
+                            style: Act0SkinTokensV1.secondary.copyWith(
+                              color: Act0SkinTokensV1.academyOnSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: Act0SkinTokensV1.gapMd),
+            Act0SkinPrimaryButtonV1(
+              controlKey: const Key('act0_shell_w1_rules_continue'),
               onPressed: () => _openRulesStartLessonV1(view.landingWorldId),
-              child: Text(result.passed ? 'Start World 2' : 'Start World 1'),
+              label: result.passed ? 'Start World 2' : 'Start World 1',
             ),
           ],
         ),
       );
     } else {
-      body = Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Sharky Poker', style: Act0ShellTokensV1.sectionTitle),
-              const SizedBox(height: 24),
-              FilledButton(
-                key: const Key('act0_shell_w1_start_basics'),
-                onPressed: () => _openRulesStartLessonV1('world_1'),
-                child: const Text('Start with the basics'),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton(
-                key: const Key('act0_shell_w1_start_check'),
-                onPressed: _beginW1RulesCheckV1,
-                child: const Text(
-                  'I already play — take the 10-question rules check',
+      body = LayoutBuilder(
+        builder: (context, viewport) {
+          final largeText = MediaQuery.textScalerOf(context).scale(16) >= 20;
+          final photoHeight = (viewport.maxHeight * (largeText ? .25 : .41))
+              .clamp(120.0, 320.0);
+          return SingleChildScrollView(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ExcludeSemantics(
+                      child: SizedBox(
+                        height: photoHeight,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              act0AcademyLeafLoungeBackdropAssetV1,
+                              fit: BoxFit.cover,
+                              alignment: const Alignment(.78, .52),
+                              errorBuilder: (_, _, _) => const ColoredBox(
+                                color: Act0SkinTokensV1.academyRaised,
+                              ),
+                            ),
+                            ColoredBox(
+                              color: Act0SkinTokensV1.academyBackground
+                                  .withValues(alpha: 115 / 255),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: Act0SkinTokensV1.gapMd,
+                              ),
+                              child: FittedBox(
+                                child: ClipRect(
+                                  child: Align(
+                                    alignment: const Alignment(0, -.12),
+                                    widthFactor: .59,
+                                    heightFactor: .79,
+                                    child: Image.asset(
+                                      Act0SkinTokensV1.sharkyHintAsset,
+                                      errorBuilder: (_, _, _) =>
+                                          const SizedBox.shrink(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  stops: [0.55, 1.0],
+                                  colors: [
+                                    Colors.transparent,
+                                    Act0SkinTokensV1.academyBackground,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Act0SkinTokensV1.gapXl,
+                        Act0SkinTokensV1.gapXs,
+                        Act0SkinTokensV1.gapXl,
+                        Act0SkinTokensV1.gapXl,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: const Text(
+                              'Sharky Poker',
+                              style: Act0SkinTokensV1.figure,
+                            ),
+                          ),
+                          const SizedBox(height: Act0SkinTokensV1.gapXl),
+                          Act0SkinPrimaryButtonV1(
+                            controlKey: const Key('act0_shell_w1_start_basics'),
+                            onPressed: () => _openRulesStartLessonV1('world_1'),
+                            label: 'Start with the basics',
+                          ),
+                          const SizedBox(height: Act0SkinTokensV1.gapSm),
+                          OutlinedButton(
+                            key: const Key('act0_shell_w1_start_check'),
+                            onPressed: _beginW1RulesCheckV1,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor:
+                                  Act0SkinTokensV1.academyOnSurface,
+                              minimumSize: const Size.fromHeight(
+                                Act0SkinTokensV1.minTouch,
+                              ),
+                              padding: const EdgeInsets.all(
+                                Act0SkinTokensV1.gapMd,
+                              ),
+                              side: const BorderSide(
+                                color: Act0SkinTokensV1.academyLine,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  Act0SkinTokensV1.radiusControl,
+                                ),
+                              ),
+                            ),
+                            child: const Text(
+                              'I already play — take the 10-question rules check',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: Act0SkinTokensV1.gapMd),
+                          const Text(
+                            'Stop any time, no penalty',
+                            textAlign: TextAlign.center,
+                            style: Act0SkinTokensV1.secondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 6),
-              Text('Stop any time, no penalty', style: Act0ShellTokensV1.muted),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       );
     }
     return Scaffold(

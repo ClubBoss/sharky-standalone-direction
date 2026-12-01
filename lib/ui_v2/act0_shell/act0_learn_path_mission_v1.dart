@@ -262,6 +262,7 @@ class _CurrentMissionCardV1 extends StatelessWidget {
     required this.lesson,
     required this.task,
     required this.stepIndex,
+    this.isResumedStep = false,
     required this.totalSteps,
     required this.detailMode,
     required this.firstLessonLanding,
@@ -271,6 +272,7 @@ class _CurrentMissionCardV1 extends StatelessWidget {
   final Act0LessonCardV1 lesson;
   final Act0LessonTaskV1 task;
   final int stepIndex;
+  final bool isResumedStep;
   final int totalSteps;
   final bool detailMode;
   final bool firstLessonLanding;
@@ -305,36 +307,77 @@ class _CurrentMissionCardV1 extends StatelessWidget {
               visualVariant: _missionVisualVariantForV1(lesson, task),
             ),
     );
-    return Act0SkinCardV1(
+    final discloseSupport =
+        !detailMode &&
+        onStart != null &&
+        !replay &&
+        (stepIndex > 1 || isResumedStep) &&
+        neutralTitle == null &&
+        lesson.phaseLabel != 'Practice';
+    final supportText = Text(
+      support,
+      key: const Key('act0_shell_current_mission_support'),
+      style: Act0SkinTokensV1.secondary,
+    );
+    return Container(
       key: detailMode
           ? const Key('act0_shell_lesson_detail_hero')
           : const Key('act0_shell_current_mission_card'),
-      emphasized: onStart != null,
+      padding: const EdgeInsets.all(Act0SkinTokensV1.cardPadding),
+      decoration: Act0SkinTokensV1.cardDecoration(
+        color: Act0SkinTokensV1.academyRaised,
+        borderColor: onStart != null
+            ? Act0SkinTokensV1.accentEdge
+            : Act0SkinTokensV1.academyLine,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _learnCopyV1(
-              context,
-              en: firstLessonLanding
-                  ? 'FIRST TABLE GUIDE'
-                  : detailMode
-                  ? 'Lesson read'
-                  : 'Learn route',
-              ru: detailMode ? 'Чтение урока' : 'Маршрут обучения',
-            ),
-            style: Act0SkinTokensV1.sectionLabel,
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 36),
+                child: Text(
+                  _learnCopyV1(
+                    context,
+                    en: firstLessonLanding
+                        ? 'FIRST TABLE GUIDE'
+                        : detailMode
+                        ? 'Lesson read'
+                        : 'Learn route',
+                    ru: detailMode ? 'Чтение урока' : 'Маршрут обучения',
+                  ),
+                  style: Act0SkinTokensV1.sectionLabel,
+                ),
+              ),
+              PositionedDirectional(
+                end: 0,
+                top: -4,
+                child: Act0AcademyLeafGlyphV1(
+                  kind: switch (_missionVisualVariantForV1(lesson, task)) {
+                    _MissionVisualVariantV1.cards =>
+                      Act0AcademyLeafGlyphKindV1.cards,
+                    _MissionVisualVariantV1.chips =>
+                      Act0AcademyLeafGlyphKindV1.chips,
+                    _MissionVisualVariantV1.table =>
+                      Act0AcademyLeafGlyphKindV1.table,
+                    _ => Act0AcademyLeafGlyphKindV1.learn,
+                  },
+                  color: Act0SkinTokensV1.academyAccentSoft,
+                  size: 28,
+                ),
+              ),
+            ],
           ),
           Text(
             act0AcademyLessonTitleV1(context, lesson),
             style: Act0SkinTokensV1.title,
           ),
-          const SizedBox(height: Act0SkinTokensV1.gapSm),
-          Text(
-            support,
-            key: const Key('act0_shell_current_mission_support'),
-            style: Act0SkinTokensV1.secondary,
-          ),
+          if (!discloseSupport) ...[
+            const SizedBox(height: Act0SkinTokensV1.gapSm),
+            supportText,
+          ],
           if (onStart != null && !replay) ...[
             const SizedBox(height: Act0SkinTokensV1.gapMd),
             KeyedSubtree(
@@ -366,10 +409,29 @@ class _CurrentMissionCardV1 extends StatelessWidget {
             onPressed: onStart,
             label: replay
                 ? _learnCopyV1(context, en: 'Replay', ru: 'Повторить')
-                : stepIndex > 1
+                : (stepIndex > 1 || isResumedStep)
                 ? _learnCopyV1(context, en: 'Continue', ru: 'Продолжить')
                 : _learnCopyV1(context, en: 'Start', ru: 'Начать'),
           ),
+          if (discloseSupport)
+            ExpansionTile(
+              key: const Key('act0_shell_current_mission_support_disclosure'),
+              tilePadding: EdgeInsets.zero,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              iconColor: Act0SkinTokensV1.academyMuted,
+              collapsedIconColor: Act0SkinTokensV1.academyMuted,
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              title: Text(
+                _learnCopyV1(
+                  context,
+                  en: 'About this step',
+                  ru: 'Об этом шаге',
+                ),
+                style: Act0SkinTokensV1.secondary,
+              ),
+              children: [supportText],
+            ),
         ],
       ),
     );

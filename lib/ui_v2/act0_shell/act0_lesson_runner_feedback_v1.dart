@@ -28,6 +28,7 @@ class Act0FeedbackShellV1 extends StatelessWidget {
     this.isLessonRetryFeedback = false,
     this.localizeW1Ctas = false,
     this.firstValueReceiptLine,
+    this.approvedReaction,
     this.repairReasonLine,
     this.repairResultReceiptLine,
     this.repairOutcomeProofLine,
@@ -75,6 +76,7 @@ class Act0FeedbackShellV1 extends StatelessWidget {
   final bool isLessonRetryFeedback;
   final bool localizeW1Ctas;
   final String? firstValueReceiptLine;
+  final Act0SkinSharkyMomentV1? approvedReaction;
   final String? repairReasonLine;
   final String? repairResultReceiptLine;
   final String? repairOutcomeProofLine;
@@ -233,7 +235,7 @@ class Act0FeedbackShellV1 extends StatelessWidget {
         ? Act0SkinSharkyMomentV1.mistake
         : isAssistedDecision && !isWrong
         ? Act0SkinSharkyMomentV1.hint
-        : null;
+        : approvedReaction;
     final showSharkyCompanion =
         sharkyMoment != null &&
         (!sceneOwnsFeedbackExplanation || isRecoveredSourceRecheck);
@@ -553,19 +555,39 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (showAnswerContrast) ...[
-                    Act0SkinAnswerOptionRowV1(
-                      compact: true,
-                      verdict: Act0SkinAnswerVerdictV1.notThisOne,
-                      label: missedAnswer,
+                    DecoratedBox(
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          left: BorderSide(
+                            color: Act0SkinTokensV1.academyLine,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          left: Act0SkinTokensV1.gapSm,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Act0SkinAnswerOptionRowV1(
+                              compact: true,
+                              verdict: Act0SkinAnswerVerdictV1.notThisOne,
+                              label: missedAnswer,
+                            ),
+                            const SizedBox(height: 2),
+                            Act0SkinAnswerOptionRowV1(
+                              compact: true,
+                              verdict: Act0SkinAnswerVerdictV1.better,
+                              verdictLabel: 'Right answer',
+                              label: bestAnswer,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 3),
-                    Act0SkinAnswerOptionRowV1(
-                      compact: true,
-                      verdict: Act0SkinAnswerVerdictV1.better,
-                      verdictLabel: 'Right answer',
-                      label: bestAnswer,
-                    ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 6),
                   ],
                   if (isAcceptable && bestAnswer.isNotEmpty) ...[
                     Act0SkinAnswerOptionRowV1(
@@ -652,6 +674,11 @@ class Act0FeedbackShellV1 extends StatelessWidget {
             key: const Key('act0_shell_feedback_card_motion_reveal'),
             child: Container(
               key: const Key('act0_shell_feedback_card'),
+              foregroundDecoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: tone.withValues(alpha: .58)),
+                ),
+              ),
               padding: const EdgeInsets.fromLTRB(13, 10, 13, 8),
               child: Column(
                 mainAxisSize: hasBoundedHeight
@@ -738,7 +765,8 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                         if (showSharkyCompanion) ...[
                           Act0SkinSharkyExpressionV1(
                             key: feedbackSharkySlotKey,
-                            moment: sharkyMoment,
+                            moment: approvedReaction ?? sharkyMoment,
+                            useApprovedReaction: approvedReaction != null,
                           ),
                           const SizedBox(width: Act0SkinTokensV1.gapSm),
                         ] else if (!isCompactRefinedFeedback) ...[

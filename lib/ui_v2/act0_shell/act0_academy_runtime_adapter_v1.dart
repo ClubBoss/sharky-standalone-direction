@@ -100,6 +100,7 @@ Widget act0AcademyHomeRuntimeV1(
       earnedLessonCount: earnedLessons,
       courseLessonCount: totalLessons,
       phase: phase,
+      backdrop: const AssetImage(act0AcademyLeafLoungeBackdropAssetV1),
       nextAction:
           dailyAction ??
           Act0AcademyHomeNextActionV1(
@@ -452,7 +453,7 @@ class _AcademySettingsRouteV1State extends State<_AcademySettingsRouteV1>
         savingReminder: _savingReminder,
       );
       return Scaffold(
-        backgroundColor: Act0SkinTokensV1.background,
+        backgroundColor: Act0SkinTokensV1.academyBackground,
         body: SafeArea(
           child: Act0AcademySettingsLeafV1(
             input: Act0AcademySettingsLeafInputV1(

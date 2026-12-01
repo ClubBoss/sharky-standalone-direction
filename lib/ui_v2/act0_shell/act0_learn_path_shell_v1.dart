@@ -1,4 +1,5 @@
 import 'academy_leaves/act0_academy_home_leaf_v1.dart';
+import 'academy_leaves/act0_academy_leaf_style_v1.dart';
 import 'dart:async' show Timer, unawaited;
 
 import 'package:flutter/material.dart';
@@ -620,7 +621,7 @@ class _Act0LearnPathShellV1State extends State<Act0LearnPathShellV1> {
           Positioned.fill(
             child: ColoredBox(
               key: const Key('act0_shell_learn_page_background'),
-              color: Act0SkinTokensV1.background,
+              color: Act0SkinTokensV1.academyBackground,
             ),
           ),
           NotificationListener<ScrollNotification>(
@@ -684,6 +685,8 @@ class _Act0LearnPathShellV1State extends State<Act0LearnPathShellV1> {
                           currentMissionLesson: currentMissionLesson,
                           currentMissionTask: currentMissionTask,
                           currentMissionStepIndex: view.currentMissionStepIndex,
+                          currentMissionResumable:
+                              widget.nextAction?.ctaLabel == 'Continue lesson',
                           detailMode: detailLessonId != null,
                           firstLessonLanding: view.firstRun,
                           onStartMission:

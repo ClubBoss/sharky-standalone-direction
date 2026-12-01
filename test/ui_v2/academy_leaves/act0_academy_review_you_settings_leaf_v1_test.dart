@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_review_leaf_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_home_leaf_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/skin/act0_skin_tokens_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_settings_leaf_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_you_leaf_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_achievement_seed_consumer_v1.dart';
@@ -49,10 +51,17 @@ Act0AchievementSeedV1 _seed(String id, {int? seq}) => Act0AchievementSeedV1(
   eligibilityState: 'eligible',
 );
 
-Future<void> _pump(WidgetTester tester, Widget child) async {
-  tester.view.physicalSize = const Size(393, 852);
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  Size size = const Size(393, 852),
+  double scale = 1,
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
   addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   await tester.pumpWidget(MaterialApp(home: Scaffold(body: child)));
   await tester.pump();
 }
@@ -102,6 +111,63 @@ void main() {
       );
       expect(identical(dueStarted.single, due), isTrue);
       expect(repaired, ['t1']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('source action owns the primary review emphasis', (
+      tester,
+    ) async {
+      var sourcePresses = 0;
+      final repaired = <String>[];
+      final dueStarted = <Act0DueReviewItemV1>[];
+      final due = _due('t9');
+      await _pump(
+        tester,
+        Act0AcademyReviewLeafV1(
+          input: Act0AcademyReviewLeafInputV1(
+            nextAction: Act0AcademyHomeNextActionV1(
+              title: 'Source action',
+              subtitle: 'Source reason',
+              ctaLabel: 'Continue',
+              onPressed: () => sourcePresses++,
+            ),
+            openMistakes: [_mistake('t1')],
+            dueItems: [due],
+            onRepairMistake: (m) => repaired.add(m.taskId),
+            onStartDueReview: dueStarted.add,
+          ),
+        ),
+      );
+      final primary = find.byKey(const Key('act0_academy_home_leaf_cta'));
+      expect(
+        tester
+            .widget<FilledButton>(primary)
+            .style!
+            .backgroundColor!
+            .resolve({}),
+        Act0SkinTokensV1.accent,
+      );
+      await tester.tap(primary);
+      expect(sourcePresses, 1);
+      for (final key in [
+        'act0_academy_review_leaf_repair_cta',
+        'act0_academy_review_leaf_start_due',
+      ]) {
+        final button = find.byKey(Key(key));
+        await _reveal(tester, button);
+        expect(
+          tester
+              .widget<FilledButton>(button)
+              .style!
+              .backgroundColor!
+              .resolve({}),
+          Act0SkinTokensV1.academyRaised,
+        );
+        await tester.tap(button);
+      }
+      expect(repaired, ['t1']);
+      expect(identical(dueStarted.single, due), isTrue);
+      expect(sourcePresses, 1);
       expect(tester.takeException(), isNull);
     });
 
@@ -386,6 +452,46 @@ void main() {
   });
 
   group('Settings leaf', () {
+    testWidgets(
+      'compact large text keeps preferences and data actions reachable',
+      (tester) async {
+        final actions = <String>[];
+        await _pump(
+          tester,
+          Act0AcademySettingsLeafV1(
+            input: Act0AcademySettingsLeafInputV1(
+              practiceReminderEnabled: false,
+              onPracticeReminderChanged: (_) => actions.add('reminder'),
+              hapticsEnabled: true,
+              onHapticsChanged: (_) => actions.add('haptics'),
+              onRecoveryOptions: () => actions.add('recovery'),
+              onDeleteLocalData: () => actions.add('delete confirmation'),
+            ),
+          ),
+          size: const Size(375, 667),
+          scale: 1.4,
+        );
+        for (final id in [
+          'act0_academy_settings_practice_reminder',
+          'act0_academy_settings_leaf_haptics',
+          'act0_academy_settings_leaf_recovery',
+          'act0_settings_delete_local_data',
+        ]) {
+          final action = find.byKey(Key(id));
+          await _reveal(tester, action);
+          expect(action.hitTestable(), findsOneWidget);
+          await tester.tap(action);
+        }
+        expect(actions, [
+          'reminder',
+          'haptics',
+          'recovery',
+          'delete confirmation',
+        ]);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('toggles reflect and forward the persisted values', (
       tester,
     ) async {

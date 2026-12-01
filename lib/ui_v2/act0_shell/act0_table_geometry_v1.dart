@@ -21,6 +21,8 @@ class TableGeometryV1 {
         boardCardWidth: registration.profile.boardCardWidth,
         heroCardTilt: registration.profile.heroCardTilt,
         registeredCardClearance: true,
+        masterTable:
+            registration.profile.framing == Act0SceneFramingV1.masterTable,
       );
 
   /// Placeholder ring, starting at the hero and continuing in source order.
@@ -80,6 +82,7 @@ class TableGeometryV1 {
     required this.boardCardWidth,
     required this.heroCardTilt,
     this.registeredCardClearance = false,
+    this.masterTable = false,
   });
 
   final Size viewport;
@@ -89,10 +92,68 @@ class TableGeometryV1 {
   final Offset boardAnchor, potAnchor, streetAnchor, clueAnchor;
   final double heroCardWidth, opponentCardWidth, boardCardWidth, heroCardTilt;
   final bool registeredCardClearance;
+  final bool masterTable;
+
+  // The master plate gives both central values a fixed lane between the
+  // upper-flank commitments. Narrower labels keep their natural width.
+  double potLaneWidth(bool hasPrice) =>
+      referenceWidth * (hasPrice ? (masterTable ? .46 : .60) : .23);
 
   Offset normalizedViewportPoint(Offset anchor) {
     final point = map(anchor);
     return Offset(point.dx / viewport.width, point.dy / viewport.height);
+  }
+
+  /// Keep the registered opponent nameplates clear of their own card backs.
+  /// The upper flank plates move outward; the far plate moves upward. Cards,
+  /// source image and commitment anchors stay unchanged. Apply the offsets
+  /// by slot rather than visibility so a plate does not jump on fold/reveal.
+  /// Offsets are logical pixels rather than a new art calibration.
+  Offset seatIdentityPoint(int slot) {
+    final point = map(seatAnchors[slot]);
+    final clearance = registeredCardClearance && !masterTable
+        ? switch (slot) {
+            2 => const Offset(-15, 0),
+            3 => const Offset(0, -7),
+            4 => const Offset(15, 0),
+            _ => Offset.zero,
+          }
+        : Offset.zero;
+    final cleared = point + clearance;
+    return Offset(cleared.dx / viewport.width, cleared.dy / viewport.height);
+  }
+
+  /// A revealed far opponent's two cards occupy the central space where
+  /// that seat's commitment normally sits. In the heads-up registered
+  /// layout the adjacent flank is empty of live cards/commitments, so place
+  /// this carrier beside the owner's cards and above the central cue.
+  /// Other seats, procedural layouts and concealed-card scenes keep their
+  /// existing anchors.
+  Offset commitmentPoint(
+    int slot, {
+    required bool farRevealedHeadsUp,
+    Act0SeatBetStateV1? bet,
+    bool isSmallBlindSeat = false,
+  }) {
+    final postedBlind = masterTable && _isPostedBlindV1(bet);
+    final anchor = postedBlind
+        ? (slot == 3
+              ? (_isSmallBlindPostV1(bet!, isSmallBlindSeat: isSmallBlindSeat)
+                    ? act0R58FarSmallBlindPostAnchorV1
+                    : act0R58FarBigBlindPostAnchorV1)
+              : act0R58UpperBlindPostAnchorsV1[slot])
+        : (masterTable && slot == 3 && farRevealedHeadsUp
+              ? act0R58FarRevealedBetAnchorV1
+              : null);
+    final point = map(anchor ?? betAnchors[slot]);
+    final cleared =
+        registeredCardClearance &&
+            !masterTable &&
+            slot == 3 &&
+            farRevealedHeadsUp
+        ? point + const Offset(40, -12)
+        : point;
+    return Offset(cleared.dx / viewport.width, cleared.dy / viewport.height);
   }
 
   Offset holeCardsAnchor(
@@ -102,6 +163,17 @@ class TableGeometryV1 {
   }) {
     final anchor = cardAnchors[slot];
     if (!registeredCardClearance || !revealedOpponent) return anchor;
+    if (masterTable) {
+      return anchor +
+          switch (slot) {
+            1 => const Offset(.055, .028),
+            2 => const Offset(.045, .028),
+            3 => const Offset(0, .016),
+            4 => const Offset(-.045, .028),
+            5 => const Offset(-.055, .028),
+            _ => Offset.zero,
+          };
+    }
     return anchor +
         switch (slot) {
           3 => const Offset(0, .028),
@@ -154,19 +226,19 @@ class TableGeometryV1 {
       case Act0ShellTableVisualVariantV1.refinedDev2:
         if (compactBottomDockClearance) {
           return const <Offset>[
-            Offset(0.50, 0.62),
+            Offset(0.68, 0.64),
             Offset(0.067, 0.55),
             Offset(0.087, 0.45),
-            Offset(0.50, 0.29),
+            Offset(0.50, 0.255),
             Offset(0.80, 0.39),
             Offset(0.84, 0.59),
           ];
         }
         return const <Offset>[
-          Offset(0.50, 0.71),
+          Offset(0.50, 0.64),
           Offset(0.24, 0.64),
           Offset(0.26, 0.30),
-          Offset(0.50, 0.29),
+          Offset(0.50, 0.255),
           Offset(0.74, 0.30),
           Offset(0.76, 0.64),
         ];
@@ -213,4 +285,266 @@ class Act0NineSeatDebugScopeV1 extends InheritedWidget {
   @override
   bool updateShouldNotify(Act0NineSeatDebugScopeV1 oldWidget) =>
       enabled != oldWidget.enabled;
+}
+
+bool _isPostedBlindV1(Act0SeatBetStateV1? bet) =>
+    bet != null && bet.kind == Act0SeatBetKindV1.post;
+
+bool _isSmallBlindPostV1(
+  Act0SeatBetStateV1 bet, {
+  required bool isSmallBlindSeat,
+}) =>
+    isSmallBlindSeat ||
+    bet.label.toUpperCase() == 'SB' ||
+    bet.amountLabel.trim().startsWith('0.5');
+
+/// Applies the same registration, seat order, and visible-fact slots used by
+/// the painter to every frame of a task before selecting the R58 plate.
+/// Uncertified combinations retain their existing renderer.
+bool _masterTableFitsV1(
+  BuildContext context,
+  Size viewport,
+  Act0F7SceneSourceV1 source,
+) => act0MasterTableRejectionReasonV1(context, viewport, source) == null;
+
+@visibleForTesting
+String? act0MasterTableRejectionReasonV1(
+  BuildContext context,
+  Size viewport,
+  Act0F7SceneSourceV1 source,
+) {
+  const profile = act0R58MasterTableProfileV1;
+  if (viewport.width < 350 ||
+      viewport.height < 600 ||
+      viewport.height < viewport.width) {
+    return 'viewport:${viewport.width.toStringAsFixed(0)}x${viewport.height.toStringAsFixed(0)}';
+  }
+  final compat = act0F7SceneCompatibilityV1(source, profile: profile);
+  if (!compat.canUsePng) {
+    return 'compat:${compat.reasons.join(",")}';
+  }
+  final geometry = TableGeometryV1.registered(profile.register(viewport));
+  final actualScale = MediaQuery.textScalerOf(context).scale(9) / 9;
+  // Reserve the enlarged-text footprint up front within the usual range so
+  // Decision and Feedback share the same camera even if text size changes.
+  final scale = math.max(1.3, actualScale);
+  final scaler = TextScaler.linear(scale);
+  final usable = (Offset.zero & viewport).deflate(.5);
+  final artWidth = geometry.referenceWidth;
+  final heroWidth = artWidth * profile.heroCardWidth;
+  final opponentWidth = artWidth * profile.opponentCardWidth;
+  final boardWidth = artWidth * profile.boardCardWidth;
+
+  // Keep card characters legible and keep the reserved space for the three
+  // learning controls below the hero carrier in a compact viewport.
+  if (heroWidth < 27 || boardWidth < 21 || scale > 1.75) {
+    return 'scale_or_card_size:hero=${heroWidth.toStringAsFixed(1)},board=${boardWidth.toStringAsFixed(1)},scale=${scale.toStringAsFixed(2)}';
+  }
+
+  double textWidth(String value, double size) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: value,
+        style: TextStyle(fontSize: size, fontWeight: FontWeight.w800),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  String? reject(String variant, Act0TableStateV1 table) {
+    final seats = _visualSeatOrder(table.seats);
+    final price = table.toCallLabel.trim().isNotEmpty;
+    final board = table.boardCards.length;
+    final far = seats[3];
+    final farRevealedHeadsUp =
+        far.isOccupied &&
+        far.isInHand &&
+        !far.isFolded &&
+        far.cardsVisibleMode == Act0CardsVisibleModeV1.faceUp &&
+        far.holeCards.length == 2 &&
+        seats[2].isFolded &&
+        seats[4].isFolded &&
+        seats.where((s) => s.isOccupied && s.isInHand && !s.isFolded).length ==
+            2;
+    final geometryBoxes = <(String, Rect)>[];
+    String? add(String name, Offset center, double width, double height) {
+      final bounds = Rect.fromCenter(
+        center: center,
+        width: width,
+        height: height,
+      );
+      if (!usable.contains(bounds.topLeft) ||
+          !usable.contains(bounds.bottomRight)) {
+        return '$variant:oob:$name';
+      }
+      for (final (otherName, other) in geometryBoxes) {
+        if (bounds.overlaps(other)) {
+          return '$variant:overlap:$name<->$otherName';
+        }
+      }
+      geometryBoxes.add((name, bounds));
+      return null;
+    }
+
+    Offset viewportPoint(Offset normalized) =>
+        Offset(normalized.dx * viewport.width, normalized.dy * viewport.height);
+
+    for (var i = 0; i < seats.length; i++) {
+      final seat = seats[i];
+      final hero = seat.isHero;
+      final live = seat.isOccupied && seat.isInHand && !seat.isFolded;
+      final visible = hero ? table.heroCards : seat.holeCards;
+      if (visible.isNotEmpty &&
+          (hero ||
+              (live && seat.cardsVisibleMode != Act0CardsVisibleModeV1.none))) {
+        final back =
+            !hero && seat.cardsVisibleMode == Act0CardsVisibleModeV1.faceDown;
+        final cardWidth = hero ? heroWidth : opponentWidth;
+        final pairGap =
+            4 * cardWidth / (back ? 22 : Act0ShellTokensV1.heroCardWidth);
+        final ratio = back
+            ? 1.16
+            : Act0ShellTokensV1.heroCardHeight /
+                  Act0ShellTokensV1.heroCardWidth;
+        final center = geometry.map(
+          geometry.holeCardsAnchor(
+            i,
+            revealedOpponent: !hero && !back,
+            hasPrice: price,
+          ),
+        );
+        if (!hero && !back) {
+          // Exposed cards need more clearance than the small card backs.
+          // Reserve the stacked identity and its action marker on that seat.
+          final plate = viewportPoint(geometry.seatIdentityPoint(i));
+          final plateHeight = 10 + 34 * scale;
+          if ((center.dy - plate.dy).abs() <
+              (plateHeight + cardWidth * ratio) / 2 + 2) {
+            return '$variant:revealed_plate_clearance:slot$i';
+          }
+        }
+        if (add(
+              'cards_$i',
+              center,
+              visible.length * cardWidth + (visible.length - 1) * pairGap,
+              cardWidth * ratio,
+            )
+            case final err?) {
+          return err;
+        }
+      }
+      if (seat.bet case final bet? when !seat.isFolded) {
+        final named = !_isPostedBlindV1(bet);
+        final center = viewportPoint(
+          geometry.commitmentPoint(
+            i,
+            farRevealedHeadsUp: farRevealedHeadsUp,
+            bet: bet,
+            isSmallBlindSeat: seat.isSmallBlind,
+          ),
+        );
+        final width = math.max(
+          textWidth(bet.amountLabel, 7.8),
+          named ? textWidth(bet.label, 6.1) + 8 : 13.0,
+        );
+        if (add(
+              'bet_$i(${bet.label}:${bet.amountLabel})',
+              center,
+              width + 12,
+              (named ? 22 + 14 * scale : 19 + 8 * scale),
+            )
+            case final err?) {
+          return err;
+        }
+      }
+    }
+    if (board > 0) {
+      final gap = boardWidth * 5 / Act0ShellTokensV1.boardCardWidth;
+      final center = geometry.map(profile.boardAnchor);
+      for (var i = 0; i < board; i++) {
+        if (add(
+              'board_$i',
+              center.translate((i - 2) * (boardWidth + gap), 0),
+              boardWidth,
+              boardWidth * 43 / 31,
+            )
+            case final err?) {
+          return err;
+        }
+      }
+    }
+    final pot = act0RuntimeLocalizedPotLabelV1(context, table.potLabel);
+    final call = act0RuntimeLocalizedToCallLabelV1(context, table.toCallLabel);
+    final potTextWidth = textWidth(pot, 9.6) + 16;
+    final callTextWidth = textWidth(call, 9.6) + 16;
+    final potWidth = potTextWidth + (price ? callTextWidth + 5 : 0);
+    final potLane = geometry.potLaneWidth(price);
+    final statLane = price ? (potLane - 5) / 2 : potLane;
+    final wraps =
+        potTextWidth > statLane || (price && callTextWidth > statLane);
+    if (add(
+          'pot($pot|$call)',
+          geometry.map(profile.potAnchor),
+          math.min(potWidth, potLane),
+          8 + (wraps ? 24 : 12) * scale,
+        )
+        case final err?) {
+      return err;
+    }
+    final ordinary = table.centerLabel.trim();
+    final hasCue =
+        ordinary.isNotEmpty &&
+        ordinary != 'Blinds posted' &&
+        ordinary != 'Action on hero';
+    final cueOffset =
+        !geometry.masterTable &&
+            board == 0 &&
+            hasCue &&
+            far.bet?.kind == Act0SeatBetKindV1.post
+        ? 15.0
+        : 0.0;
+    if (add(
+          'street',
+          geometry.map(profile.streetAnchor).translate(0, cueOffset),
+          textWidth(
+            act0RuntimeLocalizedStreetLabelV1(
+              context,
+              table.streetLabel,
+            ).toUpperCase(),
+            8.5,
+          ),
+          9 * scale,
+        )
+        case final err?) {
+      return err;
+    }
+    if (hasCue || table.focusCalloutLabel.trim().isNotEmpty) {
+      final clue = table.focusCalloutLabel.trim().isEmpty
+          ? ordinary
+          : table.focusCalloutLabel;
+      final width =
+          textWidth(act0RuntimeLocalizedCenterLabelV1(context, clue), 8.8) + 16;
+      final maxWidth = artWidth * .245;
+      if (add(
+            'clue($clue)',
+            geometry.map(profile.clueAnchor).translate(0, cueOffset),
+            math.min(width, maxWidth),
+            (width > maxWidth ? 17.6 : 8.8) * scale + 8,
+          )
+          case final err?) {
+        return err;
+      }
+    }
+    return null;
+  }
+
+  for (final entry in source.tables.entries) {
+    if (reject(entry.key, entry.value) case final err?) return err;
+  }
+  return null;
 }

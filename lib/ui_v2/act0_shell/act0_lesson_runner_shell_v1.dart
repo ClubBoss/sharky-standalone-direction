@@ -22,6 +22,7 @@ import 'act0_attempt_replay_screen_v1.dart';
 import 'act0_scene_profile_v1.dart';
 import 'act0_f7_scene_source_v1.dart';
 import 'act0_f7_scene_gate_v1.dart';
+import 'act0_f7_scene_compatibility_v1.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -3219,6 +3220,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       backgroundColor: Colors.transparent,
       isScrollControlled: false,
       builder: (context) => _TheoryRecallSheetV1(
+        showReaction: widget.showDecisionCoach && !widget.rapidReviewMode,
         label: act0RuntimeTheoryRecallLabelV1(context),
         title: safeIdea.title,
         bodyBlocks: bodyBlocks,
@@ -3484,9 +3486,17 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             text: learningRailText,
             compact: isRefinedDev2,
           );
+    final usesPagedW1TableTheory =
+        _usesCanonicalIntegratedLearningSceneV1 &&
+        isTeaching &&
+        widget.selectedTaskId == 'first_table_guide_one_clear_choice';
     final effectiveLearningRailPages =
         _usesCanonicalIntegratedLearningSceneV1 && isTheory
         ? <String>[hint.trim().isNotEmpty ? hint : prompt]
+        : usesPagedW1TableTheory
+        ? learningRailSupportSegments.isNotEmpty
+              ? learningRailSupportSegments
+              : <String>[prompt]
         : learningRailPages.isNotEmpty
         ? learningRailPages
         : learningRailSupportSegments;
@@ -3499,6 +3509,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     final hasNextSupportSegment =
         cappedSupportSegmentIndex < effectiveLearningRailPages.length - 1;
     final hasPreviousSupportSegment = cappedSupportSegmentIndex > 0;
+    final activeLearningRailPage = effectiveLearningRailPages.isEmpty
+        ? hint
+        : effectiveLearningRailPages[cappedSupportSegmentIndex];
     final hasEarlierTheory =
         hasPreviousSupportSegment || runner.teachingStepIndex > 0;
     final useNextTheoryLabel =
@@ -3646,9 +3659,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       teachingStepIndex: runner.teachingStepIndex,
       taskFamily: widget.selectedTaskFamily,
       prompt: prompt,
-      supportLine: effectiveLearningRailPages.isEmpty
-          ? hint
-          : effectiveLearningRailPages[cappedSupportSegmentIndex],
+      supportLine: activeLearningRailPage,
     );
     final promptCoachLine = act0RuntimePromptCoachLineV1(
       context,
@@ -3699,6 +3710,10 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         ? null
         : _DecisionHintPeekV1(
             quickHint: decisionHint.quickHint,
+            showReaction:
+                widget.showDecisionCoach &&
+                !widget.rapidReviewMode &&
+                !isAccessibilityFlow,
             localizeW1Ctas: act0AcademyW1InstructionTaskV1(
               widget.selectedTaskId,
             ),
@@ -3977,7 +3992,31 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       betterAction: runner.reviewBetterLabel,
       structuredClue: feedbackSignalProof?.label ?? '',
     );
+    final sceneOwnsFeedbackExplanation =
+        !isExplicitAnswer &&
+        _usesCanonicalIntegratedLearningSceneV1 &&
+        usesSharedActiveRunnerAllocation;
+    final feedbackExplanation = isReview
+        ? act0AcademyW1InstructionV1(
+            context,
+            widget.selectedTaskId,
+            causalFeedback.whyChosen,
+          )
+        : '';
+    final feedbackReaction =
+        !isReview || !widget.showDecisionCoach || widget.rapidReviewMode
+        ? null
+        : runner.reviewQuality == Act0FeedbackQualityV1.wrong
+        ? Act0SkinSharkyMomentV1.mistake
+        : runner.reviewQuality.passes &&
+              !widget.isAssistedDecision &&
+              widget.isSourceRecheckAttempt &&
+              widget.forceShowRepairOutcomeProof &&
+              (widget.repairOutcomeProofLine?.trim().isNotEmpty ?? false)
+        ? Act0SkinSharkyMomentV1.selfFix
+        : null;
     Widget buildFeedbackShell() => Act0FeedbackShellV1(
+      approvedReaction: feedbackReaction,
       title: act0AcademyW1InstructionV1(
         context,
         widget.selectedTaskId,
@@ -4055,10 +4094,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       ensureFullCtaGeometry: _usesCanonicalIntegratedLearningSceneV1,
       // Keep the submitted numeric answer visible alongside repair guidance.
       alwaysShowAnswerReason: isExplicitAnswer,
-      sceneOwnsFeedbackExplanation:
-          !isExplicitAnswer &&
-          _usesCanonicalIntegratedLearningSceneV1 &&
-          usesSharedActiveRunnerAllocation,
+      sceneOwnsFeedbackExplanation: sceneOwnsFeedbackExplanation,
       coachVoiceSeed:
           '${runner.lessonId}|${runner.beatIndex}|${runner.phase.name}|${runner.selectedOptionId ?? ''}',
       onContinue: widget.onContinueReview,
@@ -4381,6 +4417,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         cameraStageSize: cameraStageSize,
         lockSharedActiveTableGeometry: usesSharedActiveRunnerAllocation,
         integratedPerspectivePrototype: _usesCanonicalIntegratedLearningSceneV1,
+        academyFallback: kAct0R58MasterTable,
       );
       return Opacity(
         key: Key(
@@ -4637,7 +4674,19 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       );
     }
 
-    Widget buildIntegratedPrompt({bool focusPointsUp = false}) {
+    // Both a played hand and an authored hypothetical can need caption facts.
+    final showDecisionPremise =
+        isDrill &&
+        !isTeaching &&
+        runner.selectedOptionId == null &&
+        (runner.table.decisionSeatId != null ||
+            runner.table.showDecisionPremise);
+
+    Widget buildIntegratedPrompt({
+      bool focusPointsUp = false,
+      bool masterTable = false,
+      bool fullTextInShelf = false,
+    }) {
       // Academy scene copy only; legacy table locale helpers remain frozen.
       final isRu = act0AcademyLanguageV1(context) == 'ru';
       final phase = isTheory || isTeaching
@@ -4649,7 +4698,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           : isReview
           ? Act0LearningScenePhaseV3.feedbackCorrect
           : Act0LearningScenePhaseV3.tableTask;
-      final purpose = isTheory || isTeaching
+      final purpose = isTheory || isTeaching || (masterTable && !isReview)
           ? ''
           : isRepairedFeedback
           ? _fixedFeedbackLabelV1(
@@ -4700,10 +4749,27 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             };
       final selectedLabel = runner.selectedOption?.label.trim() ?? '';
       final repairReceipt = widget.repairResultReceiptLine?.trim() ?? '';
+      final contrastAnswer = runner.reviewBetterLabel.trim().isNotEmpty
+          ? runner.reviewBetterLabel
+          : runner.reviewPreferredLabel;
+      final lowerShelfOwnsWrongAnswer =
+          sceneOwnsFeedbackExplanation &&
+          focusPointsUp &&
+          isReview &&
+          runner.reviewQuality == Act0FeedbackQualityV1.wrong &&
+          !widget.suppressFeedbackRepairFocus &&
+          _premiumSafeFeedbackOptionLabelV1(
+            act0AcademyW1OptionLabelV1(context, selectedLabel).trim(),
+          ).isNotEmpty &&
+          _premiumSafeFeedbackOptionLabelV1(
+            act0AcademyW1OptionLabelV1(context, contrastAnswer).trim(),
+          ).isNotEmpty;
       final headline = isTheory || isTeaching
           ? prompt
           : isRepairedFeedback
           ? (repairReceipt.isNotEmpty ? repairReceipt : feedbackAction)
+          : lowerShelfOwnsWrongAnswer
+          ? ''
           : isReview && runner.reviewQuality == Act0FeedbackQualityV1.acceptable
           ? (isRu ? 'Тоже можно' : 'Also playable')
           : isReview &&
@@ -4747,30 +4813,20 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             'asm05_new_known_holes_turn_call_10',
             'asm05_new_known_holes_turn_call_40',
           }.contains(widget.selectedTaskId);
-      // A played hand and an explicitly authored hypothetical scenario can
-      // both require caption facts. Feedback and hints have their own slots.
-      final showDecisionPremise =
-          isDrill &&
-          !isTeaching &&
-          runner.selectedOptionId == null &&
-          (runner.table.decisionSeatId != null ||
-              runner.table.showDecisionPremise);
       final support = showDecisionPremise
           ? act0LearnerFacingPremisesV1(runner.caption)
           : showAsm05ModelAssumptions
           ? '${runner.caption} ${runner.hint}'
           : isTheory || isTeaching
-          ? hint
+          ? usesPagedW1TableTheory
+                ? activeLearningRailPage
+                : hint
           : isReview
-          ? act0AcademyW1InstructionV1(
-              context,
-              widget.selectedTaskId,
-              causalFeedback.whyChosen,
-            )
+          ? feedbackExplanation
           : (runner.lessonId == 'w10_vs_nit_open_wider' ||
                 runner.lessonId == 'w10_overbluff_punish')
           ? runner.caption
-          : hasSeatTargets
+          : hasSeatTargets || masterTable
           ? ''
           : (isRu && act0AcademyW1InstructionTaskV1(widget.selectedTaskId)
                 ? '\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u043D\u044B\u0439 \u0432\u0430\u0440\u0438\u0430\u043D\u0442 \u043D\u0438\u0436\u0435.'
@@ -4807,27 +4863,46 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         phase: phase,
         sharkyState: sharkyState,
         isAssistedFeedback: widget.isAssistedDecision,
+        approvedReaction: feedbackReaction,
         feedbackGrade: feedbackGrade,
         eyebrow: purpose,
         headline: headline,
         support: support,
-        scrollSupport: showAsm05ModelAssumptions || showDecisionPremise,
+        scrollSupport:
+            !fullTextInShelf &&
+            (showAsm05ModelAssumptions || showDecisionPremise),
+        theorySupportMaxLines: usesPagedW1TableTheory ? 5 : 4,
         focusPointsUp: focusPointsUp,
+        academyComposition: masterTable,
         showCoach: widget.showDecisionCoach,
         focusLabel: focusLabel,
         progressLabel: progressLabel,
       );
     }
 
-    Widget buildRunnerScreen({Act0SceneRegistrationV1? registration}) {
+    Widget buildRunnerScreen({
+      Act0SceneRegistrationV1? registration,
+      Size? sceneViewport,
+    }) {
       final registeredScene = registration != null;
-      // The action shelf must leave the registered table readable even
+      final masterTable =
+          registration != null &&
+          registration.profile.framing == Act0SceneFramingV1.masterTable;
+      final dockLongDecision =
+          sceneViewport != null &&
+          isDrill &&
+          !isTeaching &&
+          !hasSeatTargets &&
+          !isExplicitAnswer &&
+          (question.runes.length > 80 || showDecisionPremise) &&
+          (sceneViewport.height < 690 || media.textScaler.scale(1) >= 1.3);
+      // The action shelf must leave the table readable even
       // when later Act0 worlds show a long street replay above the answers.
       final decisionShelfMaxHeight =
           registration == null ||
               widget.worldNumber < 1 ||
               widget.worldNumber > act0LastCurriculumWorldV1
-          ? null
+          ? (dockLongDecision ? sceneViewport.height * 0.22 : null)
           : math.max(
               0.0,
               registration.viewport.height -
@@ -4856,35 +4931,88 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         final actionDock = buildRunnerActionDock(
           sceneAttachedShelf: usesSceneAttachedShelfV1,
         );
+        if (dockLongDecision) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              buildIntegratedPrompt(
+                focusPointsUp: true,
+                masterTable: true,
+                fullTextInShelf: true,
+              ),
+              actionDock,
+            ],
+          );
+        }
         if (!dockIntegratedFeedbackGuide) return actionDock;
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              key: Key(
-                isReview
-                    ? 'act0_shell_feedback_guide_viewport'
-                    : 'act0_shell_seat_decision_guide_viewport',
-              ),
-              // Keep the same bounded shelf for feedback and seat decisions.
-              height: 88,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      key: Key(
-                        isReview
-                            ? 'act0_shell_feedback_guide_scroll'
-                            : 'act0_shell_seat_decision_guide_scroll',
+            LayoutBuilder(
+              builder: (context, box) {
+                final textScale = media.textScaler.scale(1);
+                final reasonText = feedbackExplanation.trim();
+                var needsFullExplanationModal = false;
+                if (isReview && reasonText.isNotEmpty) {
+                  // Measure at the real card text width (without the More
+                  // button) so unclipped explanations at 1.0x do not spawn a
+                  // redundant modal button: avatar (56 + 8) + padding (48).
+                  final textWidth = math.max(120.0, box.maxWidth - 112);
+                  final painter = TextPainter(
+                    text: TextSpan(
+                      text: reasonText,
+                      style: Act0ShellTokensV1.body.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        height: 1.22,
                       ),
-                      primary: false,
-                      physics: const ClampingScrollPhysics(),
-                      child: buildIntegratedPrompt(focusPointsUp: true),
                     ),
+                    textDirection: Directionality.of(context),
+                    textScaler: media.textScaler,
+                  )..layout(maxWidth: textWidth);
+                  // Viewport height is 88; eyebrow + vertical margins take ~24,
+                  // and an optional focus cue line adds ~15.
+                  final availableReasonHeight = feedbackSignalProof != null
+                      ? 49.0
+                      : 60.0;
+                  needsFullExplanationModal =
+                      painter.height > availableReasonHeight ||
+                      (textScale >= 1.25 && reasonText.length >= 45);
+                  painter.dispose();
+                }
+                return SizedBox(
+                  key: Key(
+                    isReview
+                        ? 'act0_shell_feedback_guide_viewport'
+                        : 'act0_shell_seat_decision_guide_viewport',
                   ),
-                  const Icon(Icons.unfold_more_rounded, size: 14),
-                ],
-              ),
+                  // Keep the same bounded shelf for feedback and seat decisions.
+                  height: 88,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          key: Key(
+                            isReview
+                                ? 'act0_shell_feedback_guide_scroll'
+                                : 'act0_shell_seat_decision_guide_scroll',
+                          ),
+                          primary: false,
+                          physics: const ClampingScrollPhysics(),
+                          child: buildIntegratedPrompt(
+                            focusPointsUp: true,
+                            masterTable: masterTable,
+                          ),
+                        ),
+                      ),
+                      if (needsFullExplanationModal)
+                        _RunnerFullExplanationButtonV1(
+                          explanation: feedbackExplanation,
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
             actionDock,
           ],
@@ -4976,6 +5104,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           if (_usesCanonicalIntegratedLearningSceneV1 &&
               usesSharedActiveRunnerAllocation &&
               !dockIntegratedFeedbackGuide &&
+              !dockLongDecision &&
               (isTheory || isDrill || (isReview && !isExplicitAnswer))) ...[
             const SizedBox(height: Act0ShellTokensV1.gapXs),
             // Seat decisions use a passive guide here. Let taps in its
@@ -4986,7 +5115,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                   !isTeaching &&
                   hasSeatTargets &&
                   runner.table.decisionSeatId == null,
-              child: buildIntegratedPrompt(),
+              child: buildIntegratedPrompt(masterTable: masterTable),
             ),
           ],
           if (taskCycleEnvelope.usesFixedLowerSlot &&
@@ -5061,15 +5190,22 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: <Color>[
-                              Act0ShellTokensV1.surface2.withValues(
-                                alpha: 0.62,
-                              ),
-                              Act0ShellTokensV1.surface2.withValues(
-                                alpha: 0.95,
-                              ),
-                              Act0ShellTokensV1.surface,
-                            ],
+                            colors: masterTable
+                                ? [
+                                    Act0SkinTokensV1.academyBackground
+                                        .withValues(alpha: .4),
+                                    Act0SkinTokensV1.academyBackground,
+                                    Act0SkinTokensV1.academyBackground,
+                                  ]
+                                : [
+                                    Act0ShellTokensV1.surface2.withValues(
+                                      alpha: 0.62,
+                                    ),
+                                    Act0ShellTokensV1.surface2.withValues(
+                                      alpha: 0.95,
+                                    ),
+                                    Act0ShellTokensV1.surface,
+                                  ],
                             stops: const <double>[0, 0.34, 1],
                           ),
                           border: Border(
@@ -5093,9 +5229,12 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                             ),
                             child: SingleChildScrollView(
                               primary: false,
-                              // Start at the answers when the preceding
-                              // hand history needs more room.
-                              reverse: showStreetReplayInline,
+                              // Start at the question when it is in the shelf.
+                              key: dockLongDecision
+                                  ? const Key('act0_r55_long_question_shelf')
+                                  : null,
+                              reverse:
+                                  !dockLongDecision && showStreetReplayInline,
                               physics: const ClampingScrollPhysics(),
                               child: buildIntegratedLowerSurface(),
                             ),
@@ -5126,7 +5265,12 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     Widget originalScene(BuildContext context) => LayoutBuilder(
       key: const Key('act0_shell_canonical_scene_box'),
       builder: (context, sceneConstraints) {
-        const camera = Act0SceneCameraV1.canonical;
+        const camera = kAct0R58MasterTable
+            ? Act0SceneCameraV1(
+                farRailFraction: 0.145,
+                projectedTableHeightFraction: 0.445,
+              )
+            : Act0SceneCameraV1.canonical;
         final sceneBox = sceneConstraints.biggest;
         final stageRect = camera.stageRect(sceneBox);
         return Stack(
@@ -5137,10 +5281,25 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
               child: Act0SceneRecedeMotionV1(
                 motion: sceneAttention,
                 plane: Act0SceneRecedePlaneV1.room,
-                child: Act0SceneHybridShellPlaneV1(
-                  key: const Key('act0_scene_environment_plane'),
-                  horizon: camera.horizonFraction,
-                ),
+                child: kAct0R58MasterTable
+                    ? const DecoratedBox(
+                        key: Key('act0_scene_environment_plane'),
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: Alignment(0, -0.18),
+                            radius: 1.05,
+                            colors: <Color>[
+                              act0MasterTableSurfaceHighlightV1,
+                              act0MasterTableBackdropV1,
+                            ],
+                            stops: <double>[0.0, 0.85],
+                          ),
+                        ),
+                      )
+                    : Act0SceneHybridShellPlaneV1(
+                        key: const Key('act0_scene_environment_plane'),
+                        horizon: camera.horizonFraction,
+                      ),
               ),
             ),
             Positioned.fromRect(
@@ -5172,78 +5331,113 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           ),
       },
     );
-    return Act0F7SceneGateV1(
-      source: source,
-      enabled:
-          kAct0F7TableScenePreview &&
-          Localizations.localeOf(context).languageCode == 'en',
-      originalBuilder: originalScene,
-      registeredBuilder: (context, image, profile) => LayoutBuilder(
-        key: const Key('act0_f7_registered_scene'),
-        builder: (context, constraints) {
-          final registration = profile.register(constraints.biggest);
-          final scrimBottom = profile.headerScrimBottom;
-          final shelfTop = profile.controlShelfTop;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              TableSkinScopeV1.of(context).registeredFelt(image, registration),
-              if (scrimBottom != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: registration.map(Offset(0, scrimBottom)).dy,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Act0ShellTokensV1.surface.withValues(alpha: .86),
-                            Act0ShellTokensV1.surface.withValues(alpha: 0),
-                          ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final language = Localizations.localeOf(context).languageCode;
+        final master =
+            kAct0R58MasterTable &&
+            (language == 'en' || language == 'ru') &&
+            _masterTableFitsV1(context, constraints.biggest, source);
+        final sceneProfile = kAct0R58MasterTable
+            ? act0R58MasterTableProfileV1
+            : act0PremiumTableSceneProfileV1;
+        return Act0F7SceneGateV1(
+          source: source,
+          profile: sceneProfile,
+          enabled:
+              kAct0F7TableScenePreview &&
+              (kAct0R58MasterTable ? master : language == 'en'),
+          originalBuilder: originalScene,
+          registeredBuilder: (context, image, profile) => LayoutBuilder(
+            key: const Key('act0_f7_registered_scene'),
+            builder: (context, constraints) {
+              final registration = profile.register(constraints.biggest);
+              final masterTable =
+                  profile.framing == Act0SceneFramingV1.masterTable;
+              final sceneBackground = masterTable
+                  ? act0MasterTableBackdropV1
+                  : Act0ShellTokensV1.surface;
+              final scrimBottom = profile.headerScrimBottom;
+              final shelfTop = profile.controlShelfTop;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (masterTable) ColoredBox(color: sceneBackground),
+                  TableSkinScopeV1.of(
+                    context,
+                  ).registeredFelt(image, registration),
+                  if (masterTable)
+                    _R58FoldedPortraitsV1(
+                      registration: registration,
+                      seats: _visualSeatOrder(presentationTable.seats),
+                    ),
+                  if (scrimBottom != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: registration
+                          .map(Offset(0, scrimBottom))
+                          .dy
+                          .clamp(0.0, registration.viewport.height),
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                sceneBackground.withValues(alpha: .86),
+                                sceneBackground.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              if (shelfTop != null)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: registration.map(Offset(0, shelfTop)).dy,
-                  bottom: 0,
-                  child: const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0x00000000),
-                            Act0ShellTokensV1.surface,
-                          ],
+                  if (shelfTop != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: registration
+                          .map(Offset(0, shelfTop))
+                          .dy
+                          .clamp(0.0, registration.viewport.height),
+                      bottom: 0,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                sceneBackground.withValues(alpha: 0),
+                                sceneBackground,
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
+                  Positioned.fill(
+                    child: buildPhysicalTableV1(
+                      sceneRegistration: registration,
+                    ),
                   ),
-                ),
-              Positioned.fill(
-                child: buildPhysicalTableV1(sceneRegistration: registration),
-              ),
-            ],
-          );
-        },
-      ),
-      foregroundBuilder: (context, registered) => LayoutBuilder(
-        builder: (context, constraints) => buildRunnerScreen(
-          registration: registered
-              ? act0PremiumTableSceneProfileV1.register(constraints.biggest)
-              : null,
-        ),
-      ),
+                ],
+              );
+            },
+          ),
+          foregroundBuilder: (context, registered) => LayoutBuilder(
+            builder: (context, constraints) => buildRunnerScreen(
+              sceneViewport: constraints.biggest,
+              registration: registered
+                  ? sceneProfile.register(constraints.biggest)
+                  : null,
+            ),
+          ),
+        );
+      },
     );
   }
 }

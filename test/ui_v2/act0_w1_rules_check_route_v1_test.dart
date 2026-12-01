@@ -6,6 +6,7 @@ import 'package:poker_analyzer/services/app_settings_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_durable_learning_time_contract_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_durable_retention_contract_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_learning_scene_v3.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_preview_screen_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_w1_rules_check_v1.dart';
@@ -98,11 +99,39 @@ Future<void> _answerCheck(WidgetTester tester, int right) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
-  void usePhone(WidgetTester tester) {
-    tester.view.physicalSize = const Size(393, 852);
+  void useViewport(
+    WidgetTester tester, {
+    required Size size,
+    double textScale = 1,
+  }) {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
+
+  void usePhone(WidgetTester tester) =>
+      useViewport(tester, size: const Size(393, 852));
+
+  testWidgets('both entry choices fit a compact screen with large text', (
+    tester,
+  ) async {
+    useViewport(tester, size: const Size(375, 667), textScale: 1.4);
+    await _mount(tester);
+    for (final id in [
+      'act0_shell_w1_start_basics',
+      'act0_shell_w1_start_check',
+    ]) {
+      final action = find.byKey(Key(id));
+      expect(action.hitTestable(), findsOneWidget);
+      expect(tester.getSize(action).height, greaterThanOrEqualTo(44));
+    }
+    expect(find.text('Stop any time, no penalty'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _tapKey(tester, 'act0_shell_w1_start_check');
+    expect(find.text('Rules check · 1 of 10'), findsOneWidget);
+  });
 
   testWidgets(
     'basics opens one lesson explanation and then the first scored decision',
@@ -132,6 +161,205 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets('compact error keeps one answer receipt and full explanation', (
+    tester,
+  ) async {
+    useViewport(tester, size: const Size(375, 667), textScale: 1.3);
+    await _mount(tester);
+    await _tapKey(tester, 'act0_shell_w1_start_basics');
+    await tester.pump(const Duration(milliseconds: 900));
+    await _tapKey(tester, 'act0_shell_continue_cta');
+    final answer = find.text('The shared cards in the middle').hitTestable();
+    expect(answer, findsOneWidget);
+    await tester.tap(answer);
+    await tester.pumpAndSettle();
+
+    final guide = find.byKey(const Key('act0_shell_feedback_guide_viewport'));
+    expect(guide, findsOneWidget);
+    expect(
+      find.descendant(
+        of: guide,
+        matching: find.textContaining('The shared cards in the middle'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.text('Not this one: The shared cards in the middle'),
+      findsOneWidget,
+    );
+    const explanation =
+        'Everyone still playing can use the cards in the middle.';
+    expect(
+      find.descendant(of: guide, matching: find.text(explanation)),
+      findsOneWidget,
+    );
+    final action = find.byKey(const Key('act0_shell_feedback_continue_cta'));
+    final actionBefore = tester.getRect(action);
+    expect(action.hitTestable(), findsOneWidget);
+    await _tapKey(tester, 'act0_shell_feedback_full_explanation');
+    final dialog = find.byType(AlertDialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text(explanation)),
+      findsOneWidget,
+    );
+    await tester.tap(find.descendant(of: dialog, matching: find.text('Close')));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(action), actionBefore);
+    expect(action.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final variant in <({String label, Size size, double textScale})>[
+    (label: '393x852', size: const Size(393, 852), textScale: 1),
+    (label: '360x780', size: const Size(360, 780), textScale: 1),
+    (label: '393x852 at 1.3x text', size: const Size(393, 852), textScale: 1.3),
+  ]) {
+    testWidgets(
+      'later W1 theory pages stay complete and visibly advance on ${variant.label}',
+      (tester) async {
+        useViewport(tester, size: variant.size, textScale: variant.textScale);
+        await _mount(tester);
+        await _tapKey(tester, 'act0_shell_w1_start_basics');
+
+        Act0LessonRunnerShellV1 current() =>
+            tester.widget(find.byType(Act0LessonRunnerShellV1));
+        Act0LearningSceneGuideV3 guide() =>
+            tester.widget(find.byType(Act0LearningSceneGuideV3));
+        ScrollableState supportScroll() => tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(
+              const Key('act0_learning_scene_v3_theory_support_scroll'),
+            ),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        final table = find.byWidgetPredicate(
+          (widget) => const <Key>[
+            Key('act0_shell_table'),
+            Key('act0_integrated_scene_perspective_table'),
+            Key('act0_f7_dynamic_table'),
+          ].contains(widget.key),
+        );
+        void expectStableTable(Rect expected) {
+          final actual = tester.getRect(table.first);
+          expect(actual.left, closeTo(expected.left, 0.5));
+          expect(actual.top, closeTo(expected.top, 0.5));
+          expect(actual.width, closeTo(expected.width, 0.5));
+          expect(actual.height, closeTo(expected.height, 0.5));
+        }
+
+        // The earlier canonical theory route keeps the full source readable,
+        // including its bounded-scroll fallback at enlarged text, and moving
+        // to the first decision does not resize the physical table.
+        expect(current().selectedTaskId, 'what_poker_is_theory');
+        expect(table, findsWidgets);
+        final firstTheoryTableRect = tester.getRect(table.first);
+        final firstTheoryScroll = supportScroll();
+        if (firstTheoryScroll.position.maxScrollExtent > 0) {
+          firstTheoryScroll.position.jumpTo(
+            firstTheoryScroll.position.maxScrollExtent,
+          );
+          await tester.pump();
+          expect(
+            firstTheoryScroll.position.pixels,
+            closeTo(firstTheoryScroll.position.maxScrollExtent, 0.01),
+          );
+          firstTheoryScroll.position.jumpTo(0);
+          await tester.pump();
+        }
+        await tester.pump(const Duration(milliseconds: 900));
+        await _tapKey(tester, 'act0_shell_continue_cta');
+        expectStableTable(firstTheoryTableRect);
+        await _tapKey(tester, 'act0_shell_option_bottom');
+        await _tapKey(tester, 'act0_shell_feedback_continue_cta');
+
+        Future<void> expectReadablePage(Rect expectedTableRect) async {
+          final scroll = supportScroll();
+          if (variant.textScale <= 1) {
+            expect(scroll.position.maxScrollExtent, 0);
+          } else if (scroll.position.maxScrollExtent > 0) {
+            scroll.position.jumpTo(scroll.position.maxScrollExtent);
+            await tester.pump();
+            expect(
+              scroll.position.pixels,
+              closeTo(scroll.position.maxScrollExtent, 0.01),
+            );
+            scroll.position.jumpTo(0);
+            await tester.pump();
+          }
+          final next = find.byKey(const Key('act0_shell_continue_cta'));
+          expect(next.hitTestable(), findsOneWidget);
+          expect(
+            tester.getRect(next).bottom,
+            lessThanOrEqualTo(variant.size.height),
+          );
+          expectStableTable(expectedTableRect);
+        }
+
+        expect(current().selectedTaskId, 'first_table_guide_one_clear_choice');
+        expect(current().runner.activeTeachingStep, isNotNull);
+        expect(guide().headline, 'Your cards and the board.');
+        final teachingTableRect = tester.getRect(table.first);
+        final visiblePages = <String>[guide().support];
+        await expectReadablePage(teachingTableRect);
+
+        // Page two must expose a real Back action. Returning to page one and
+        // advancing again must restore the same second page and table bounds.
+        await tester.pump(const Duration(milliseconds: 900));
+        await _tapKey(tester, 'act0_shell_continue_cta');
+        expect(current().runner.activeTeachingStep, isNotNull);
+        final secondPage = guide().support;
+        expect(secondPage, isNot(visiblePages.first));
+        await expectReadablePage(teachingTableRect);
+        expect(
+          find.byKey(const Key('act0_shell_previous_cta')).hitTestable(),
+          findsOneWidget,
+        );
+        await _tapKey(tester, 'act0_shell_previous_cta');
+        expect(guide().support, visiblePages.first);
+        await expectReadablePage(teachingTableRect);
+        await _tapKey(tester, 'act0_shell_continue_cta');
+        expect(guide().support, secondPage);
+        visiblePages.add(secondPage);
+        await expectReadablePage(teachingTableRect);
+
+        var reachedDecision = false;
+        for (var step = 0; step < 6; step++) {
+          final previous = guide().support;
+          await tester.pump(const Duration(milliseconds: 900));
+          await _tapKey(tester, 'act0_shell_continue_cta');
+          if (current().runner.activeTeachingStep == null) {
+            reachedDecision = true;
+            expect(
+              tester
+                  .widget<Text>(
+                    find.byKey(const Key('act0_integrated_scene_prompt')),
+                  )
+                  .data,
+              'Which description matches the cards on this table?',
+            );
+            break;
+          }
+          final next = guide().support;
+          expect(next, isNot(previous));
+          visiblePages.add(next);
+          await expectReadablePage(teachingTableRect);
+        }
+
+        const authoredBody =
+            'Count your cards and the shared cards separately. '
+            'The middle can be empty while you already have two cards. '
+            'Look beside your seat first, then look at the middle. '
+            'Count each group on its own even when one group has no cards.';
+        expect(visiblePages, hasLength(greaterThan(1)));
+        expect(visiblePages.toSet(), hasLength(visiblePages.length));
+        expect(visiblePages.join(' '), authoredBody);
+        expect(reachedDecision, isTrue);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('answers use one light tap without exposing quiz results', (
     tester,

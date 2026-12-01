@@ -5,6 +5,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'act0_growth_links_v1.dart';
+import 'act0_local_data_deletion_v1.dart';
+import 'skin/act0_skin_tokens_v1.dart';
 
 const act0GrowthChannelV1 = MethodChannel('com.clubboss.sharky/growth_v1');
 
@@ -20,7 +22,11 @@ class Act0ShareLessonResultButtonV1 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: Act0SkinTokensV1.academyAccentSoft,
+      ),
+      icon: const Icon(Icons.ios_share_rounded, size: 16),
       onPressed: () async {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -54,7 +60,7 @@ class Act0ShareLessonResultButtonV1 extends StatelessWidget {
           );
         }
       },
-      child: const Text('Share result'),
+      label: const Text('Share result'),
     );
   }
 }
@@ -68,7 +74,8 @@ class Act0StoreReviewV1 {
     required DateTime now,
     required bool Function() canPresent,
   }) async {
-    if (_checking || !canPresent()) return;
+    if (_checking || Act0LocalDataDeletionV1.blocked || !canPresent()) return;
+    final dataGeneration = Act0LocalDataDeletionV1.generation;
     _checking = true;
     try {
       final preferences = await SharedPreferences.getInstance();
@@ -77,11 +84,17 @@ class Act0StoreReviewV1 {
           now.millisecondsSinceEpoch - lastRequest < cooldown.inMilliseconds) {
         return;
       }
-      if (!canPresent()) return;
+      if (!canPresent() ||
+          Act0LocalDataDeletionV1.blocked ||
+          dataGeneration != Act0LocalDataDeletionV1.generation) {
+        return;
+      }
       final called = await act0GrowthChannelV1.invokeMethod<bool>(
         'requestReview',
       );
-      if (called == true) {
+      if (called == true &&
+          !Act0LocalDataDeletionV1.blocked &&
+          dataGeneration == Act0LocalDataDeletionV1.generation) {
         await preferences.setInt(_lastRequestKey, now.millisecondsSinceEpoch);
       }
     } catch (_) {

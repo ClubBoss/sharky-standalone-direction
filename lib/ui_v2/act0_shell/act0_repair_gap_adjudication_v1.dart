@@ -5100,6 +5100,38 @@ class Act0RepairGoalContractV1 {
   bool get canClaimMatchedRecheck => false;
 }
 
+typedef Act0RepairAttributionV1 = ({
+  String skillAtomId,
+  String skillLabel,
+  String signalId,
+  String signalLabel,
+});
+
+Act0RepairAttributionV1? act0RepairAttributionForSourceV1({
+  required String worldId,
+  required String lessonId,
+  required String taskId,
+  required String choiceId,
+}) {
+  final canonicalLesson = act0CanonicalLessonForTaskV1(
+    worldId,
+    lessonId,
+    taskId,
+  );
+  if (worldId == 'world_1' &&
+      canonicalLesson == 'what_poker_is' &&
+      taskId == 'what_poker_is_find_hero' &&
+      choiceId == 'top') {
+    return (
+      skillAtomId: 'private_board_distinction',
+      skillLabel: 'Private and shared cards',
+      signalId: 'confused_private_board_cards',
+      signalLabel: 'Private and shared cards',
+    );
+  }
+  return null;
+}
+
 const act0RepairGoalContractsV1 = <Act0RepairGoalContractV1>[
   Act0RepairGoalContractV1(
     sourceWorldId: "world_5",
@@ -5953,7 +5985,7 @@ const _b153VerifiedRepairGoalContractsV1 = <Act0RepairGoalContractV1>[
         "Folding gives up nine winning hearts and three winning aces. Those 12 rivers give you more than the roughly 21% the 3 BB call needs.",
     sourceChoiceLabel: "Fold",
     sourceChoiceQuality: "wrong",
-    goalId: "b153/misread_bet_price",
+    goalId: "exercise/w4_big_price_marginal_fold",
     misconceptionId: "misread_bet_price",
     relationId:
         "b153/w7_clean_outs_lower_price/choice_2/w4_big_price_marginal_fold",
@@ -5981,7 +6013,7 @@ const _b153VerifiedRepairGoalContractsV1 = <Act0RepairGoalContractV1>[
         "A 2 BB rival creates pressure, but AA against QQ+/AK is a sufficiently strong opportunity; folding gives up substantial prize value, not merely a thin chip edge.",
     sourceChoiceLabel: "Fold",
     sourceChoiceQuality: "wrong",
-    goalId: "b153/misread_tournament_pressure",
+    goalId: "tournament_elimination_vs_reload",
     misconceptionId: "misread_tournament_pressure",
     relationId: "b153/w9_checkpoint_review/fold/w9_cash_vs_tournament",
     targetWorldId: "world_9",
@@ -6009,7 +6041,7 @@ const _b153VerifiedRepairGoalContractsV1 = <Act0RepairGoalContractV1>[
         "BB has 68 BB, but CO can match only 36 BB. Using the larger stack overstates the amount the two can bet against each other.",
     sourceChoiceLabel: "68 BB",
     sourceChoiceQuality: "wrong",
-    goalId: "b153/misread_stack_depth_risk",
+    goalId: "smaller_effective_stack",
     misconceptionId: "misread_stack_depth_risk",
     relationId:
         "b153/spaced_review_w8_effective_stack_basics_board_cards_v1/choice_0/w7_effective_stack_30bb",
@@ -6038,7 +6070,7 @@ const _b153VerifiedRepairGoalContractsV1 = <Act0RepairGoalContractV1>[
         "Adding 36 BB and 68 BB counts two separate stacks. Only the smaller stack caps what either player can match.",
     sourceChoiceLabel: "104 BB",
     sourceChoiceQuality: "wrong",
-    goalId: "b153/misread_stack_depth_risk",
+    goalId: "smaller_effective_stack",
     misconceptionId: "misread_stack_depth_risk",
     relationId:
         "b153/spaced_review_w8_effective_stack_basics_board_cards_v1/choice_2/w7_effective_stack_30bb",

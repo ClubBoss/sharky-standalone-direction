@@ -1,5 +1,6 @@
 analyzer:
   exclude:
+    - output/**
     - legacy/**
     - legacy_tests/**
     - build/**

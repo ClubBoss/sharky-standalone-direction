@@ -1,5 +1,7 @@
 import 'act0_academy_home_leaf_v1.dart';
 import '../act0_club_night_components_v1.dart';
+import '../skin/act0_skin_components_v1.dart';
+import '../skin/act0_skin_tokens_v1.dart';
 import 'package:flutter/material.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_leaf_style_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_content_copy_v1.dart'
@@ -109,7 +111,8 @@ class _Act0AcademyPracticeLeafV1State extends State<Act0AcademyPracticeLeafV1> {
     final showRepairEmpty =
         !input.repairQueue.hasItems &&
         repairGroup != null &&
-        !repairGroup.isEnabled;
+        !repairGroup.isEnabled &&
+        (canStart || input.nextAction == null);
     // Enabled topics first; source order is otherwise kept (stable). The
     // recommended group is already featured above and is not repeated.
     final topicSource = input.groups
@@ -159,8 +162,10 @@ class _Act0AcademyPracticeLeafV1State extends State<Act0AcademyPracticeLeafV1> {
               title: 'Practice sets',
             ),
           ),
-          if (input.nextAction case final action?)
+          if (input.nextAction case final action?) ...[
             Act0AcademyNextActionCardV1(action: action),
+            const SizedBox(height: Act0SkinTokensV1.gapSm),
+          ],
           if (isEmpty)
             _PracticeEmptyV1(onOpenLearn: input.onOpenLearn)
           else ...[
@@ -245,8 +250,9 @@ class _Act0AcademyPracticeLeafV1State extends State<Act0AcademyPracticeLeafV1> {
                   ),
                 ),
               ),
-              Act0AcademyLeafSurfaceV1(
+              DecoratedBox(
                 key: const Key('act0_academy_practice_leaf_quick_reps'),
+                decoration: Act0AcademyLeafPaletteV1.sectionRule,
                 child: Column(
                   children: [
                     for (var i = 0; i < quickReps.length; i++) ...[
@@ -300,7 +306,8 @@ class _Act0AcademyPracticeLeafV1State extends State<Act0AcademyPracticeLeafV1> {
                     ),
                 ],
               ),
-              Act0AcademyLeafSurfaceV1(
+              DecoratedBox(
+                decoration: Act0AcademyLeafPaletteV1.sectionRule,
                 child: Column(
                   children: [
                     for (var i = 0; i < visibleTopics.length; i++) ...[
@@ -405,28 +412,6 @@ class _RecommendationCardV1 extends StatelessWidget {
     final label = canStart
         ? actionLabel ?? 'Start practice'
         : 'Continue learning';
-    final buttonChild = Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Flexible(
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Act0AcademyLeafGlyphV1(
-          kind: Act0AcademyLeafGlyphKindV1.forward,
-          color: secondary
-              ? Act0AcademyLeafPaletteV1.aqua
-              : Act0AcademyLeafPaletteV1.ink,
-          size: 22,
-        ),
-      ],
-    );
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
-    );
     return Act0AcademyLeafSurfaceV1(
       key: const Key('act0_academy_practice_leaf_recommendation'),
       emphasized: !secondary,
@@ -497,29 +482,20 @@ class _RecommendationCardV1 extends StatelessWidget {
               const SizedBox(height: 17),
               SizedBox(
                 width: double.infinity,
-                height: 50,
                 child: secondary
-                    ? OutlinedButton(
-                        key: const Key('act0_academy_practice_leaf_start'),
-                        onPressed: action,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Act0AcademyLeafPaletteV1.aqua,
-                          side: const BorderSide(
-                            color: Act0AcademyLeafPaletteV1.teal,
-                          ),
-                          shape: shape,
+                    ? Act0SkinSecondaryButtonV1(
+                        controlKey: const Key(
+                          'act0_academy_practice_leaf_start',
                         ),
-                        child: buttonChild,
+                        label: label,
+                        onPressed: action,
                       )
-                    : FilledButton(
-                        key: const Key('act0_academy_practice_leaf_start'),
-                        onPressed: action,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Act0AcademyLeafPaletteV1.aqua,
-                          foregroundColor: Act0AcademyLeafPaletteV1.ink,
-                          shape: shape,
+                    : Act0SkinPrimaryButtonV1(
+                        controlKey: const Key(
+                          'act0_academy_practice_leaf_start',
                         ),
-                        child: buttonChild,
+                        label: label,
+                        onPressed: action,
                       ),
               ),
             ],
@@ -579,6 +555,7 @@ class _RepairQueueSectionV1 extends StatelessWidget {
               _RepairRowV1(
                 key: Key('act0_academy_practice_leaf_repair_item_$i'),
                 item: items[i],
+                primary: primary,
                 ctaLabel: ctaLabel,
                 onLaunch: onLaunch,
               ),
@@ -593,11 +570,13 @@ class _RepairRowV1 extends StatelessWidget {
   const _RepairRowV1({
     super.key,
     required this.item,
+    required this.primary,
     required this.ctaLabel,
     required this.onLaunch,
   });
 
   final Act0PracticeRepairQueueItemViewModelV1 item;
+  final bool primary;
   final String ctaLabel;
   final ValueChanged<Act0PracticeRepairQueueLaunchRequestV1>? onLaunch;
 
@@ -661,8 +640,15 @@ class _RepairRowV1 extends StatelessWidget {
               key: Key('act0_academy_practice_leaf_repair_cta_${item.itemId}'),
               onPressed: () => launch(item.launchRequest!),
               style: FilledButton.styleFrom(
-                backgroundColor: Act0AcademyLeafPaletteV1.repair,
-                foregroundColor: Act0AcademyLeafPaletteV1.ink,
+                backgroundColor: primary
+                    ? Act0SkinTokensV1.accent
+                    : Act0SkinTokensV1.academyBackground,
+                foregroundColor: primary
+                    ? Act0SkinTokensV1.onAccent
+                    : Act0SkinTokensV1.academyOnSurface,
+                side: primary
+                    ? BorderSide.none
+                    : const BorderSide(color: Act0SkinTokensV1.academyLine),
                 minimumSize: const Size(0, 44),
               ),
               child: Text(ctaLabel),

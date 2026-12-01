@@ -38,6 +38,10 @@ def write_sheet(folder, source):
         "frames": sum(row["checkedTableFrames"] for row in rows),
         "screenshots": sum(len(row["files"]) for row in rows),
         "flagged": sum(bool(row["issues"]) for row in rows),
+        "tableless": sum(
+            row.get("tableFrameStatus") == "intentionally_tableless_not_applicable"
+            for row in rows
+        ),
         "day7": sum(row["route"] == "day7" for row in rows),
     }
     with (folder / "index.html").open("w", encoding="utf-8") as html:
@@ -59,7 +63,8 @@ figcaption{padding:.3rem 0} summary{color:#ffd69a;cursor:pointer}
                    "Геометрия проверяется при 1× и 1,3×.</p>")
         html.write(f'<p>{numbers["tasks"]} заданий, включая {numbers["day7"]} Day 7. '
                    f'{numbers["screenshots"]} PNG. {numbers["frames"]} проверенных '
-                   f'кадров со столом. {numbers["flagged"]} заданий с сигналами.</p>')
+                   f'кадров со столом. {numbers["tableless"]} экранов без стола по контракту. '
+                   f'{numbers["flagged"]} заданий с сигналами.</p>')
         html.write("<nav>" + " ".join(f'<a href="#w{world}">W{world} ({counts[world]})</a>'
                                       for world in worlds) + "</nav>")
         for world in worlds:
@@ -78,6 +83,8 @@ figcaption{padding:.3rem 0} summary{color:#ffd69a;cursor:pointer}
                     labels.append("all-in")
                 if row.get("sidePot"):
                     labels.append("side pot")
+                if row.get("tableFrameStatus") == "intentionally_tableless_not_applicable":
+                    labels.append("стол не предусмотрен")
                 html.write(f'<article id="{escape(row["route"] + "-" + row["task"])}">'
                            f'<h3>{escape(row["title"])}</h3>'
                            f'<code>{escape(row["task"])}</code><p>{" · ".join(labels)}</p>')

@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -38,6 +38,9 @@ jobs:
           flutter --version
 
       - name: Pub get
+        # PR-safe Health does not run either package-dependent dashboard step.
+        # Keep resolution on main pushes, where those steps can run.
+        if: github.event_name != 'pull_request'
         run: dart pub get
 
       - name: Detect PR changes (git diff)
@@ -90,7 +93,8 @@ jobs:
       - name: SDK Self-Check
         run: |
           if [ -f tools/sdk_selfcheck.dart ]; then
-            dart run tools/sdk_selfcheck.dart
+            # SDK-only imports: direct execution must not trigger package resolution.
+            dart tools/sdk_selfcheck.dart
           else
             echo "SKIP: tools/sdk_selfcheck.dart not present"
           fi
@@ -134,7 +138,7 @@ jobs:
 
       - name: Upload Baseline Report (on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: RELEASE_BASELINE_REPORT
           path: RELEASE_BASELINE_REPORT.md

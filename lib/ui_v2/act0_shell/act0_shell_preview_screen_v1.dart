@@ -140,50 +140,6 @@ part 'act0_shell_preview_growth_v1.dart';
 @visibleForTesting
 bool act0DevMenuEnabledV1({required bool isReleaseMode}) => !isReleaseMode;
 
-Act0RepairIntentV1 _migratePersistedW1HeroButtonIntentV1(
-  Act0RepairIntentV1 intent,
-) {
-  if (intent.sourceWorldId != 'world_1' ||
-      intent.sourceLessonId != 'what_poker_is' ||
-      intent.sourceTaskId != 'what_poker_is_find_hero' ||
-      intent.result != 'incorrect' ||
-      intent.errorType != 'confused_table_identity' ||
-      intent.missedSignalId != 'hero_button' ||
-      intent.skillAtomId != 'table_position_read' ||
-      intent.mappingType != 'repair' ||
-      intent.reasonCode != 'same_signal_table_position_read_hero_button' ||
-      intent.targetWorldId != 'world_3' ||
-      intent.targetLessonId != 'position_checkpoint' ||
-      intent.targetTaskId !=
-          'position_checkpoint_position_checkpoint_table_notice') {
-    return intent;
-  }
-  return Act0RepairIntentV1(
-    schemaVersion: intent.schemaVersion,
-    repairOccurrenceId: intent.repairOccurrenceId,
-    goalId: intent.goalId,
-    relationId: intent.relationId,
-    relationRevision: intent.relationRevision,
-    sourceFingerprint: intent.sourceFingerprint,
-    targetFingerprint: intent.targetFingerprint,
-    sourceWorldId: intent.sourceWorldId,
-    sourceLessonId: intent.sourceLessonId,
-    sourceTaskId: intent.sourceTaskId,
-    choiceId: intent.choiceId,
-    result: intent.result,
-    errorType: intent.errorType,
-    missedSignalId: intent.missedSignalId,
-    missedSignalLabel: intent.missedSignalLabel,
-    skillAtomId: intent.skillAtomId,
-    skillLabel: intent.skillLabel,
-    targetWorldId: 'world_3',
-    targetLessonId: 'position_six_seats',
-    targetTaskId: 'position_six_seats_position_repair_seat_id_btn',
-    mappingType: intent.mappingType,
-    reasonCode: intent.reasonCode,
-  );
-}
-
 Act0RunnerStateV1 normalizeAct0SeatTapRunnerV1(Act0RunnerStateV1 runner) {
   final seatOptions = runner.options
       .where((option) => (option.seatId ?? '').trim().isNotEmpty)
@@ -1010,6 +966,8 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
   late String _selectedTaskId;
   String? _learnPopupTaskId;
   late Set<String> _completedLessonIds;
+  late Set<String> _completedWorldIds;
+  late Set<String> _retainedAccessWorldIds;
   late Set<String> _completedTaskIds;
   final Set<String> _tasksWithDeferredXpV1 = <String>{};
   final Set<String> _skippedTaskIds = <String>{};
@@ -1113,6 +1071,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
       _returnRefreshQueueV1 ?? _dailyPracticeQueue;
   bool _firstLessonReminderAnsweredV1 = false;
   _Act0LessonResumeV1? _lessonResumeV1;
+  _Act0LessonResumeV1? _suspendedLessonResumeV1;
   final _multiStreetRunsV1 = <String, _Act0MultiStreetRunV1>{};
   // Date owning the in-memory 0–3 daily counter.
   late String _dailyRepCountDay = _todayDateString();
@@ -1199,6 +1158,12 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
 
   @visibleForTesting
   String debugSelectedLessonIdV1() => _selectedLessonId;
+
+  @visibleForTesting
+  int debugProfileWorldsClearedCountV1() => _profileState(
+    _catalogStateV1.profile,
+    _progressSnapshot(_catalogStateV1),
+  ).worldsClearedCount;
 
   @visibleForTesting
   String debugPhaseV1() => _phase.name;
@@ -1539,6 +1504,15 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
       for (final world in state.worlds)
         for (final lesson in world.lessons)
           if (lesson.state == Act0LessonStateV1.completed) lesson.lessonId,
+    };
+    _completedWorldIds = {
+      for (final world in state.worlds)
+        if (world.status == Act0WorldStateV1.completed) world.worldId,
+    };
+    _retainedAccessWorldIds = {
+      for (final world in state.worlds)
+        if (world.worldNumber > 0 && world.isSelectable && !world.isLocked)
+          world.worldId,
     };
     _completedTaskIds = {
       for (final world in state.worlds)
@@ -2587,11 +2561,15 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
         ? _goalRouteViewModelV1(worlds)
         : null;
     _normalizeSelection(worlds);
-    final selectedWorld = _worldById(worlds, _selectedWorldId);
-    final selectedLesson = _lessonById(
-      selectedWorld.lessons,
-      _selectedLessonId,
-    );
+    final persistedSelectedWorld = _worldById(worlds, _selectedWorldId);
+    final addedLessonWorld = _worldWithAddedLessonV1(worlds);
+    final selectedWorld =
+        _tab == Act0ShellTabV1.home && addedLessonWorld != null
+        ? addedLessonWorld
+        : persistedSelectedWorld;
+    final selectedLesson = selectedWorld.worldId == _selectedWorldId
+        ? _lessonById(selectedWorld.lessons, _selectedLessonId)
+        : _firstPlayableLesson(selectedWorld);
     final requiredPractice = selectedWorld.isSelectable
         ? _requiredRoutePracticeV1(selectedWorld, _pathClosedTaskIds)
         : null;
@@ -2937,8 +2915,15 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
         _bootSurfaceReady &&
         !_showPlacement &&
         !_showWelcome &&
+        !_showAttemptArchiveV1 &&
         !isPlayRunner &&
         _blockCompletionSummary == null;
+    final showLearnHeader = showTopBar && _tab == Act0ShellTabV1.learn;
+    final useDarkAcademyChrome =
+        premiumAcademy ||
+        showLearnHeader ||
+        _blockCompletionSummary != null ||
+        (_tab == Act0ShellTabV1.review && _showAttemptArchiveV1);
     final firstValueTodayCarry =
         _tab == Act0ShellTabV1.home &&
             !_showPlacement &&
@@ -3049,7 +3034,10 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
       ),
       Act0ShellNextStepV1.lesson => Act0AcademyHomeNextActionV1(
         title: _localizedLessonTitleV1(dailyLesson),
-        subtitle: _localizedLessonSubtitleV1(dailyLesson),
+        subtitle: addedLessonWorld?.worldId == nextWorld.worldId
+            ? '${_copyV1(en: 'New material', ru: 'Новый материал')} · '
+                  '${_localizedLessonSubtitleV1(dailyLesson)}'
+            : _localizedLessonSubtitleV1(dailyLesson),
         ctaLabel: 'Start lesson',
         onPressed: () => setState(() {
           final task = _firstIncompleteTask(dailyLesson);
@@ -3187,12 +3175,9 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
 
     final shell = Scaffold(
       key: const Key('act0_shell_preview_screen'),
-      backgroundColor:
-          (_tab == Act0ShellTabV1.review && _showAttemptArchiveV1) ||
-              _showWelcome ||
-              (_tab == Act0ShellTabV1.profile && premiumAcademy)
-          ? Act0SkinTokensV1.background
-          : premiumAcademy || _showPlacement
+      backgroundColor: _showWelcome
+          ? Act0SkinTokensV1.academyBackground
+          : useDarkAcademyChrome || _showPlacement
           ? Act0AcademyLeafPaletteV1.ink
           : academySurface
           ? Act0AcademyDesignTokensV1.pageSurface
@@ -3210,9 +3195,9 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                   onBack: closePlacement,
                 ),
               ),
-            if (showTopBar && _tab == Act0ShellTabV1.learn)
+            if (showLearnHeader)
               ColoredBox(
-                color: Act0SkinTokensV1.surface,
+                color: Act0SkinTokensV1.academyBackground,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: Act0SkinTokensV1.screenGutter,
@@ -3571,6 +3556,17 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                             ))
                               question.lessonId: 'Worth revisiting',
                           ..._lessonOutcomeLabels(selectedWorld.lessons),
+                          if (_completedWorldIds.contains(
+                            selectedWorld.worldId,
+                          ))
+                            for (final lesson in selectedWorld.lessons)
+                              if (!_completedLessonIds.contains(
+                                lesson.lessonId,
+                              ))
+                                lesson.lessonId: _copyV1(
+                                  en: 'New material',
+                                  ru: 'Новый материал',
+                                ),
                         },
                         onSelectWorld: (worldId) {
                           final world = _worldById(worlds, worldId);
@@ -3707,6 +3703,11 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                             startedBy: 'learn_route',
                           );
                           setState(() {
+                            _prepareVoluntaryLessonStartV1(
+                              selectedWorld,
+                              lessonId,
+                              taskId,
+                            );
                             _recordRunnerOriginV1();
                             _selectedLessonId = lessonId;
                             _selectedTaskId = taskId;
@@ -5155,7 +5156,12 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                         onDeleteLocalData: _usesPersistedProgress
                             ? _requestDeleteLocalDataV1
                             : null,
-                        worlds: state.worlds,
+                        worlds: worlds
+                            .where(
+                              (world) =>
+                                  world.worldId != act0LiveRoomModuleIdV1,
+                            )
+                            .toList(growable: false),
                         independentAnswers: _learningEvidenceHistoryV1.records
                             .where(
                               (record) =>
@@ -5272,7 +5278,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
           ? null
           : _BottomNavV1(
               current: _tab,
-              premium: premiumAcademy,
+              premium: useDarkAcademyChrome,
               academy: academySurface,
               reviewHasDot: reviewNavHasDot,
               onSelected: _selectShellTabV1,
@@ -5313,7 +5319,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
     // fixed text scale inside the runner.
     if (academySurface) {
       return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: premiumAcademy || _showWelcome || _showPlacement
+        value: useDarkAcademyChrome || _showWelcome || _showPlacement
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
         child: route,
@@ -6258,6 +6264,9 @@ class _Act0PersistedProgressV1 {
     this.tasksWithDeferredXp = const {},
     required this.skippedTaskIds,
     required this.completedLessonIds,
+    this.completedWorldIds = const {},
+    this.retainedAccessWorldIds = const {},
+    this.hasRetainedAccessWorldIdsField = false,
     required this.selectedWorldId,
     required this.selectedLessonId,
     required this.selectedTaskId,
@@ -6275,6 +6284,7 @@ class _Act0PersistedProgressV1 {
     this.lastShortSessionDay = '',
     this.firstLessonReminderAnswered = false,
     this.lessonResume,
+    this.suspendedLessonResume,
     this.multiStreetRuns = const {},
     this.lastEarnedDailyDay = '',
     this.hasEarnedDailyDayField = false,
@@ -6319,6 +6329,9 @@ class _Act0PersistedProgressV1 {
   final Set<String> tasksWithDeferredXp;
   final Set<String> skippedTaskIds;
   final Set<String> completedLessonIds;
+  final Set<String> completedWorldIds;
+  final Set<String> retainedAccessWorldIds;
+  final bool hasRetainedAccessWorldIdsField;
   final String selectedWorldId;
   final String selectedLessonId;
   final String selectedTaskId;
@@ -6335,6 +6348,7 @@ class _Act0PersistedProgressV1 {
   final String lastShortSessionDay;
   final bool firstLessonReminderAnswered;
   final _Act0LessonResumeV1? lessonResume;
+  final _Act0LessonResumeV1? suspendedLessonResume;
   final Map<String, _Act0MultiStreetRunV1> multiStreetRuns;
   final String lastEarnedDailyDay;
   // Whether the incoming stored payload carried the new provenance key.
@@ -6377,6 +6391,9 @@ class _Act0PersistedProgressV1 {
     final sortedTaskIds = completedTaskIds.toList(growable: false)..sort();
     final sortedSkippedTaskIds = skippedTaskIds.toList(growable: false)..sort();
     final sortedLessonIds = completedLessonIds.toList(growable: false)..sort();
+    final sortedWorldIds = completedWorldIds.toList(growable: false)..sort();
+    final sortedAccessWorldIds = retainedAccessWorldIds.toList(growable: false)
+      ..sort();
     final sortedSkillKeys = profileSkillValues.keys.toList(growable: false)
       ..sort();
     final sortedRetentionMemory = retentionMemory.toList(growable: false)
@@ -6394,6 +6411,8 @@ class _Act0PersistedProgressV1 {
         'openedSpacedReviewTaskIds': openedSpacedReviewTaskIds.toList()..sort(),
       'skippedTaskIds': sortedSkippedTaskIds,
       'completedLessonIds': sortedLessonIds,
+      'completedWorldIds': sortedWorldIds,
+      'retainedAccessWorldIds': sortedAccessWorldIds,
       'selectedWorldId': selectedWorldId,
       'selectedLessonId': selectedLessonId,
       'selectedTaskId': selectedTaskId,
@@ -6426,6 +6445,15 @@ class _Act0PersistedProgressV1 {
         ),
       if (lessonResume case final resume?)
         'lessonResume': {
+          'worldId': resume.worldId,
+          'lessonId': resume.lessonId,
+          'taskId': resume.taskId,
+          'phase': resume.phase.name,
+          'teachingStepIndex': resume.teachingStepIndex,
+          'selectedOptionId': resume.selectedOptionId,
+        },
+      if (suspendedLessonResume case final resume?)
+        'suspendedLessonResume': {
           'worldId': resume.worldId,
           'lessonId': resume.lessonId,
           'taskId': resume.taskId,
@@ -6560,6 +6588,24 @@ class _Act0PersistedProgressV1 {
     final completedTaskIds = _stringSet(map['completedTaskIds']);
     final skippedTaskIds = _stringSet(map['skippedTaskIds']);
     final completedLessonIds = _stringSet(map['completedLessonIds']);
+    final completedWorldIdsRaw = map['completedWorldIds'];
+    if (map.containsKey('completedWorldIds') &&
+        (completedWorldIdsRaw is! List ||
+            completedWorldIdsRaw.any(
+              (id) => id is! String || id.trim().isEmpty,
+            ))) {
+      return null;
+    }
+    final completedWorldIds = _stringSet(completedWorldIdsRaw);
+    final retainedAccessWorldIdsRaw = map['retainedAccessWorldIds'];
+    if (map.containsKey('retainedAccessWorldIds') &&
+        (retainedAccessWorldIdsRaw is! List ||
+            retainedAccessWorldIdsRaw.any(
+              (id) => id is! String || id.trim().isEmpty,
+            ))) {
+      return null;
+    }
+    final retainedAccessWorldIds = _stringSet(retainedAccessWorldIdsRaw);
     final selectedWorldId = (map['selectedWorldId'] ?? '').toString();
     final selectedLessonId = (map['selectedLessonId'] ?? '').toString();
     final selectedTaskId = (map['selectedTaskId'] ?? '').toString();
@@ -6702,6 +6748,9 @@ class _Act0PersistedProgressV1 {
       ).intersection(completedTaskIds),
       skippedTaskIds: skippedTaskIds,
       completedLessonIds: completedLessonIds,
+      completedWorldIds: completedWorldIds,
+      retainedAccessWorldIds: retainedAccessWorldIds,
+      hasRetainedAccessWorldIdsField: map.containsKey('retainedAccessWorldIds'),
       selectedWorldId: selectedWorldId,
       selectedLessonId: selectedLessonId,
       selectedTaskId: selectedTaskId,
@@ -6728,6 +6777,7 @@ class _Act0PersistedProgressV1 {
       lastShortSessionDay: (map['lastShortSessionDay'] ?? '').toString(),
       firstLessonReminderAnswered: map['firstLessonReminderAnswered'] == true,
       lessonResume: _parseLessonResumeV1(map['lessonResume']),
+      suspendedLessonResume: _parseLessonResumeV1(map['suspendedLessonResume']),
       multiStreetRuns: {
         if (map['multiStreetRuns'] case final Map runs)
           for (final entry in runs.entries)
