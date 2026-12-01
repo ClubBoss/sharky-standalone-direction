@@ -120,6 +120,7 @@ class _Act0TimedDecisionShellV1State extends State<Act0TimedDecisionShellV1> {
   late Act0TimedDecisionV1 _decision;
   late Act0TimedDecisionShellStateV1 _shellState;
   Act0TimedDecisionResolutionV1? _resolution;
+  var _attemptGeneration = 0;
 
   @override
   void initState() {
@@ -141,6 +142,7 @@ class _Act0TimedDecisionShellV1State extends State<Act0TimedDecisionShellV1> {
   void _startAttempt() {
     _timer?.cancel();
     _stopwatch?.stop();
+    final generation = ++_attemptGeneration;
     _resolution = null;
     _decision = Act0TimedDecisionV1(
       task: widget.task,
@@ -155,7 +157,7 @@ class _Act0TimedDecisionShellV1State extends State<Act0TimedDecisionShellV1> {
       phase: Act0TimedDecisionShellPhaseV1.active,
       remaining: widget.timeLimit,
     );
-    _timer = Timer.periodic(widget.tickInterval, (_) => _tick());
+    _timer = Timer.periodic(widget.tickInterval, (_) => _tick(generation));
   }
 
   Duration _elapsed() => widget.elapsedNow?.call() ?? _stopwatch!.elapsed;
@@ -165,12 +167,19 @@ class _Act0TimedDecisionShellV1State extends State<Act0TimedDecisionShellV1> {
     return remaining > Duration.zero ? remaining : Duration.zero;
   }
 
-  void _tick() {
-    if (!mounted || _resolution != null) return;
+  void _tick(int generation) {
+    if (!mounted || generation != _attemptGeneration || _resolution != null) {
+      return;
+    }
     final elapsed = _elapsed();
     final quality = _decision.resolve(elapsed: elapsed);
     if (quality != null) {
-      _finish(quality: quality, elapsed: elapsed, optionId: null);
+      _finish(
+        generation: generation,
+        quality: quality,
+        elapsed: elapsed,
+        optionId: null,
+      );
       return;
     }
     final next = Act0TimedDecisionShellStateV1(
@@ -182,20 +191,30 @@ class _Act0TimedDecisionShellV1State extends State<Act0TimedDecisionShellV1> {
     }
   }
 
-  void _submit(String optionId) {
-    if (_resolution != null) return;
+  void _submit(int generation, String optionId) {
+    if (!mounted || generation != _attemptGeneration || _resolution != null) {
+      return;
+    }
     final elapsed = _elapsed();
     final quality = _decision.resolve(elapsed: elapsed, optionId: optionId);
     if (quality == null) return;
-    _finish(quality: quality, elapsed: elapsed, optionId: optionId);
+    _finish(
+      generation: generation,
+      quality: quality,
+      elapsed: elapsed,
+      optionId: optionId,
+    );
   }
 
   void _finish({
+    required int generation,
     required Act0FeedbackQualityV1 quality,
     required Duration elapsed,
     required String? optionId,
   }) {
-    if (_resolution != null) return;
+    if (!mounted || generation != _attemptGeneration || _resolution != null) {
+      return;
+    }
     final expired = elapsed >= widget.timeLimit;
     final resolution = Act0TimedDecisionResolutionV1(
       quality: quality,
@@ -219,6 +238,7 @@ class _Act0TimedDecisionShellV1State extends State<Act0TimedDecisionShellV1> {
 
   @override
   void dispose() {
+    _attemptGeneration++;
     _timer?.cancel();
     _stopwatch?.stop();
     super.dispose();
@@ -229,6 +249,10 @@ class _Act0TimedDecisionShellV1State extends State<Act0TimedDecisionShellV1> {
     if (!act0CurriculumPilotEnabledV1) return widget.fallback;
 
     final terminal = _shellState.isTerminal;
+    final generation = _attemptGeneration;
+    final ValueChanged<String>? submit = terminal
+        ? null
+        : (optionId) => _submit(generation, optionId);
     final color = _shellState.phase == Act0TimedDecisionShellPhaseV1.expired
         ? Act0ShellTokensV1.danger
         : Act0ShellTokensV1.info;
@@ -281,7 +305,7 @@ class _Act0TimedDecisionShellV1State extends State<Act0TimedDecisionShellV1> {
           ),
         ),
         const SizedBox(height: Act0ShellTokensV1.gapMd),
-        widget.builder(context, _shellState, terminal ? null : _submit),
+        widget.builder(context, _shellState, submit),
       ],
     );
   }

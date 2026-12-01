@@ -180,11 +180,13 @@ void main() {
   );
 
   testWidgets(
-    'new attempt cancels stale timer and dispose cancels callbacks',
+    'stale submit cannot resolve replacement and current submit stays valid',
     (tester) async {
       var elapsed = Duration.zero;
       var attemptId = 'attempt-1';
       late StateSetter rebuild;
+      ValueChanged<String>? firstSubmit;
+      ValueChanged<String>? currentSubmit;
       final resolutions = <Act0TimedDecisionResolutionV1>[];
 
       await tester.pumpWidget(
@@ -200,7 +202,16 @@ void main() {
                 elapsedNow: () => elapsed,
                 tickInterval: const Duration(milliseconds: 10),
                 onResolved: resolutions.add,
-                builder: (context, state, submit) => Text(state.phase.name),
+                builder: (context, state, submit) {
+                  if (submit != null) {
+                    if (attemptId == 'attempt-1') {
+                      firstSubmit ??= submit;
+                    } else {
+                      currentSubmit = submit;
+                    }
+                  }
+                  return Text(state.phase.name);
+                },
               );
             },
           ),
@@ -217,14 +228,56 @@ void main() {
       expect(find.text('0:10'), findsOneWidget);
       expect(resolutions, isEmpty);
 
-      elapsed = _limit;
-      await tester.pump(const Duration(milliseconds: 10));
+      expect(() => firstSubmit!(_preferred.id), returnsNormally);
+      await tester.pump();
+      expect(resolutions, isEmpty);
+      expect(find.text('active'), findsOneWidget);
+
+      expect(() => currentSubmit!(_preferred.id), returnsNormally);
+      await tester.pump();
       expect(resolutions, hasLength(1));
+      expect(resolutions.single.expired, isFalse);
+      expect(resolutions.single.optionId, _preferred.id);
+      expect(resolutions.single.quality, _preferred.quality);
+
+      expect(() => currentSubmit!(_preferred.id), returnsNormally);
+      await tester.pump();
+      expect(resolutions, hasLength(1));
+    },
+    skip: !act0CurriculumPilotEnabledV1,
+  );
+
+  testWidgets(
+    'held submit callback is inert after disposal',
+    (tester) async {
+      var elapsed = Duration.zero;
+      ValueChanged<String>? heldSubmit;
+      final resolutions = <Act0TimedDecisionResolutionV1>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Act0TimedDecisionShellV1(
+            attemptId: 'disposed-attempt',
+            task: _task,
+            timeLimit: _limit,
+            fallback: const Text('fallback'),
+            elapsedNow: () => elapsed,
+            tickInterval: const Duration(milliseconds: 10),
+            onResolved: resolutions.add,
+            builder: (context, state, submit) {
+              heldSubmit ??= submit;
+              return Text(state.phase.name);
+            },
+          ),
+        ),
+      );
 
       await tester.pumpWidget(const SizedBox.shrink());
-      elapsed = const Duration(minutes: 1);
-      await tester.pump(const Duration(seconds: 1));
-      expect(resolutions, hasLength(1));
+      elapsed = const Duration(seconds: 1);
+      expect(() => heldSubmit!(_preferred.id), returnsNormally);
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(resolutions, isEmpty);
     },
     skip: !act0CurriculumPilotEnabledV1,
   );
