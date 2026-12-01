@@ -1103,12 +1103,15 @@ void main() {
       'world_5/straight_draws/straight_draws_w5_gutshot_contrast_transfer/gutshot',
       'world_5/turn_river_changes/turn_river_changes_w5_turn_texture_shift_transfer/nothing_changed',
       'world_6/range_pressure_lines/w6_turn_pressure_shift_transfer/barrel_big',
+      'world_7/w7_visible_cards_and_price/w7_clean_outs_lower_price/choice_2',
+      'world_9/tournament_pressure_checkpoint/w9_checkpoint_review/fold',
     });
     expect(knownHeld, isEmpty);
     expect(
       foundationDefaults,
       hasLength(
-        651 +
+        651 -
+            2 + // Two assessed B153 choices now use their pinned contracts.
             w4AddedOptionQualityV1.length +
             w5AddedOptionQualityV1.length +
             addedWrongChoices.length +
