@@ -94,6 +94,24 @@ Act0MultiRepairQueueEntryV1 _mergeRestoredOpenRepairQueueEntriesV1(
 }
 
 extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
+  Set<String> _contiguousRetainedAccessWorldIdsV1(
+    List<Act0WorldCardV1> worlds,
+    Set<String> claimedWorldIds,
+  ) {
+    final numbered = worlds
+        .where((world) => world.worldNumber > 0)
+        .toList(growable: false);
+    if (numbered.isEmpty || !claimedWorldIds.contains(numbered.first.worldId)) {
+      return <String>{};
+    }
+    final retained = <String>{};
+    for (final world in numbered) {
+      if (!claimedWorldIds.contains(world.worldId)) break;
+      retained.add(world.worldId);
+    }
+    return retained;
+  }
+
   bool _handleLearnLessonSelectV1({
     required Act0LessonCardV1 lesson,
     required String lessonId,
@@ -248,6 +266,39 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
         completedLessonIds.add(lesson.lessonId);
       }
     }
+    final parsedRetainedAccessWorldIds = parsed.retainedAccessWorldIds
+        .where(validWorldIds.contains)
+        .toSet();
+    final retainedAccessWorldIds = parsed.hasRetainedAccessWorldIdsField
+        ? _contiguousRetainedAccessWorldIdsV1(
+            state.worlds,
+            parsedRetainedAccessWorldIds,
+          )
+        : _contiguousRetainedAccessWorldIdsV1(state.worlds, {
+            for (final world in act0ProgressWorldsV1(
+              state.worlds,
+              pathClosedTaskIds: completedTaskIds,
+              earnedTaskIds: completedTaskIds,
+              passedW1RulesCheck:
+                  parsed.w1RulesBestScore >= Act0W1RulesResultV1.passingScore,
+            ))
+              if (world.isSelectable && !world.isLocked) world.worldId,
+          });
+    final completedWorldIds = parsed.hasRetainedAccessWorldIdsField
+        ? parsed.completedWorldIds
+              .where(validWorldIds.contains)
+              .where(retainedAccessWorldIds.contains)
+              .toSet()
+        : <String>{};
+    for (final world in state.worlds) {
+      if (world.lessons.isNotEmpty &&
+          world.lessons.every(
+            (lesson) =>
+                act0LessonCompleteWithTaskIdsV1(lesson, completedTaskIds),
+          )) {
+        completedWorldIds.add(world.worldId);
+      }
+    }
     final closedTaskIds = <String>{...completedTaskIds, ...skippedTaskIds};
 
     _routePracticeV1 =
@@ -297,6 +348,7 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
       state,
       closedTaskIds,
       w1RulesBestScore: parsed.w1RulesBestScore,
+      retainedAccessWorldIds: retainedAccessWorldIds,
     );
     final persistedWorld = _worldById(
       worldsAfterProgress,
@@ -390,6 +442,8 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
         ..addAll(parsed.openedSpacedReviewTaskIds);
       _pendingReviewKindV1 = null;
       _completedLessonIds = completedLessonIds;
+      _completedWorldIds = completedWorldIds;
+      _retainedAccessWorldIds = retainedAccessWorldIds;
       _skippedTaskIds
         ..clear()
         ..addAll(skippedTaskIds);
@@ -609,7 +663,7 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
           }
         }
       }
-      _lessonResumeV1 =
+      final restoredLessonResume =
           savedResume != null &&
               _validLessonResumeV1(
                 savedResume,
@@ -618,6 +672,21 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
               )
           ? savedResume
           : null;
+      final parsedSuspendedResume = parsed.suspendedLessonResume;
+      final restoredSuspendedResume =
+          restoredLessonResume != null &&
+              parsedSuspendedResume != null &&
+              completedWorldIds.contains(restoredLessonResume.worldId) &&
+              restoredLessonResume.worldId != parsedSuspendedResume.worldId &&
+              _validLessonResumeV1(
+                parsedSuspendedResume,
+                worldsAfterProgress,
+                closedTaskIds,
+              )
+          ? parsedSuspendedResume
+          : null;
+      _lessonResumeV1 = restoredLessonResume;
+      _suspendedLessonResumeV1 = restoredSuspendedResume;
       _dailyRepCountDay = today;
       _dailyPracticeQueue = parsed.dailyPracticeQueue;
       _dailyCompletedTaskIds
@@ -1225,6 +1294,22 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
       return;
     }
     _rememberLessonRunnerV1();
+    for (final world in _catalogStateV1.worlds) {
+      if (world.lessons.isNotEmpty &&
+          world.lessons.every(
+            (lesson) =>
+                act0LessonCompleteWithTaskIdsV1(lesson, _completedTaskIds),
+          )) {
+        _completedWorldIds.add(world.worldId);
+      }
+    }
+    _retainedAccessWorldIds =
+        _contiguousRetainedAccessWorldIdsV1(_catalogStateV1.worlds, {
+          ..._retainedAccessWorldIds,
+          for (final world in _progressedWorlds(_catalogStateV1))
+            if (world.worldNumber > 0 && world.isSelectable && !world.isLocked)
+              world.worldId,
+        });
     _ensureDailyCountDayV1();
     final today = _todayDateString();
     final dailyDone = _dailyCompletedRepCount >= 3;
@@ -1249,6 +1334,8 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
       tasksWithDeferredXp: _tasksWithDeferredXpV1,
       skippedTaskIds: _skippedTaskIds,
       completedLessonIds: _completedLessonIds,
+      completedWorldIds: _completedWorldIds,
+      retainedAccessWorldIds: _retainedAccessWorldIds,
       selectedWorldId: returnSelection?.worldId ?? _selectedWorldId,
       selectedLessonId: returnSelection?.lessonId ?? _selectedLessonId,
       selectedTaskId: returnSelection?.taskId ?? _selectedTaskId,
@@ -1264,6 +1351,7 @@ extension _PreviewPersistenceV1 on _Act0ShellPreviewScreenV1State {
       lastShortSessionDay: _lastShortSessionDayV1,
       firstLessonReminderAnswered: _firstLessonReminderAnsweredV1,
       lessonResume: _lessonResumeV1,
+      suspendedLessonResume: _suspendedLessonResumeV1,
       multiStreetRuns: _multiStreetRunsV1,
       lastEarnedDailyDay: _lastDailyDate,
       dailyCompletedRepCount: _dailyCompletedRepCount,
