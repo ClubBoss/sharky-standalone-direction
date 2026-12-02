@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_learn_path_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_preview_screen_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_progress_store_v1.dart';
@@ -221,9 +222,34 @@ void main() {
 
       Future<void> tap(String key) async {
         final target = find.byKey(Key(key));
+        expect(target, findsOneWidget);
         await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        expect(target.hitTestable(), findsOneWidget);
         await tester.tap(target);
         await tester.pumpAndSettle();
+      }
+
+      Future<void> startLiveRoomMission() async {
+        final learnShell = find.byType(Act0LearnPathShellV1);
+        if (tester.widget<Act0LearnPathShellV1>(learnShell).selectedWorldId !=
+            act0LiveRoomModuleIdV1) {
+          final entry = find.byKey(const Key('act0_shell_live_room_v1'));
+          final scrollable = find.descendant(
+            of: find.byKey(const Key('act0_shell_learn_screen')),
+            matching: find.byType(Scrollable),
+          );
+          await tester.scrollUntilVisible(entry, 300, scrollable: scrollable);
+          await tester.pumpAndSettle();
+          expect(entry.hitTestable(), findsOneWidget);
+          await tester.tap(entry);
+          await tester.pumpAndSettle();
+        }
+        expect(
+          tester.widget<Act0LearnPathShellV1>(learnShell).selectedWorldId,
+          act0LiveRoomModuleIdV1,
+        );
+        await tap('act0_shell_current_mission_cta');
       }
 
       Act0LessonRunnerShellV1 runner() =>
@@ -236,27 +262,30 @@ void main() {
         );
         await tap('act0_shell_option_${option.id}');
         expect(runner().runner.reviewQuality, option.quality);
-        await tester.pump(const Duration(milliseconds: 900));
-        await tap('act0_shell_continue_cta');
+        expect(runner().runner.phase, Act0LessonPhaseV1.review);
+        await tap('act0_shell_feedback_continue_cta');
       }
 
       await boot();
-      await tap('act0_shell_live_room_v1');
-      await tap('act0_shell_current_mission_cta');
+      await startLiveRoomMission();
+      expect(runner().selectedLessonId, 'verbal_action');
       expect(
         find.textContaining('This room binds the first clear'),
         findsWidgets,
       );
       await answer('live_room_call_first', correct: false);
+      expect(runner().selectedTaskId, 'live_room_call_first');
+      expect(runner().runner.phase, Act0LessonPhaseV1.drill);
       await answer('live_room_call_first');
       await answer('live_room_raise_then_chips');
       await answer('live_room_spoken_amount');
       await answer('live_room_speak_first');
-      final shell = find.byType(Act0LessonRunnerShellV1);
-      // The generic lesson wrap-up can recheck the earlier mistake.
-      if (shell.evaluate().isNotEmpty) {
-        await answer('live_room_call_first');
-      }
+      expect(runner().selectedTaskId, 'live_room_call_first');
+      expect(runner().runner.activeTeachingStep?.title, 'One last check');
+      expect(runner().runner.activeTeachingStep?.ctaLabel, 'Retry');
+      await tap('act0_shell_continue_cta');
+      expect(runner().runner.activeTeachingStep, isNull);
+      await answer('live_room_call_first');
       expect(find.byType(Act0BlockCompletionShellV1), findsOneWidget);
       final store = Act0ProgressStoreV1(
         key: 'act0_shell_progress_v1',
@@ -275,11 +304,7 @@ void main() {
         await tester.tap(learn);
         await tester.pumpAndSettle();
       }
-      final moduleEntry = find.byKey(const Key('act0_shell_live_room_v1'));
-      if (moduleEntry.evaluate().isNotEmpty) {
-        await tap('act0_shell_live_room_v1');
-      }
-      await tap('act0_shell_current_mission_cta');
+      await startLiveRoomMission();
       expect(runner().selectedLessonId, 'string_bets');
       expect(runner().selectedTaskId, 'live_room_late_raise');
     },
