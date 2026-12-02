@@ -1,13 +1,15 @@
 import '../act0_runtime_surface_copy_v1.dart';
 import '../act0_club_night_components_v1.dart';
 import '../skin/act0_skin_components_v1.dart';
+import '../skin/act0_skin_tokens_v1.dart';
 import 'package:flutter/material.dart';
 import '../act0_goal_route_v1.dart';
+import '../act0_world_emblem_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/academy_leaves/act0_academy_leaf_style_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_club_night_tokens_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_sharky_presence_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart'
-    show Act0SharkyMoodV1, Act0WorldCardV1;
+    show Act0SharkyMoodV1, Act0WorldCardV1, act0LiveRoomModuleIdV1;
 
 /// Visual label for an EXISTING source-owned recommendation, not a daily
 /// engine. Provenance: Draft PR #308 `Act0HomeTrainingPhaseV1`.
@@ -30,6 +32,7 @@ class Act0AcademyHomeNextActionV1 {
 }
 
 /// Source-owned Home inputs. Every field maps to an accepted model value:
+/// - [selectedWorld]: the same selected world that owns the progress counts.
 /// - [streakDays]: `Act0ShellStateV1.streakDays`.
 /// - [mood]: `Act0SharkyCueV1.preSessionMood`.
 /// - [earnedLessonCount]/[courseLessonCount]: earned lesson completion for
@@ -44,6 +47,7 @@ class Act0AcademyHomeLeafInputV1 {
     required this.courseTitle,
     required this.streakDays,
     required this.mood,
+    this.selectedWorld,
     this.nextAction,
     this.earnedLessonCount,
     this.courseLessonCount,
@@ -61,6 +65,7 @@ class Act0AcademyHomeLeafInputV1 {
   });
 
   final String courseTitle;
+  final Act0WorldCardV1? selectedWorld;
   final int streakDays;
   final Act0SharkyMoodV1 mood;
   final Act0AcademyHomeNextActionV1? nextAction;
@@ -227,6 +232,7 @@ class Act0AcademyHomeLeafV1 extends StatelessWidget {
             ),
           _CourseProgressStripV1(
             courseTitle: input.courseTitle,
+            selectedWorld: input.selectedWorld,
             progress: progress,
           ),
         ],
@@ -603,15 +609,18 @@ class _CycleStageV1 extends StatelessWidget {
 class _CourseProgressStripV1 extends StatelessWidget {
   const _CourseProgressStripV1({
     required this.courseTitle,
+    required this.selectedWorld,
     required this.progress,
   });
 
   final String courseTitle;
+  final Act0WorldCardV1? selectedWorld;
   final Act0AcademyHomeProgressV1? progress;
 
   @override
   Widget build(BuildContext context) {
     final p = progress;
+    final world = selectedWorld;
     return Container(
       key: const Key('act0_academy_home_leaf_course_progress'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -624,22 +633,42 @@ class _CourseProgressStripV1 extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
+          SizedBox(
             width: 50,
             height: 52,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF146092), Color(0xFF287DAE)],
+            child: Center(
+              child: ExcludeSemantics(
+                child:
+                    world != null &&
+                        world.worldId.isNotEmpty &&
+                        world.worldId != act0LiveRoomModuleIdV1 &&
+                        world.worldNumber >= 1
+                    ? Act0WorldEmblemV1(
+                        worldNumber: world.worldNumber,
+                        state: act0WorldEmblemStateForStatusV1(world.status),
+                        size: 48,
+                      )
+                    : const DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: Act0SkinTokensV1.academyRaised,
+                          shape: CircleBorder(
+                            side: BorderSide(
+                              color: Act0SkinTokensV1.academyLine,
+                            ),
+                          ),
+                        ),
+                        child: SizedBox.square(
+                          dimension: 48,
+                          child: Center(
+                            child: Act0AcademyLeafGlyphV1(
+                              kind: Act0AcademyLeafGlyphKindV1.learn,
+                              color: Act0AcademyLeafPaletteV1.textMuted,
+                              size: 26,
+                            ),
+                          ),
+                        ),
+                      ),
               ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: const Act0AcademyLeafGlyphV1(
-              kind: Act0AcademyLeafGlyphKindV1.learn,
-              color: Act0AcademyLeafPaletteV1.text,
-              size: 28,
             ),
           ),
           const SizedBox(width: 16),

@@ -188,6 +188,19 @@ class _WorldContextStripV5 extends StatelessWidget {
           ),
           child: Row(
             children: [
+              if (world.worldId != act0LiveRoomModuleIdV1 &&
+                  world.worldNumber >= 1) ...[
+                Act0WorldEmblemV1(
+                  key: Key(
+                    'act0_shell_learn_world_emblem_${world.worldNumber}',
+                  ),
+                  worldNumber: world.worldNumber,
+                  state: act0WorldEmblemStateForStatusV1(world.status),
+                  size: 28,
+                  showCornerSeal: false,
+                ),
+                const SizedBox(width: Act0SkinTokensV1.gapSm),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

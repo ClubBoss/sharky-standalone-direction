@@ -3317,6 +3317,7 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                           context,
                           selectedWorld,
                         ),
+                        selectedWorld: selectedWorld,
                         earnedLessons:
                             selectedWorld.status == Act0WorldStateV1.locked
                             ? 0

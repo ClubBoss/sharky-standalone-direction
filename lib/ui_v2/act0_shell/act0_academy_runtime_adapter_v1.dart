@@ -79,6 +79,7 @@ Widget act0AcademyHomeRuntimeV1(
   required Act0HomeShellV1 legacy,
   required bool Function() isCurrent,
   required String courseTitle,
+  required Act0WorldCardV1 selectedWorld,
   required int earnedLessons,
   required int totalLessons,
   required Act0AcademyHomePhaseV1? phase,
@@ -94,6 +95,7 @@ Widget act0AcademyHomeRuntimeV1(
   return Act0AcademyHomeLeafV1(
     input: Act0AcademyHomeLeafInputV1(
       courseTitle: courseTitle,
+      selectedWorld: selectedWorld,
       goalRoute: legacy.goalRoute,
       streakDays: 0,
       mood: (legacy.sharkyOverride ?? lesson.runner.sharky).preSessionMood,
