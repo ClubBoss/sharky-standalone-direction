@@ -290,6 +290,82 @@ class Act0NineSeatDebugScopeV1 extends InheritedWidget {
 bool _isPostedBlindV1(Act0SeatBetStateV1? bet) =>
     bet != null && bet.kind == Act0SeatBetKindV1.post;
 
+/// Nominal footprint of a seat plate on the registered R58 table, in
+/// viewport pixels. Measured seat nodes are 72-84 x 33-49 and keep their
+/// centre on the identity point, so a fixed box is a faithful, text-scale
+/// independent stand-in that the renderer and the layout guard can share.
+const act0R58PlateSizeV1 = Size(72, 36);
+
+/// Footprint of a still unnamed commitment chip (amount row plus stack icon;
+/// a tagged chip is taller).
+const act0R58ChipSizeV1 = Size(30, 34);
+
+/// R58 posted blinds whose anchor reads nearer another seat's plate than the
+/// owner's own. The far seat's blinds sit on the flanks beside the neighbours'
+/// plates by design, and the compact post chip says only `0.5 BB` / `1 BB`,
+/// so position alone names the wrong player. Those chips carry the owner's
+/// seat name in place of the stack icon (no extra height). One rule for every
+/// seat, from real plate boxes; the renderer and the layout guard both ask it
+/// with the anchors they actually use. Action chips (bet, raise, call, all-in)
+/// already carry a kind tag and are left alone: a seat-name prefix widens them
+/// into the street label and the neighbours' cards.
+Set<String> act0R58AmbiguousChipSeatsV1({
+  required TableGeometryV1 geometry,
+  required List<Act0SeatStateV1> seats,
+  required List<Offset> chipAnchors,
+  required List<Act0SeatBetStateV1?> bets,
+}) {
+  if (!geometry.masterTable) return const <String>{};
+  Rect plate(int i) => Rect.fromCenter(
+    center: Offset(
+      geometry.seatIdentityPoint(i).dx * geometry.viewport.width,
+      geometry.seatIdentityPoint(i).dy * geometry.viewport.height,
+    ),
+    width: act0R58PlateSizeV1.width,
+    height: act0R58PlateSizeV1.height,
+  );
+  double gap(Rect a, Rect b) {
+    final dx = a.left > b.right
+        ? a.left - b.right
+        : b.left > a.right
+        ? b.left - a.right
+        : 0.0;
+    final dy = a.top > b.bottom
+        ? a.top - b.bottom
+        : b.top > a.bottom
+        ? b.top - a.bottom
+        : 0.0;
+    return Offset(dx, dy).distance;
+  }
+
+  final named = <String>{};
+  for (var i = 0; i < seats.length; i++) {
+    final bet = bets[i];
+    if (bet == null ||
+        !_isPostedBlindV1(bet) ||
+        seats[i].isFolded ||
+        !seats[i].isOccupied) {
+      continue;
+    }
+    final chip = Rect.fromCenter(
+      center: Offset(
+        chipAnchors[i].dx * geometry.viewport.width,
+        chipAnchors[i].dy * geometry.viewport.height,
+      ),
+      width: act0R58ChipSizeV1.width,
+      height: act0R58ChipSizeV1.height,
+    );
+    final own = gap(chip, plate(i));
+    var other = double.infinity;
+    for (var j = 0; j < seats.length; j++) {
+      if (j == i || !seats[j].isOccupied) continue;
+      other = math.min(other, gap(chip, plate(j)));
+    }
+    if (other <= own) named.add(seats[i].seatId);
+  }
+  return named;
+}
+
 bool _isSmallBlindPostV1(
   Act0SeatBetStateV1 bet, {
   required bool isSmallBlindSeat,
@@ -394,6 +470,21 @@ String? act0MasterTableRejectionReasonV1(
     Offset viewportPoint(Offset normalized) =>
         Offset(normalized.dx * viewport.width, normalized.dy * viewport.height);
 
+    final chipAnchors = [
+      for (final seat in seats)
+        geometry.commitmentPoint(
+          seats.indexOf(seat),
+          farRevealedHeadsUp: farRevealedHeadsUp,
+          bet: seat.bet,
+          isSmallBlindSeat: seat.isSmallBlind,
+        ),
+    ];
+    final namedOwners = act0R58AmbiguousChipSeatsV1(
+      geometry: geometry,
+      seats: seats,
+      chipAnchors: chipAnchors,
+      bets: [for (final seat in seats) seat.bet],
+    );
     for (var i = 0; i < seats.length; i++) {
       final seat = seats[i];
       final hero = seat.isHero;
@@ -439,7 +530,14 @@ String? act0MasterTableRejectionReasonV1(
         }
       }
       if (seat.bet case final bet? when !seat.isFolded) {
-        final named = !_isPostedBlindV1(bet);
+        // The chip's tag row: the bet kind, plus the owner when the chip
+        // names its seat (a blind then carries just the seat name).
+        final owner = namedOwners.contains(seat.seatId) ? seat.seatLabel : '';
+        final tag = owner.isEmpty ? bet.label : _chipPillTextV1(bet, owner);
+        // A named blind swaps its icon for the tag, so it is no taller than
+        // an unnamed one; only its width can grow with the seat name.
+        final tagged = owner.isNotEmpty || !_isPostedBlindV1(bet);
+        final tall = !_isPostedBlindV1(bet);
         final center = viewportPoint(
           geometry.commitmentPoint(
             i,
@@ -450,13 +548,15 @@ String? act0MasterTableRejectionReasonV1(
         );
         final width = math.max(
           textWidth(bet.amountLabel, 7.8),
-          named ? textWidth(bet.label, 6.1) + 8 : 13.0,
+          tagged
+              ? textWidth(tag, tall ? 6.1 : act0ChipOwnerTagFontSizeV1) + 8
+              : 13.0,
         );
         if (add(
               'bet_$i(${bet.label}:${bet.amountLabel})',
               center,
               width + 12,
-              (named ? 22 + 14 * scale : 19 + 8 * scale),
+              (tall ? 22 + 14 * scale : 19 + 8 * scale),
             )
             case final err?) {
           return err;

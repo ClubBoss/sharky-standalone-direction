@@ -2384,11 +2384,23 @@ class _MiniCardBackV1 extends StatelessWidget {
   }
 }
 
+/// Seat-name tag size on a blind chip that dropped its stack icon.
+const act0ChipOwnerTagFontSizeV1 = 7.6;
+
 class _BetChipV1 extends StatelessWidget {
-  const _BetChipV1({required this.bet, this.compact = false, this.ownerLabel});
+  const _BetChipV1({
+    required this.bet,
+    this.compact = false,
+    this.ownerLabel,
+    this.ownerInsteadOfIcon = false,
+  });
 
   final Act0SeatBetStateV1 bet;
   final bool compact;
+
+  /// A named blind swaps its stack icon for the owner tag, keeping the chip
+  /// no taller than the unnamed one.
+  final bool ownerInsteadOfIcon;
 
   /// Set when the chip's position alone could read as a neighbour's bet.
   final String? ownerLabel;
@@ -2398,6 +2410,13 @@ class _BetChipV1 extends StatelessWidget {
     final owner = (ownerLabel ?? '').trim();
     final showLabelPill =
         owner.isNotEmpty || !(compact && _isPostedBlindV1(bet));
+    final showIcon =
+        !(ownerInsteadOfIcon && owner.isNotEmpty && _isPostedBlindV1(bet));
+    // Where the icon's height is free, the seat name is set as large as the
+    // amount beside it rather than at the 5.6 px kind-tag size.
+    final tagFontSize = showIcon
+        ? (compact ? 5.6 : 6.1)
+        : act0ChipOwnerTagFontSizeV1;
     final color = switch (bet.kind) {
       Act0SeatBetKindV1.post => Act0ShellTokensV1.gold,
       Act0SeatBetKindV1.call => Act0ShellTokensV1.info,
@@ -2425,8 +2444,10 @@ class _BetChipV1 extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _ChipStackIconV1(color: color, compact: compact),
-          SizedBox(height: compact ? 1 : 2),
+          if (showIcon) ...[
+            _ChipStackIconV1(color: color, compact: compact),
+            SizedBox(height: compact ? 1 : 2),
+          ],
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -2450,7 +2471,7 @@ class _BetChipV1 extends StatelessWidget {
                         : null,
                     style: TextStyle(
                       color: color,
-                      fontSize: compact ? 5.6 : 6.1,
+                      fontSize: tagFontSize,
                       height: 0.95,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0.2,

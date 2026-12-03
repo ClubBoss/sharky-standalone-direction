@@ -745,6 +745,16 @@ class _Act0TableV1 extends StatelessWidget {
           ),
         ),
     ];
+    // A chip that sits beside a neighbour's plate names its own seat.
+    final namedChipOwners = act0R58AmbiguousChipSeatsV1(
+      geometry: geometry,
+      seats: seats,
+      chipAnchors: [for (final c in commitments) c.anchor],
+      bets: [
+        for (final seat in seats)
+          active == seat.seatId ? betOverride ?? seat.bet : seat.bet,
+      ],
+    );
     Widget at(
       String key,
       Offset anchor,
@@ -903,6 +913,10 @@ class _Act0TableV1 extends StatelessWidget {
             visualVariant: visualVariant,
             animateMotion: animateBetMotion && active == seats[i].seatId,
             betOverride: active == seats[i].seatId ? betOverride : null,
+            ownerLabel: namedChipOwners.contains(seats[i].seatId)
+                ? seats[i].seatLabel
+                : null,
+            ownerInsteadOfIcon: true,
           ),
         ],
         if (table.boardCards.isNotEmpty)
@@ -1838,6 +1852,7 @@ class _BetChipPlacementV1 extends StatelessWidget {
     required this.visualVariant,
     required this.animateMotion,
     this.ownerLabel,
+    this.ownerInsteadOfIcon = false,
     this.betOverride,
   });
 
@@ -1852,6 +1867,9 @@ class _BetChipPlacementV1 extends StatelessWidget {
 
   /// Names the owner on the chip when its position alone is ambiguous.
   final String? ownerLabel;
+
+  /// A named blind drops its stack icon so the tag costs no height.
+  final bool ownerInsteadOfIcon;
 
   /// When non-null, shown instead of seat.bet (used during action trail playback).
   final Act0SeatBetStateV1? betOverride;
@@ -1876,6 +1894,7 @@ class _BetChipPlacementV1 extends StatelessWidget {
         bet: bet,
         compact: visualVariant == Act0ShellTableVisualVariantV1.refinedDev2,
         ownerLabel: ownerLabel,
+        ownerInsteadOfIcon: ownerInsteadOfIcon,
       ),
     );
     if (!animateMotion || MediaQuery.disableAnimationsOf(context)) {
