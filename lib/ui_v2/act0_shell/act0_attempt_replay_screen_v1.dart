@@ -167,10 +167,7 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
     if (reduce == _reduceMotion) return;
     setState(() {
       _reduceMotion = reduce;
-      _configure(
-        position: _playback.currentIndex,
-        speed: _playback.speed,
-      );
+      _configure(position: _playback.currentIndex, speed: _playback.speed);
     });
   }
 
