@@ -2410,10 +2410,12 @@ class _BetChipV1 extends StatelessWidget {
     final owner = (ownerLabel ?? '').trim();
     final showLabelPill =
         owner.isNotEmpty || !(compact && _isPostedBlindV1(bet));
-    final showIcon =
-        !(ownerInsteadOfIcon && owner.isNotEmpty && _isPostedBlindV1(bet));
+    final blind = _isPostedBlindV1(bet);
+    final showIcon = !(ownerInsteadOfIcon && owner.isNotEmpty);
     // Where the icon's height is free, the seat name is set as large as the
-    // amount beside it rather than at the 5.6 px kind-tag size.
+    // amount beside it rather than at the 5.6 px kind-tag size. An action chip
+    // keeps its kind tag too, so it carries two tags: owner, then kind.
+    final ownerRow = !showIcon && !blind;
     final tagFontSize = showIcon
         ? (compact ? 5.6 : 6.1)
         : act0ChipOwnerTagFontSizeV1;
@@ -2424,6 +2426,28 @@ class _BetChipV1 extends StatelessWidget {
       Act0SeatBetKindV1.raise => Act0ShellTokensV1.primary,
       Act0SeatBetKindV1.allIn => Act0ShellTokensV1.danger,
     };
+    Widget pill(String text, double size, {required bool ownerKey}) =>
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 3 : 4,
+            vertical: 1,
+          ),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusPill),
+          ),
+          child: Text(
+            text,
+            key: ownerKey ? const Key('act0_shell_bet_chip_owner_label') : null,
+            style: TextStyle(
+              color: color,
+              fontSize: size,
+              height: 0.95,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.2,
+            ),
+          ),
+        );
     // B4: a commitment is instrumentation sitting on the cloth, not an app
     // card floating over it. Same engraved carrier as the seat nameplate, so
     // identity and commitment read as one attached family. The frosted-glass
@@ -2452,31 +2476,15 @@ class _BetChipV1 extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              if (ownerRow) ...[
+                pill(owner, act0ChipOwnerTagFontSizeV1, ownerKey: true),
+                SizedBox(height: compact ? 1 : 2),
+              ],
               if (showLabelPill)
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 3 : 4,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(
-                      Act0ShellTokensV1.radiusPill,
-                    ),
-                  ),
-                  child: Text(
-                    _chipPillTextV1(bet, owner),
-                    key: owner.isNotEmpty
-                        ? const Key('act0_shell_bet_chip_owner_label')
-                        : null,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: tagFontSize,
-                      height: 0.95,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
+                pill(
+                  ownerRow ? bet.label : _chipPillTextV1(bet, owner),
+                  ownerRow ? (compact ? 5.6 : 6.1) : tagFontSize,
+                  ownerKey: owner.isNotEmpty && !ownerRow,
                 ),
               if (showLabelPill) SizedBox(height: compact ? 1 : 2),
               Text(
