@@ -248,7 +248,7 @@ class _Act0TableV1 extends StatelessWidget {
                       .map(Act0ScenePerspectiveV1.canonical.project)
                       .toList()
                 : baseChipSlots;
-            final commitmentAnchors = integratedPerspectivePrototype
+            final ringCommitmentAnchors = integratedPerspectivePrototype
                 ? act0SceneCommitmentAnchorsV1(
                     seatSlots: sceneSeatSlots,
                     establishedRing: projectedChipSlots,
@@ -265,6 +265,24 @@ class _Act0TableV1 extends StatelessWidget {
                             )],
                       ),
                   ];
+            // The fallback table's plates are fixed-size while its felt shrinks
+            // with the phone, so the ring can land a bet under its owner's plate
+            // (the plate is painted later). One pixel-space rule moves only the
+            // colliding commitments; the registered master table, the hybrid
+            // shell and every seat anchor keep their own geometry.
+            final commitmentAnchors =
+                integratedPerspectivePrototype && academyFallback
+                ? act0ClearCommitmentAnchorsV1(
+                    anchors: ringCommitmentAnchors,
+                    seatCentres: seatSlots,
+                    heroFlags: [for (final slot in sceneSeatSlots) slot.isHero],
+                    markerOnLeft: [
+                      for (final seat in seats) _seatMarkersOnLeftV1(seat),
+                    ],
+                    table: Size(width, height),
+                    inset: _act0SceneRailWidthV1,
+                  )
+                : ringCommitmentAnchors;
             final activeSeatId = (playbackActiveSeatId ?? '').trim().isNotEmpty
                 ? playbackActiveSeatId
                 : _resolveActiveSeatId(table);

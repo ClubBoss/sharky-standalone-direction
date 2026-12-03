@@ -422,7 +422,7 @@ class _SeatNodeV1 extends StatelessWidget {
                 if (markerDisplay.markers.isNotEmpty)
                   _SeatMarkerPlacementV1(
                     seatId: seat.seatId,
-                    leftSide: seat.seatLabel == 'SB' || seat.seatLabel == 'BB',
+                    leftSide: _seatMarkersOnLeftV1(seat),
                     markers: markerDisplay.markers
                         .where(
                           (m) =>
@@ -2278,6 +2278,11 @@ class _ActionTrailStepV1State extends State<_ActionTrailStepV1> {
     );
   }
 }
+
+/// Dealer, blind and aggressor markers hang off the plate's left edge for the
+/// blind seats and off its right edge for every other seat.
+bool _seatMarkersOnLeftV1(Act0SeatStateV1 seat) =>
+    seat.seatLabel == 'SB' || seat.seatLabel == 'BB';
 
 class _SeatMarkersV1 extends StatelessWidget {
   const _SeatMarkersV1({required this.seatId, required this.markers});
