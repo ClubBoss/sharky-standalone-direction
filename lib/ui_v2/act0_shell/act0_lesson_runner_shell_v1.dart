@@ -1460,6 +1460,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
   Act0DecisionAssistanceV1 _decisionAssistanceKindV1 =
       Act0DecisionAssistanceV1.none;
   bool _showFullIdeaInTheoryPeek = false;
+  final ScrollController _decisionShelfScrollController = ScrollController();
+  final ScrollController _feedbackGuideScrollController = ScrollController();
+  final GlobalKey _theoryRecallPeekAnchorKey = GlobalKey();
   bool _coachAssetWarmupRequested = false;
   late Act0RunnerCompositionFamilyV1 _compositionFamily;
   late String _compositionTaskKey;
@@ -1641,6 +1644,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       _showTheoryPeek = false;
       _showFullIdeaInTheoryPeek = false;
       _decisionAssistanceKindV1 = widget.initialChoiceAssistance;
+      _resetRunnerScrollControllersV1();
     } else {
       _decisionAssistanceKindV1 = act0MergeDecisionAssistanceV1(
         _decisionAssistanceKindV1,
@@ -1655,7 +1659,42 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     _rapidReviewTimer?.cancel();
     _cancelTableChoreographyV1();
     _sceneAttentionController.dispose();
+    _decisionShelfScrollController.dispose();
+    _feedbackGuideScrollController.dispose();
     super.dispose();
+  }
+
+  void _resetRunnerScrollControllersV1() {
+    for (final controller in [
+      _decisionShelfScrollController,
+      _feedbackGuideScrollController,
+    ]) {
+      if (controller.hasClients && controller.offset != 0.0) {
+        controller.jumpTo(0.0);
+      }
+    }
+  }
+
+  void _revealTheoryRecallPeekV1() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_showTheoryPeek) return;
+      final peekContext = _theoryRecallPeekAnchorKey.currentContext;
+      if (peekContext != null) {
+        Scrollable.ensureVisible(
+          peekContext,
+          alignment: 0.0,
+          duration: Duration.zero,
+        );
+        return;
+      }
+      if (_decisionShelfScrollController.hasClients) {
+        final maxExtent =
+            _decisionShelfScrollController.position.maxScrollExtent;
+        if (maxExtent > 0) {
+          _decisionShelfScrollController.jumpTo(maxExtent);
+        }
+      }
+    });
   }
 
   void _syncRapidReviewAdvance() {
@@ -3283,7 +3322,10 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     if (widget.theoryRecallStep == null || _showTheoryPeek) return;
     if (!await _exposeDecisionAssistanceV1(Act0DecisionAssistanceV1.quickHint))
       return;
-    if (mounted) setState(() => _showTheoryPeek = true);
+    if (mounted) {
+      setState(() => _showTheoryPeek = true);
+      _revealTheoryRecallPeekV1();
+    }
   }
 
   void _closeTheoryRecallPeek() {
@@ -3726,13 +3768,21 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                       Act0DecisionAssistanceV1.theoryRecall,
                     ))
                       return;
-                    if (mounted)
+                    if (mounted) {
                       setState(() {
                         _showFullIdeaInTheoryPeek = true;
                       });
+                      _revealTheoryRecallPeekV1();
+                    }
                   }
                 : null,
             onClose: _closeTheoryRecallPeek,
+          );
+    final anchoredTheoryRecallPeek = theoryRecallPeek == null
+        ? null
+        : KeyedSubtree(
+            key: _theoryRecallPeekAnchorKey,
+            child: theoryRecallPeek,
           );
     final showStepIntro =
         isTeaching && runner.teachingStepIndex == 0 && runner.beatIndex > 1;
@@ -4212,6 +4262,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 fillsAvailableHeight: usesSharedActiveRunnerAllocation,
                 contextOwnsTeachingCopy:
                     _usesCanonicalIntegratedLearningSceneV1,
+                scrollResetKey:
+                    '${_interactionKey(runner)}|$_learningRailSupportSegmentIndex',
               )
             : isTeaching
             ? Act0SkinPrimaryButtonV1(
@@ -4273,8 +4325,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                               widget.theoryRecallStep == null
                           ? null
                           : _openTheoryRecallPeek,
-                      child: _showTheoryPeek && theoryRecallPeek != null
-                          ? theoryRecallPeek
+                      child: _showTheoryPeek && anchoredTheoryRecallPeek != null
+                          ? anchoredTheoryRecallPeek
                           : _SizingConfirmPanelV1(
                               selectedPreset: runner.selectedPreset,
                               onConfirm: _heroDecisionReady
@@ -4310,8 +4362,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                               widget.theoryRecallStep == null
                           ? null
                           : _openTheoryRecallPeek,
-                      child: _showTheoryPeek && theoryRecallPeek != null
-                          ? theoryRecallPeek
+                      child: _showTheoryPeek && anchoredTheoryRecallPeek != null
+                          ? anchoredTheoryRecallPeek
                           : _ActionPanelV1(
                               options: runner.options,
                               selectedOptionId: runner.selectedOptionId,
@@ -4654,7 +4706,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         onRecall: decisionHint != null && widget.theoryRecallStep != null
             ? _openTheoryRecallPeek
             : null,
-        hintPeek: _showTheoryPeek ? theoryRecallPeek : null,
+        hintPeek: _showTheoryPeek ? anchoredTheoryRecallPeek : null,
         actionRecommendation: widget.actionRecommendation,
         actionPayoff: widget.actionPayoff,
         tableHeight: 460,
@@ -4877,6 +4929,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         showCoach: widget.showDecisionCoach,
         focusLabel: focusLabel,
         progressLabel: progressLabel,
+        scrollResetKey:
+            '${_interactionKey(runner)}|$_learningRailSupportSegmentIndex',
       );
     }
 
@@ -4997,6 +5051,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                                 ? 'act0_shell_feedback_guide_scroll'
                                 : 'act0_shell_seat_decision_guide_scroll',
                           ),
+                          controller: _feedbackGuideScrollController,
                           primary: false,
                           physics: const ClampingScrollPhysics(),
                           child: buildIntegratedPrompt(
@@ -5228,6 +5283,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                               maxHeight: decisionShelfMaxHeight,
                             ),
                             child: SingleChildScrollView(
+                              controller: _decisionShelfScrollController,
                               primary: false,
                               // Start at the question when it is in the shelf.
                               key: dockLongDecision

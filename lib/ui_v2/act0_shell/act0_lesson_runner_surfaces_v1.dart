@@ -523,7 +523,7 @@ class _RunnerFullExplanationButtonV1 extends StatelessWidget {
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           tapTargetSize: MaterialTapTargetSize.padded,
-          visualDensity: VisualDensity.compact,
+          visualDensity: VisualDensity.standard,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Act0SkinTokensV1.radiusPill),
           ),
@@ -1738,6 +1738,7 @@ class _LearningRailV1 extends StatelessWidget {
     this.emphasizePrompt = false,
     this.fillsAvailableHeight = false,
     this.contextOwnsTeachingCopy = false,
+    this.scrollResetKey,
   });
 
   final String? taskLabel;
@@ -1757,6 +1758,7 @@ class _LearningRailV1 extends StatelessWidget {
   final bool emphasizePrompt;
   final bool fillsAvailableHeight;
   final bool contextOwnsTeachingCopy;
+  final String? scrollResetKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1907,11 +1909,11 @@ class _LearningRailV1 extends StatelessWidget {
                   children: [
                     Expanded(
                       child: usesBoundedContentScroll
-                          ? SingleChildScrollView(
-                              key: const Key(
+                          ? Act0ResettableSingleChildScrollViewV1(
+                              scrollKey: const Key(
                                 'act0_shell_learning_rail_content_scroll',
                               ),
-                              primary: false,
+                              resetIdentity: scrollResetKey,
                               physics: const ClampingScrollPhysics(),
                               child: Align(
                                 alignment: Alignment.topCenter,
@@ -2072,38 +2074,35 @@ class _LearningRailNavButtonV1 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const tone = Act0ShellTokensV1.text;
-    final size = compact ? 32.0 : 40.0;
+    const size = 44.0;
     return Act0SemanticActionV1(
       label: semanticLabel ?? 'Previous theory page',
       onTap: enabled ? onPressed : null,
-      child: Container(
+      child: SizedBox(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          color: enabled
-              ? tone.withValues(alpha: 0.12)
-              : Act0ShellTokensV1.surface3.withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusBase),
-          border: Border.all(
-            color: enabled
-                ? tone.withValues(alpha: 0.30)
-                : Act0ShellTokensV1.border.withValues(alpha: 0.76),
-          ),
-        ),
         child: TextButton(
           key: buttonKey,
           onPressed: enabled ? onPressed : null,
           style: TextButton.styleFrom(
             padding: EdgeInsets.zero,
-            minimumSize: Size.square(size),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            minimumSize: const Size.square(size),
+            tapTargetSize: MaterialTapTargetSize.padded,
+            backgroundColor: enabled
+                ? tone.withValues(alpha: 0.12)
+                : Act0ShellTokensV1.surface3.withValues(alpha: 0.7),
+            side: BorderSide(
+              color: enabled
+                  ? tone.withValues(alpha: 0.30)
+                  : Act0ShellTokensV1.border.withValues(alpha: 0.76),
+            ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusBase),
             ),
           ),
           child: Icon(
             icon,
-            size: compact ? 12 : 16,
+            size: compact ? 15 : 16,
             color: enabled ? tone : Act0ShellTokensV1.textDim,
           ),
         ),
