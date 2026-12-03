@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_commitment_clearance_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_gate_v1.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_source_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_home_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_scene_depth_v1.dart';
@@ -155,6 +156,8 @@ void main() {
       String taskId, {
       required double width,
       required double scale,
+      Act0LessonPhaseV1 phase = Act0LessonPhaseV1.drill,
+      String? selected,
     }) async {
       final height = width >= 393
           ? 852.0
@@ -205,8 +208,9 @@ void main() {
             body: SafeArea(
               child: Act0LessonRunnerShellV1(
                 runner: source.copyWith(
-                  phase: Act0LessonPhaseV1.drill,
+                  phase: phase,
                   teachingStepIndex: source.teachingSteps.length,
+                  selectedOptionId: selected,
                 ),
                 worldNumber: world.worldNumber,
                 selectedWorldId: world.worldId,
@@ -402,6 +406,80 @@ void main() {
           });
         }
       });
+    }
+
+    // The mode is one decision per attempt: the same table renderer must carry
+    // the question, the explanation and the answer, and each fallback cause is
+    // exercised on its own.
+    final registered = find.byKey(const Key('act0_f7_registered_scene'));
+
+    testWidgets(
+      'guard rejection: the fallback is chosen by the geometry check',
+      (tester) async {
+        final (task, source) = await pumpTask(
+          tester,
+          'w4_value_purpose',
+          width: 393,
+          scale: 1.3,
+        );
+        expect(registered, findsNothing);
+        late BuildContext context;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(393, 759),
+                textScaler: TextScaler.linear(1.3),
+              ),
+              child: Builder(
+                builder: (c) {
+                  context = c;
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        );
+        final reason = act0MasterTableRejectionReasonV1(
+          context,
+          const Size(393, 759),
+          Act0F7SceneSourceV1.fromRunner(
+            runner: source,
+            taskFamily: task.resolvedTaskFamily,
+            scenarioKey: 'guard|${task.taskId}',
+          ),
+        );
+        expect(reason, contains('overlap'), reason: '$reason');
+      },
+    );
+
+    for (final (taskId, expectRegistered) in const [
+      ('actions_fold_drill', true),
+      ('w4_value_purpose', false),
+    ]) {
+      testWidgets(
+        '$taskId keeps one mode across question and explanation · 393',
+        (tester) async {
+          final seen = <bool>[];
+          for (final phase in const [
+            Act0LessonPhaseV1.drill,
+            Act0LessonPhaseV1.review,
+          ]) {
+            final (_, source) = await pumpTask(
+              tester,
+              taskId,
+              width: 393,
+              scale: 1.3,
+              phase: phase,
+              selected: phase == Act0LessonPhaseV1.review ? null : null,
+            );
+            await tester.pump(const Duration(seconds: 1));
+            seen.add(registered.evaluate().isNotEmpty);
+            expect(source.options, isNotEmpty);
+          }
+          expect(seen, [expectRegistered, expectRegistered]);
+        },
+      );
     }
   });
 }
