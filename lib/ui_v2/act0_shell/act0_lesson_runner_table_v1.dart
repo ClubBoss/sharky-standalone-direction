@@ -270,7 +270,7 @@ class _Act0TableV1 extends StatelessWidget {
             // (the plate is painted later). One pixel-space rule moves only the
             // colliding commitments; the registered master table, the hybrid
             // shell and every seat anchor keep their own geometry.
-            final commitmentAnchors =
+            final clearedCommitments =
                 integratedPerspectivePrototype && academyFallback
                 ? act0ClearCommitmentAnchorsV1(
                     anchors: ringCommitmentAnchors,
@@ -282,7 +282,10 @@ class _Act0TableV1 extends StatelessWidget {
                     table: Size(width, height),
                     inset: _act0SceneRailWidthV1,
                   )
-                : ringCommitmentAnchors;
+                : null;
+            final commitmentAnchors =
+                clearedCommitments?.anchors ?? ringCommitmentAnchors;
+            final ownerLabelled = clearedCommitments?.ownerLabelled ?? const {};
             final activeSeatId = (playbackActiveSeatId ?? '').trim().isNotEmpty
                 ? playbackActiveSeatId
                 : _resolveActiveSeatId(table);
@@ -396,6 +399,9 @@ class _Act0TableV1 extends StatelessWidget {
                       tableWidth: width,
                       tableHeight: height,
                       commitmentAnchors: commitmentAnchors,
+                      ownerLabel: ownerLabelled.contains(seats[slot].seatId)
+                          ? seats[slot].seatLabel
+                          : null,
                       seatSlots: seatSlots,
                       visualVariant: visualVariant,
                     ),
@@ -1813,6 +1819,7 @@ class _BetChipPlacementV1 extends StatelessWidget {
     required this.seatSlots,
     required this.visualVariant,
     required this.animateMotion,
+    this.ownerLabel,
     this.betOverride,
   });
 
@@ -1824,6 +1831,9 @@ class _BetChipPlacementV1 extends StatelessWidget {
   final List<Offset> seatSlots;
   final Act0ShellTableVisualVariantV1 visualVariant;
   final bool animateMotion;
+
+  /// Names the owner on the chip when its position alone is ambiguous.
+  final String? ownerLabel;
 
   /// When non-null, shown instead of seat.bet (used during action trail playback).
   final Act0SeatBetStateV1? betOverride;
@@ -1847,6 +1857,7 @@ class _BetChipPlacementV1 extends StatelessWidget {
       child: TableSkinScopeV1.of(context).chipStack(
         bet: bet,
         compact: visualVariant == Act0ShellTableVisualVariantV1.refinedDev2,
+        ownerLabel: ownerLabel,
       ),
     );
     if (!animateMotion || MediaQuery.disableAnimationsOf(context)) {

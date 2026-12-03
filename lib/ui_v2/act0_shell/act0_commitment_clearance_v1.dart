@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_scene_depth_v1.dart';
 
 /// Pixel footprints used to keep a bet off the plates on the procedural
@@ -46,6 +48,23 @@ const double act0CommitmentAmountShareV1 = 0.45;
 const double _gap = 2;
 const double _slide = 6;
 
+/// How much nearer its own plate a chip must be than any other plate to name
+/// its owner by position alone.
+const double _ownerMargin = 3;
+
+/// The cleared commitment anchors plus the seats whose chip must carry its
+/// owner's name because the only free spot is nearer to another plate.
+@immutable
+class Act0ClearedCommitmentsV1 {
+  const Act0ClearedCommitmentsV1({
+    required this.anchors,
+    required this.ownerLabelled,
+  });
+
+  final List<Act0SceneCommitmentAnchorV1> anchors;
+  final Set<String> ownerLabelled;
+}
+
 /// Moves every commitment that sits on a seat plate to the nearest free spot
 /// beside its own seat.
 ///
@@ -62,7 +81,7 @@ const double _slide = 6;
 ///
 /// Owners, seat anchors, camera and the commitment ring itself are untouched;
 /// only the point a chip is drawn at can change.
-List<Act0SceneCommitmentAnchorV1> act0ClearCommitmentAnchorsV1({
+Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   required List<Act0SceneCommitmentAnchorV1> anchors,
   required List<Offset> seatCentres,
   required List<bool> heroFlags,
@@ -73,7 +92,9 @@ List<Act0SceneCommitmentAnchorV1> act0ClearCommitmentAnchorsV1({
   assert(anchors.length == seatCentres.length);
   assert(anchors.length == heroFlags.length);
   assert(anchors.length == markerOnLeft.length);
-  if (table.isEmpty) return anchors;
+  if (table.isEmpty) {
+    return Act0ClearedCommitmentsV1(anchors: anchors, ownerLabelled: const {});
+  }
 
   List<Rect> plates(Size seat, Size hero) => <Rect>[
     for (var i = 0; i < seatCentres.length; i++)
@@ -131,6 +152,40 @@ List<Act0SceneCommitmentAnchorV1> act0ClearCommitmentAnchorsV1({
     return total;
   }
 
+  // A chip names its owner by position when its own plate is the nearest one.
+  double gapBetween(Rect a, Rect b) {
+    final dx = a.left > b.right
+        ? a.left - b.right
+        : b.left > a.right
+        ? b.left - a.right
+        : 0.0;
+    final dy = a.top > b.bottom
+        ? a.top - b.bottom
+        : b.top > a.bottom
+        ? b.top - a.bottom
+        : 0.0;
+    return Offset(dx, dy).distance;
+  }
+
+  bool namesStranger(Rect chipRect, int owner) {
+    final ownGap = gapBetween(chipRect, maxPlates[owner]);
+    for (var j = 0; j < maxPlates.length; j++) {
+      if (j == owner) continue;
+      if (ownGap + _ownerMargin > gapBetween(chipRect, maxPlates[j])) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool lexLess(List<double> a, List<double> b) {
+    for (var k = 0; k < a.length; k++) {
+      if (a[k] != b[k]) return a[k] < b[k];
+    }
+    return false;
+  }
+
+  final labelled = <String>{};
   final placed = <Rect>[];
   final result = <Act0SceneCommitmentAnchorV1>[];
   for (var i = 0; i < anchors.length; i++) {
@@ -187,10 +242,14 @@ List<Act0SceneCommitmentAnchorV1> act0ClearCommitmentAnchorsV1({
         )
           y,
       ];
-      // Tier 0 avoids plates and markers; tier 1 avoids plates only; the
-      // fallback keeps the least overlapped plate spot.
-      final tierBest = <Offset?>[null, null];
-      final tierDistance = <double>[double.infinity, double.infinity];
+      // Among spots no plate, centre card or earlier chip touches, the order
+      // is: names its owner by position, then stays off the marker strip, then
+      // is nearest the ring spot. If every free spot is nearer to a stranger
+      // the chip is named instead; with no free spot the least overlapped
+      // plate spot is kept.
+      Offset? free;
+      List<double>? freeKey;
+      var freeAmbiguous = false;
       Offset? least;
       var leastOverlap = double.infinity;
       for (final x in xs) {
@@ -206,13 +265,18 @@ List<Act0SceneCommitmentAnchorV1> act0ClearCommitmentAnchorsV1({
           final hardOverlap = overlapOf(r, hard) + (inside ? 0 : 1e4);
           final softOverlap = overlapOf(r, soft);
           final distance = (c - base).distance;
+          final ambiguous = namesStranger(r, i);
           if (hardOverlap == 0) {
-            // Tier 1 ranks by how little of a marker it covers first.
-            final tier = softOverlap == 0 ? 0 : 1;
-            final rank = tier == 0 ? distance : softOverlap * 1e3 + distance;
-            if (rank < tierDistance[tier]) {
-              tierBest[tier] = c;
-              tierDistance[tier] = rank;
+            final key = <double>[
+              ambiguous ? 1 : 0,
+              softOverlap > 0 ? 1 : 0,
+              softOverlap,
+              distance,
+            ];
+            if (freeKey == null || lexLess(key, freeKey)) {
+              free = c;
+              freeKey = key;
+              freeAmbiguous = ambiguous;
             }
           }
           // Last resort: a marker is covered before a plate is.
@@ -225,7 +289,10 @@ List<Act0SceneCommitmentAnchorV1> act0ClearCommitmentAnchorsV1({
           }
         }
       }
-      best = tierBest[0] ?? tierBest[1] ?? least ?? base;
+      best = free ?? least ?? base;
+      if (free == null || freeAmbiguous) labelled.add(anchors[i].seatId);
+    } else if (namesStranger(chipAt(base, act0CommitmentChipMaxV1), i)) {
+      labelled.add(anchors[i].seatId);
     }
     placed.add(chipAt(best, act0CommitmentChipMaxV1));
     result.add(
@@ -235,5 +302,5 @@ List<Act0SceneCommitmentAnchorV1> act0ClearCommitmentAnchorsV1({
       ),
     );
   }
-  return result;
+  return Act0ClearedCommitmentsV1(anchors: result, ownerLabelled: labelled);
 }

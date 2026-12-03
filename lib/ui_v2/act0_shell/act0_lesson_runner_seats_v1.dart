@@ -2385,14 +2385,19 @@ class _MiniCardBackV1 extends StatelessWidget {
 }
 
 class _BetChipV1 extends StatelessWidget {
-  const _BetChipV1({required this.bet, this.compact = false});
+  const _BetChipV1({required this.bet, this.compact = false, this.ownerLabel});
 
   final Act0SeatBetStateV1 bet;
   final bool compact;
 
+  /// Set when the chip's position alone could read as a neighbour's bet.
+  final String? ownerLabel;
+
   @override
   Widget build(BuildContext context) {
-    final showLabelPill = !(compact && _isPostedBlindV1(bet));
+    final owner = (ownerLabel ?? '').trim();
+    final showLabelPill =
+        owner.isNotEmpty || !(compact && _isPostedBlindV1(bet));
     final color = switch (bet.kind) {
       Act0SeatBetKindV1.post => Act0ShellTokensV1.gold,
       Act0SeatBetKindV1.call => Act0ShellTokensV1.info,
@@ -2439,7 +2444,12 @@ class _BetChipV1 extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    bet.label,
+                    owner.isNotEmpty && _isPostedBlindV1(bet)
+                        ? owner
+                        : bet.label,
+                    key: owner.isNotEmpty
+                        ? const Key('act0_shell_bet_chip_owner_label')
+                        : null,
                     style: TextStyle(
                       color: color,
                       fontSize: compact ? 5.6 : 6.1,

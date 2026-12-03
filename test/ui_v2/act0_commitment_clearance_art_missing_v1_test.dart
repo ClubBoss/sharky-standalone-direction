@@ -58,13 +58,8 @@ void main() {
         tester.view.devicePixelRatio = 1;
         tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
         tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(disableAnimations: true);
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
         late Act0LessonTaskV1 task;
         late Act0WorldCardV1 world;
         late Act0LessonCardV1 lesson;
@@ -115,15 +110,28 @@ void main() {
         );
         final plan = act0TableChoreographyPlanForTableV1(source.table)!;
         var measured = 0;
-        for (var beat = 0; beat <= plan.beats.length + 1; beat++) {
-          await tester.pump(Duration(milliseconds: beat == 0 ? 160 : 700));
+        final last = <String, Rect>{};
+        final since = <String, int>{};
+        final total = 160 + plan.beats.length * 520 + 2000;
+        for (var t = 50; t <= total; t += 50) {
+          await tester.pump(const Duration(milliseconds: 50));
           for (final seat in source.table.seats) {
             final chip = find.byKey(
               Key('act0_shell_bet_chip_owner_${seat.seatId}'),
             );
-            if (chip.evaluate().isEmpty) continue;
-            measured++;
+            if (chip.evaluate().isEmpty) {
+              last.remove(seat.seatId);
+              continue;
+            }
             final rect = tester.getRect(chip);
+            if (last[seat.seatId] != rect) {
+              last[seat.seatId] = rect;
+              since[seat.seatId] = t;
+              continue;
+            }
+            // Only a chip that has stopped flying.
+            if (t - since[seat.seatId]! < 500) continue;
+            measured++;
             final amount = Rect.fromLTRB(
               rect.left,
               rect.top + rect.height * (1 - act0CommitmentAmountShareV1),
@@ -144,13 +152,16 @@ void main() {
               expect(
                 share,
                 lessThan(act0CommitmentHiddenShareV1),
-                reason:
-                    '${seat.seatId} amount under ${other.seatId} at beat $beat',
+                reason: '${seat.seatId} amount under ${other.seatId} at ${t}ms',
               );
             }
           }
         }
-        expect(measured, greaterThan(10), reason: 'chips were measured');
+        expect(
+          measured,
+          greaterThan(100),
+          reason: 'resting chips were measured',
+        );
         expect(tester.takeException(), isNull);
       },
     );

@@ -81,8 +81,8 @@ void main() {
         table: const Size(380, 330),
       );
       for (var i = 0; i < ring.length; i++) {
-        expect(out[i].seatId, ring[i].seatId);
-        expect(out[i].anchor, ring[i].anchor, reason: seatIds[i]);
+        expect(out.anchors[i].seatId, ring[i].seatId);
+        expect(out.anchors[i].anchor, ring[i].anchor, reason: seatIds[i]);
       }
     });
 
@@ -112,15 +112,41 @@ void main() {
       );
       final chip = Rect.fromCenter(
         center: Offset(
-          table.width * out[4].anchor.dx,
-          table.height * out[4].anchor.dy,
+          table.width * out.anchors[4].anchor.dx,
+          table.height * out.anchors[4].anchor.dy,
         ),
         width: act0CommitmentChipMaxV1.width,
         height: act0CommitmentChipMaxV1.height,
       );
-      expect(out[4].anchor, isNot(ring[4].anchor));
+      expect(out.anchors[4].anchor, isNot(ring[4].anchor));
       expect(chip.overlaps(plate), isFalse);
-      expect(out[4].seatId, ring[4].seatId);
+      expect(out.anchors[4].seatId, ring[4].seatId);
+    });
+
+    test('a chip whose only free spot is nearer a stranger is named', () {
+      const table = Size(262, 211);
+      final ring = anchorsAt(const [
+        Offset(0.68, 0.64),
+        Offset(0.30, 0.55),
+        Offset(0.087, 0.45),
+        Offset(0.50, 0.255),
+        Offset(0.86, 0.34),
+        Offset(0.84, 0.59),
+      ]);
+      final out = act0ClearCommitmentAnchorsV1(
+        anchors: ring,
+        seatCentres: seats,
+        heroFlags: hero,
+        markerOnLeft: markerLeft,
+        table: table,
+        inset: 10,
+      );
+      // Seats `b` and `c` are 38% of the table height apart on the left flank:
+      // a chip for `b` cannot sit clear of `c` without being nearer `c`.
+      expect(out.ownerLabelled, isNotEmpty);
+      for (final id in out.ownerLabelled) {
+        expect(seatIds, contains(id));
+      }
     });
 
     test('the result does not depend on which seats hold a bet', () {
@@ -134,7 +160,7 @@ void main() {
         Offset(0.80, 0.34),
         Offset(0.84, 0.59),
       ]);
-      List<Act0SceneCommitmentAnchorV1> run() => act0ClearCommitmentAnchorsV1(
+      Act0ClearedCommitmentsV1 run() => act0ClearCommitmentAnchorsV1(
         anchors: ring,
         seatCentres: seats,
         heroFlags: hero,
@@ -144,9 +170,10 @@ void main() {
       );
       final a = run();
       final b = run();
-      for (var i = 0; i < a.length; i++) {
-        expect(a[i].anchor, b[i].anchor);
+      for (var i = 0; i < a.anchors.length; i++) {
+        expect(a.anchors[i].anchor, b.anchors[i].anchor);
       }
+      expect(a.ownerLabelled, b.ownerLabelled);
     });
   });
 
@@ -172,13 +199,6 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      // Reduced motion draws a chip straight at its resting spot, so every
-      // frame below measures where the chip lives, not where it is flying.
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(
-        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-      );
       if (kAct0R58MasterTable) {
         await tester.runAsync(() async {
           await Act0F7SceneGateV1.masterTableStore.warmUp();
@@ -235,8 +255,9 @@ void main() {
     /// Share of the chip's amount strip that a seat plate covers.
     Map<String, double> hiddenAmountShares(
       WidgetTester tester,
-      Act0RunnerStateV1 source,
-    ) {
+      Act0RunnerStateV1 source, {
+      Set<String>? only,
+    }) {
       final nodes = <String, Rect>{
         for (final s in source.table.seats)
           if (find
@@ -249,6 +270,7 @@ void main() {
       };
       final shares = <String, double>{};
       for (final s in source.table.seats) {
+        if (only != null && !only.contains(s.seatId)) continue;
         final f = find.byKey(Key('act0_shell_bet_chip_owner_${s.seatId}'));
         if (f.evaluate().isEmpty) continue;
         final chip = tester.getRect(f);
@@ -273,6 +295,102 @@ void main() {
       return shares;
     }
 
+    /// Plays the whole choreography in 50 ms steps and calls [check] with the
+    /// chips that have stood still for longer than the longest flight, so the
+    /// frames are the ones after the animation stops. Returns how many resting
+    /// chips were checked.
+    Future<int> walkRestingChips(
+      WidgetTester tester,
+      Act0RunnerStateV1 source,
+      void Function(Set<String> resting, int ms) check,
+    ) async {
+      final plan = act0TableChoreographyPlanForTableV1(source.table)!;
+      final total = 160 + plan.beats.length * 520 + 2000;
+      final last = <String, Rect>{};
+      final since = <String, int>{};
+      var checked = 0;
+      for (var t = 50; t <= total; t += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+        final resting = <String>{};
+        for (final s in source.table.seats) {
+          final f = find.byKey(Key('act0_shell_bet_chip_owner_${s.seatId}'));
+          if (f.evaluate().isEmpty) {
+            last.remove(s.seatId);
+            since.remove(s.seatId);
+            continue;
+          }
+          final r = tester.getRect(f);
+          if (last[s.seatId] == r) {
+            if (t - since[s.seatId]! >= 500) resting.add(s.seatId);
+          } else {
+            last[s.seatId] = r;
+            since[s.seatId] = t;
+          }
+        }
+        if (resting.isNotEmpty) {
+          check(resting, t);
+          checked += resting.length;
+        }
+      }
+      return checked;
+    }
+
+    /// Seats whose chip sits nearer another seat's plate and says nothing
+    /// about its owner.
+    List<String> unnamedStrangers(
+      WidgetTester tester,
+      Act0RunnerStateV1 source, {
+      Set<String>? only,
+    }) {
+      double gap(Rect a, Rect b) {
+        final dx = a.left > b.right
+            ? a.left - b.right
+            : b.left > a.right
+            ? b.left - a.right
+            : 0.0;
+        final dy = a.top > b.bottom
+            ? a.top - b.bottom
+            : b.top > a.bottom
+            ? b.top - a.bottom
+            : 0.0;
+        return Offset(dx, dy).distance;
+      }
+
+      final nodes = <String, Rect>{
+        for (final s in source.table.seats)
+          if (find
+              .byKey(Key('act0_shell_seat_node_${s.seatId}'))
+              .evaluate()
+              .isNotEmpty)
+            s.seatId: tester.getRect(
+              find.byKey(Key('act0_shell_seat_node_${s.seatId}')),
+            ),
+      };
+      final out = <String>[];
+      for (final s in source.table.seats) {
+        if (only != null && !only.contains(s.seatId)) continue;
+        final f = find.byKey(Key('act0_shell_bet_chip_owner_${s.seatId}'));
+        if (f.evaluate().isEmpty || nodes[s.seatId] == null) continue;
+        final chip = tester.getRect(f);
+        // A chip carries its owner's name: a blind label or the seat tag.
+        final named = find
+            .descendant(of: f, matching: find.byType(Text))
+            .evaluate()
+            .any((e) {
+              final t = (e.widget as Text).data ?? '';
+              return t == s.seatLabel;
+            });
+        if (named) continue;
+        final own = gap(chip, nodes[s.seatId]!);
+        final nearestStranger = nodes.entries
+            .where((e) => e.key != s.seatId)
+            .map((e) => gap(chip, e.value))
+            .fold<double>(double.infinity, (a, b) => a < b ? a : b);
+        if (own > nearestStranger) out.add(s.seatId);
+      }
+      return out;
+    }
+
     for (final width in const [375.0, 350.0, 320.0]) {
       for (final scale in const [1.0, 1.3]) {
         testWidgets(
@@ -285,22 +403,33 @@ void main() {
               width: width,
               scale: scale,
             );
-            final plan = act0TableChoreographyPlanForTableV1(source.table)!;
-            var checked = 0;
-            for (var beat = 0; beat <= plan.beats.length + 1; beat++) {
-              await tester.pump(Duration(milliseconds: beat == 0 ? 160 : 700));
-              hiddenAmountShares(tester, source).forEach((seat, share) {
-                checked++;
+            final checked = await walkRestingChips(tester, source, (
+              resting,
+              ms,
+            ) {
+              expect(
+                unnamedStrangers(tester, source, only: resting),
+                isEmpty,
+                reason: 'a chip reads as a neighbour\'s at ${ms}ms',
+              );
+              hiddenAmountShares(tester, source, only: resting).forEach((
+                seat,
+                share,
+              ) {
                 expect(
                   share,
                   lessThan(act0CommitmentHiddenShareV1),
                   reason:
                       '$seat chip amount is ${(share * 100).round()}% under a '
-                      'plate at beat $beat',
+                      'plate at ${ms}ms',
                 );
               });
-            }
-            expect(checked, greaterThan(20), reason: 'chips were measured');
+            });
+            expect(
+              checked,
+              greaterThan(100),
+              reason: 'resting chips were measured',
+            );
             expect(tester.takeException(), isNull);
           },
         );
@@ -394,17 +523,20 @@ void main() {
           width: 393,
           scale: scale,
         );
-        final plan = act0TableChoreographyPlanForTableV1(source.table)!;
-        for (var beat = 0; beat <= plan.beats.length + 1; beat++) {
-          await tester.pump(Duration(milliseconds: beat == 0 ? 160 : 700));
-          hiddenAmountShares(tester, source).forEach((seat, share) {
+        final checked = await walkRestingChips(tester, source, (resting, ms) {
+          expect(unnamedStrangers(tester, source, only: resting), isEmpty);
+          hiddenAmountShares(tester, source, only: resting).forEach((
+            seat,
+            share,
+          ) {
             expect(
               share,
               lessThan(act0CommitmentHiddenShareV1),
-              reason: '$seat at beat $beat',
+              reason: '$seat at ${ms}ms',
             );
           });
-        }
+        });
+        expect(checked, greaterThan(50));
       });
     }
 
