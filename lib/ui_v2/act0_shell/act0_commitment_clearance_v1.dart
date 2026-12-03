@@ -25,7 +25,7 @@ const Size act0CommitmentSeatMaxV1 = Size(74, 62);
 const Size act0CommitmentHeroTypicalV1 = Size(86, 88);
 const Size act0CommitmentHeroMaxV1 = Size(90, 94);
 const Size act0CommitmentChipTypicalV1 = Size(26, 30);
-const Size act0CommitmentChipMaxV1 = Size(40, 42);
+const Size act0CommitmentChipMaxV1 = Size(44, 42);
 
 /// How far the marker cluster (dealer button, blind and aggressor badges)
 /// reaches past the plate edge it hangs from. Chips avoid it too.
@@ -167,11 +167,15 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
     return Offset(dx, dy).distance;
   }
 
-  bool namesStranger(Rect chipRect, int owner) {
+  // [margin] is how much nearer its own plate a chip must be. A chip that is
+  // kept where it already read (accepted geometry) is named only when a
+  // stranger's plate is strictly nearer, so naming never widens a chip that
+  // sits correctly beside its owner.
+  bool namesStranger(Rect chipRect, int owner, {double margin = _ownerMargin}) {
     final ownGap = gapBetween(chipRect, maxPlates[owner]);
     for (var j = 0; j < maxPlates.length; j++) {
       if (j == owner) continue;
-      if (ownGap + _ownerMargin > gapBetween(chipRect, maxPlates[j])) {
+      if (ownGap + margin > gapBetween(chipRect, maxPlates[j])) {
         return true;
       }
     }
@@ -186,16 +190,13 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   }
 
   final labelled = <String>{};
-  final placed = <Rect>[];
-  final result = <Act0SceneCommitmentAnchorV1>[];
-  for (var i = 0; i < anchors.length; i++) {
-    final base = Offset(
-      table.width * anchors[i].anchor.dx,
-      table.height * anchors[i].anchor.dy,
-    );
-    var best = base;
-    // The amount is the bottom of the chip, so that is what a plate must not
-    // hide.
+  final bases = <Offset>[
+    for (final a in anchors)
+      Offset(table.width * a.anchor.dx, table.height * a.anchor.dy),
+  ];
+  // The amount is the bottom of the chip, so that is what a plate must not
+  // hide.
+  bool hidden(Offset base) {
     final seen = chipAt(base, act0CommitmentChipTypicalV1);
     final amount = Rect.fromLTRB(
       seen.left,
@@ -203,17 +204,31 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
       seen.right,
       seen.bottom,
     );
-    final covered = typicalPlates.any((r) {
+    return typicalPlates.any((r) {
       final i = amount.intersect(r);
       return i.width > 0 &&
           i.height > 0 &&
           i.width * i.height >=
               act0CommitmentHiddenShareV1 * amount.width * amount.height;
     });
+  }
+
+  final isHidden = [for (final b in bases) hidden(b)];
+  // A chip that already reads stays where it is, and the chips that have to
+  // move treat it as taken.
+  final placed = <Rect>[
+    for (var i = 0; i < bases.length; i++)
+      if (!isHidden[i]) chipAt(bases[i], act0CommitmentChipMaxV1),
+  ];
+  final result = <Act0SceneCommitmentAnchorV1>[];
+  for (var i = 0; i < anchors.length; i++) {
+    final base = bases[i];
+    var best = base;
+    final covered = isHidden[i];
     if (covered) {
       final chip = act0CommitmentChipMaxV1;
       final own = maxPlates[i];
-      final hard = <Rect>[...maxPlates, centre, ...placed];
+      final hard = <Rect>[...maxPlates, centre];
       final soft = <Rect>[...strips];
       final towardCentre = own.center.dx < table.width / 2 ? 1.0 : -1.0;
       double reach(double edge, double dir) =>
@@ -242,8 +257,8 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
         )
           y,
       ];
-      // Among spots no plate, centre card or earlier chip touches, the order
-      // is: names its owner by position, then stays off the marker strip, then
+      // Among spots no plate or centre card touches, the order is: touches no
+      // other chip, names its owner by position, then stays off the marker strip, then
       // is nearest the ring spot. If every free spot is nearer to a stranger
       // the chip is named instead; with no free spot the least overlapped
       // plate spot is kept.
@@ -263,11 +278,13 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
               r.right <= bounds.right &&
               r.bottom <= bounds.bottom;
           final hardOverlap = overlapOf(r, hard) + (inside ? 0 : 1e4);
+          final chipOverlap = overlapOf(r, placed);
           final softOverlap = overlapOf(r, soft);
           final distance = (c - base).distance;
           final ambiguous = namesStranger(r, i);
           if (hardOverlap == 0) {
             final key = <double>[
+              chipOverlap,
               ambiguous ? 1 : 0,
               softOverlap > 0 ? 1 : 0,
               softOverlap,
@@ -280,7 +297,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
             }
           }
           // Last resort: a marker is covered before a plate is.
-          final cost = hardOverlap + softOverlap * 0.5;
+          final cost = hardOverlap + chipOverlap * 0.3 + softOverlap * 0.5;
           if (least == null ||
               cost < leastOverlap ||
               (cost == leastOverlap && distance < (least - base).distance)) {
@@ -291,10 +308,14 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
       }
       best = free ?? least ?? base;
       if (free == null || freeAmbiguous) labelled.add(anchors[i].seatId);
-    } else if (namesStranger(chipAt(base, act0CommitmentChipMaxV1), i)) {
+    } else if (namesStranger(
+      chipAt(base, act0CommitmentChipMaxV1),
+      i,
+      margin: -_gap,
+    )) {
       labelled.add(anchors[i].seatId);
     }
-    placed.add(chipAt(best, act0CommitmentChipMaxV1));
+    if (covered) placed.add(chipAt(best, act0CommitmentChipMaxV1));
     result.add(
       Act0SceneCommitmentAnchorV1(
         seatId: anchors[i].seatId,

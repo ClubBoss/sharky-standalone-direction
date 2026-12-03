@@ -2444,9 +2444,7 @@ class _BetChipV1 extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    owner.isNotEmpty && _isPostedBlindV1(bet)
-                        ? owner
-                        : bet.label,
+                    _chipPillTextV1(bet, owner),
                     key: owner.isNotEmpty
                         ? const Key('act0_shell_bet_chip_owner_label')
                         : null,
@@ -2475,6 +2473,14 @@ class _BetChipV1 extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The chip's tag. With an owner name it reads `HJ Call`; a blind post or a
+/// tag that already is the seat name reads just the seat.
+String _chipPillTextV1(Act0SeatBetStateV1 bet, String owner) {
+  if (owner.isEmpty) return bet.label;
+  final same = bet.label.trim().toUpperCase() == owner.toUpperCase();
+  return _isPostedBlindV1(bet) || same ? owner : '$owner ${bet.label}';
 }
 
 class _ChipStackIconV1 extends StatelessWidget {

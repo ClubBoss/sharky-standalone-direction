@@ -185,6 +185,7 @@ void main() {
       required double scale,
       Act0LessonPhaseV1 phase = Act0LessonPhaseV1.drill,
       String? selected,
+      String? longAmount,
     }) async {
       final height = width >= 393
           ? 852.0
@@ -219,7 +220,45 @@ void main() {
           }
         }
       }
-      final source = task.runner;
+      var source = task.runner;
+      if (longAmount != null) {
+        // Every bet on the table gets a long amount, e.g. a deep stack's raise.
+        source = source.copyWith(
+          table: source.table.copyWith(
+            seats: [
+              for (final s in source.table.seats)
+                s.bet == null
+                    ? s
+                    : Act0SeatStateV1(
+                        seatId: s.seatId,
+                        seatLabel: s.seatLabel,
+                        displayName: s.displayName,
+                        isHero: s.isHero,
+                        isDealerButton: s.isDealerButton,
+                        isSmallBlind: s.isSmallBlind,
+                        isBigBlind: s.isBigBlind,
+                        blindAmountLabel: s.blindAmountLabel,
+                        isActive: s.isActive,
+                        isTarget: s.isTarget,
+                        isInHand: s.isInHand,
+                        isFolded: s.isFolded,
+                        hasActed: s.hasActed,
+                        isLastAggressor: s.isLastAggressor,
+                        isOccupied: s.isOccupied,
+                        stackLabel: s.stackLabel,
+                        holeCards: s.holeCards,
+                        cardsVisibleMode: s.cardsVisibleMode,
+                        currentBetLabel: s.currentBetLabel,
+                        bet: Act0SeatBetStateV1(
+                          kind: s.bet!.kind,
+                          label: s.bet!.label,
+                          amountLabel: longAmount,
+                        ),
+                      ),
+            ],
+          ),
+        );
+      }
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('en'),
@@ -304,8 +343,8 @@ void main() {
       Act0RunnerStateV1 source,
       void Function(Set<String> resting, int ms) check,
     ) async {
-      final plan = act0TableChoreographyPlanForTableV1(source.table)!;
-      final total = 160 + plan.beats.length * 520 + 2000;
+      final plan = act0TableChoreographyPlanForTableV1(source.table);
+      final total = 160 + (plan?.beats.length ?? 0) * 520 + 2000;
       final last = <String, Rect>{};
       final since = <String, int>{};
       var checked = 0;
@@ -378,7 +417,7 @@ void main() {
             .evaluate()
             .any((e) {
               final t = (e.widget as Text).data ?? '';
-              return t == s.seatLabel;
+              return t == s.seatLabel || t.startsWith('${s.seatLabel} ');
             });
         if (named) continue;
         final own = gap(chip, nodes[s.seatId]!);
@@ -386,6 +425,10 @@ void main() {
             .where((e) => e.key != s.seatId)
             .map((e) => gap(chip, e.value))
             .fold<double>(double.infinity, (a, b) => a < b ? a : b);
+        // ignore: avoid_print
+        print(
+          'DBGX ${s.seatId} own=$own str=$nearestStranger chip=$chip texts=${find.descendant(of: f, matching: find.byType(Text)).evaluate().map((e) => (e.widget as Text).data).toList()} label=${s.seatLabel}',
+        );
         if (own > nearestStranger) out.add(s.seatId);
       }
       return out;
@@ -539,6 +582,128 @@ void main() {
         expect(checked, greaterThan(50));
       });
     }
+
+    // Unlike scenes: four more chips at once, the dealer button beside a bet,
+    // revealed cards, a long amount; each on the three compact widths, on the
+    // frames after the chip stops and on the frames while it flies.
+    for (final (taskId, longAmount) in const [
+      ('blinds_last_actor', null),
+      ('what_poker_is_side_pot_eligibility', null),
+      ('w10_outs_and_turn_price', null),
+      ('w4_cheap_price_marginal_call', null),
+      ('actions_fold_drill', '112.5 BB'),
+    ]) {
+      for (final width in const [375.0, 350.0, 320.0]) {
+        testWidgets(
+          '$taskId${longAmount == null ? '' : ' (long amount)'} · bets stay '
+          'readable, owned and clear of the dealer button · ${width.toInt()}',
+          (tester) async {
+            final (_, source) = await pumpTask(
+              tester,
+              taskId,
+              width: width,
+              scale: 1.3,
+              longAmount: longAmount,
+            );
+            final dealer = find.byKey(
+              const Key('act0_shell_wave1_dealer_marker'),
+            );
+            final checked = await walkRestingChips(tester, source, (
+              resting,
+              ms,
+            ) {
+              expect(
+                unnamedStrangers(tester, source, only: resting),
+                isEmpty,
+                reason: 'a chip reads as a neighbour\'s at ${ms}ms',
+              );
+              hiddenAmountShares(tester, source, only: resting).forEach((
+                seat,
+                share,
+              ) {
+                expect(
+                  share,
+                  lessThan(act0CommitmentHiddenShareV1),
+                  reason: '$seat amount hidden at ${ms}ms',
+                );
+              });
+              if (dealer.evaluate().isNotEmpty) {
+                final d = tester.getRect(dealer.first);
+                for (final seat in resting) {
+                  final c = tester.getRect(
+                    find.byKey(Key('act0_shell_bet_chip_owner_$seat')),
+                  );
+                  final i = c.intersect(d);
+                  expect(
+                    i.width > 0 && i.height > 0
+                        ? i.width * i.height / (c.width * c.height)
+                        : 0.0,
+                    lessThan(0.1),
+                    reason: '$seat chip under the dealer button at ${ms}ms',
+                  );
+                }
+              }
+            });
+            expect(checked, greaterThan(20));
+          },
+        );
+      }
+    }
+
+    testWidgets('a chip in flight never lands its amount under a stranger', (
+      tester,
+    ) async {
+      final (_, source) = await pumpTask(
+        tester,
+        'actions_fold_drill',
+        width: 320,
+        scale: 1.3,
+      );
+      final plan = act0TableChoreographyPlanForTableV1(source.table)!;
+      final last = <String, Rect>{};
+      var flying = 0;
+      for (var t = 50; t <= 160 + plan.beats.length * 520; t += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+        for (final s in source.table.seats) {
+          final f = find.byKey(Key('act0_shell_bet_chip_owner_${s.seatId}'));
+          if (f.evaluate().isEmpty) {
+            last.remove(s.seatId);
+            continue;
+          }
+          final r = tester.getRect(f);
+          if (last[s.seatId] != null && last[s.seatId] != r) {
+            flying++;
+            // The first frames start on the owner's own plate; once a chip has
+            // left it, no stranger's plate may cover most of the amount.
+            final amount = Rect.fromLTRB(
+              r.left,
+              r.top + r.height * (1 - act0CommitmentAmountShareV1),
+              r.right,
+              r.bottom,
+            );
+            for (final other in source.table.seats) {
+              if (other.seatId == s.seatId) continue;
+              final node = find.byKey(
+                Key('act0_shell_seat_node_${other.seatId}'),
+              );
+              if (node.evaluate().isEmpty) continue;
+              final i = amount.intersect(tester.getRect(node));
+              final share = i.width > 0 && i.height > 0
+                  ? i.width * i.height / (amount.width * amount.height)
+                  : 0.0;
+              expect(
+                share,
+                lessThan(act0CommitmentHiddenShareV1),
+                reason: '${s.seatId} amount under ${other.seatId} in flight',
+              );
+            }
+          }
+          last[s.seatId] = r;
+        }
+      }
+      expect(flying, greaterThan(5), reason: 'flight frames were sampled');
+      expect(tester.takeException(), isNull);
+    });
 
     // The mode is one decision per attempt: the same table renderer must carry
     // the question, the explanation and the answer, and each fallback cause is
