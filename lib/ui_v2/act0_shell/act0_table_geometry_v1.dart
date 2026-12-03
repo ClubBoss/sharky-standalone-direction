@@ -156,6 +156,100 @@ class TableGeometryV1 {
     return Offset(cleared.dx / viewport.width, cleared.dy / viewport.height);
   }
 
+  /// Centre of the dealer puck of [slot], in viewport pixels.
+  ///
+  /// Off the master table this is the registered anchor. On the master table
+  /// the puck keeps that anchor (hugging its owner's plate) unless it would
+  /// sit on a place where some other thing can be drawn on this table:
+  /// any seat's chip anchor of any kind, any seat's hole cards (face up or
+  /// down), any other seat's plate. It then takes the first of the
+  /// remaining spots beside its OWN plate, in a fixed order: the mirrored
+  /// side of the plate, then above it, then below it, on the same side as
+  /// the registered anchor. The spot depends only on the table geometry,
+  /// never on the bets, cards or beat on screen, so the button stays where
+  /// it is for the whole hand and through Replay. The one rule covers every
+  /// seat; when no spot is free the registered anchor is kept and the
+  /// layout guard (which measures the puck) sends the scene to the fallback.
+  Offset dealerCenter(int slot) {
+    final home = map(dealerAnchors[slot]);
+    if (!masterTable) return home;
+    Offset px(Offset n) =>
+        Offset(n.dx * viewport.width, n.dy * viewport.height);
+    final size = act0R58DealerSizeV1;
+    final plates = [
+      for (var j = 0; j < seatAnchors.length; j++)
+        Rect.fromCenter(
+          center: px(seatIdentityPoint(j)),
+          width: act0R58PlateSizeV1.width,
+          height: act0R58PlateSizeV1.height,
+        ),
+    ];
+    final obstacles = <Rect>[
+      for (var j = 0; j < plates.length; j++)
+        if (j != slot) plates[j],
+    ];
+    Rect box(Offset center, Size s) =>
+        Rect.fromCenter(center: center, width: s.width, height: s.height);
+    final chipBox = act0R58DealerChipBoxV1;
+    final blindBox = act0R58DealerBlindBoxV1;
+    for (var j = 0; j < seatAnchors.length; j++) {
+      obstacles.add(box(map(betAnchors[j]), chipBox));
+      final upper = act0R58UpperBlindPostAnchorsV1[j];
+      if (upper != null) obstacles.add(box(map(upper), blindBox));
+      final cardWidth =
+          referenceWidth * (j == 0 ? heroCardWidth : opponentCardWidth);
+      for (final revealed in const [false, true]) {
+        for (final price in const [false, true]) {
+          if (j == 0 && (revealed || price)) continue;
+          obstacles.add(
+            box(
+              map(
+                holeCardsAnchor(j, revealedOpponent: revealed, hasPrice: price),
+              ),
+              Size(2 * cardWidth + 4, cardWidth * (revealed ? 1.45 : 1.16)),
+            ),
+          );
+        }
+      }
+    }
+    obstacles
+      ..add(box(map(act0R58FarSmallBlindPostAnchorV1), blindBox))
+      ..add(box(map(act0R58FarBigBlindPostAnchorV1), blindBox))
+      ..add(box(map(act0R58FarRevealedBetAnchorV1), chipBox));
+
+    final plate = plates[slot];
+    final side = home.dx >= plate.center.dx ? 1.0 : -1.0;
+    final reach = (home.dx - plate.center.dx).abs();
+    final corner = plate.width / 2 - size.width / 2;
+    final candidates = <Offset>[
+      home,
+      Offset(plate.center.dx - side * reach, home.dy),
+      Offset(plate.center.dx + side * corner, plate.top - size.height / 2),
+      Offset(plate.center.dx + side * corner, plate.bottom + size.height / 2),
+    ];
+    final usable = (Offset.zero & viewport).deflate(2);
+    double gap(Rect a, Rect b) {
+      final dx = math.max(0.0, math.max(a.left - b.right, b.left - a.right));
+      final dy = math.max(0.0, math.max(a.top - b.bottom, b.top - a.bottom));
+      return Offset(dx, dy).distance;
+    }
+
+    bool free(Offset c) {
+      final d = box(c, size);
+      if (!usable.contains(d.topLeft) || !usable.contains(d.bottomRight)) {
+        return false;
+      }
+      if (obstacles.any(d.overlaps)) return false;
+      final own = gap(d, plate);
+      return plates.indexed.every((e) => e.$1 == slot || gap(d, e.$2) > own);
+    }
+
+    for (final c in candidates) {
+      if (free(c)) return c;
+    }
+    return home;
+  }
+
   Offset holeCardsAnchor(
     int slot, {
     required bool revealedOpponent,
@@ -298,6 +392,16 @@ const act0R58PlateSizeV1 = Size(72, 36);
 
 /// Footprint of a still unnamed blind chip (amount row plus stack icon).
 const act0R58ChipSizeV1 = Size(30, 34);
+
+/// The dealer puck is a fixed 18 px disc (`Act0SceneDealerPuckV1`).
+const act0R58DealerSizeV1 = Size(18, 18);
+
+/// Space the dealer-puck placement keeps clear around every chip anchor: the
+/// widest action chip at large text (name, kind and amount).
+const act0R58DealerChipBoxV1 = Size(48, 42);
+
+/// The same for a posted blind (amount row and the owner name or stack icon).
+const act0R58DealerBlindBoxV1 = Size(44, 32);
 
 /// Footprint of a still unnamed action chip (stack icon, kind tag, amount).
 const act0R58ActionChipSizeV1 = Size(30, 40);
@@ -530,6 +634,16 @@ String? act0MasterTableRejectionReasonV1(
             case final err?) {
           return err;
         }
+      }
+      // The puck is measured at its real size and place, like the chips.
+      if (seat.isDealerButton) {
+        final dealerError = add(
+          'dealer_$i',
+          geometry.dealerCenter(i),
+          act0R58DealerSizeV1.width,
+          act0R58DealerSizeV1.height,
+        );
+        if (dealerError != null) return dealerError;
       }
       if (seat.bet case final bet? when !seat.isFolded) {
         // A chip that names its seat swaps its stack icon for the owner tag

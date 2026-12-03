@@ -902,6 +902,11 @@ class _Act0TableV1 extends StatelessWidget {
                 identityPolicy: identityPolicy,
               ).markers.where((m) => m == _SeatMarkerKindV1.dealer).toList(),
             ),
+            // The puck stays beside its own plate and is moved, by geometry
+            // alone, off the places a chip, card or neighbour's plate can be.
+            logicalOffset:
+                geometry.dealerCenter(i) -
+                geometry.map(geometry.dealerAnchors[i]),
           ),
           _BetChipPlacementV1(
             slot: i,
