@@ -226,6 +226,19 @@ class _Act0AttemptArchiveScreenV1State
   Widget _archiveList(BuildContext context) {
     final archive = widget.archive;
     final attempts = _view.visibleAttempts(archive);
+    final hasSearch = _view.query.trim().isNotEmpty;
+    final hasFilters =
+        _view.world != null || _view.skill != null || _view.outcome != null;
+    final noMatchDescription = hasSearch && hasFilters
+        ? 'No saved attempts match this search and these filters.'
+        : hasSearch
+        ? 'No saved attempts match this search.'
+        : 'No saved attempts match these filters.';
+    final clearLabel = hasSearch && hasFilters
+        ? 'Clear search and filters'
+        : hasSearch
+        ? 'Clear search'
+        : 'Clear filters';
     final worlds = archive.attempts
         .map((entry) => entry.evidence.worldId)
         .toSet();
@@ -288,14 +301,14 @@ class _Act0AttemptArchiveScreenV1State
           else
             Act0SkinEmptyStateV1(
               title: 'No matching attempts.',
-              description: 'No saved attempts match this search and filters.',
+              description: noMatchDescription,
               action: TextButton(
                 onPressed: () => setState(() {
                   _search.clear();
                   _view.clearFilters();
                   _openFilter = null;
                 }),
-                child: const Text('Clear filters'),
+                child: Text(clearLabel),
               ),
             ),
         for (final attempt in attempts) _attemptRow(context, attempt),
