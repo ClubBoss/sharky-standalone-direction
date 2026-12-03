@@ -1645,6 +1645,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       _showFullIdeaInTheoryPeek = false;
       _decisionAssistanceKindV1 = widget.initialChoiceAssistance;
       _resetRunnerScrollControllersV1();
+      _clearStalePanelFocusV1();
     } else {
       _decisionAssistanceKindV1 = act0MergeDecisionAssistanceV1(
         _decisionAssistanceKindV1,
@@ -1662,6 +1663,16 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     _decisionShelfScrollController.dispose();
     _feedbackGuideScrollController.dispose();
     super.dispose();
+  }
+
+  /// Drops focus held by a control that is about to leave the tree (hint
+  /// trigger, hint close, previous question's answer) so it never lingers on
+  /// a hidden panel.
+  void _clearStalePanelFocusV1() {
+    final primaryFocus = FocusManager.instance.primaryFocus;
+    if (primaryFocus != null && primaryFocus.hasPrimaryFocus) {
+      primaryFocus.unfocus();
+    }
   }
 
   void _resetRunnerScrollControllersV1() {
@@ -1966,6 +1977,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     }
     if (notify && !wasReady && mounted) {
       setState(() {});
+      // The street replay mounts once the table settles; keep an already
+      // opened hint in view instead of letting it slide below the shelf.
+      if (_showTheoryPeek) _revealTheoryRecallPeekV1();
     }
   }
 
@@ -3323,6 +3337,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     if (!await _exposeDecisionAssistanceV1(Act0DecisionAssistanceV1.quickHint))
       return;
     if (mounted) {
+      _clearStalePanelFocusV1();
       setState(() => _showTheoryPeek = true);
       _revealTheoryRecallPeekV1();
     }
@@ -3332,6 +3347,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     if (!_showTheoryPeek) {
       return;
     }
+    _clearStalePanelFocusV1();
     setState(() {
       _assistanceExposureEpochV1 += 1;
       _assistanceExposurePendingV1 = false;
@@ -4311,8 +4327,11 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                       compactDecision: compactAnswerListDecision,
                       question: actionDockQuestion,
                       onBack: null,
+                      // While the Quick hint card is open it owns the shelf; the
+                      // trigger would be an inert duplicate above it.
                       recallLabel:
-                          decisionHint == null ||
+                          _showTheoryPeek ||
+                              decisionHint == null ||
                               widget.theoryRecallStep == null
                           ? null
                           : act0AcademyW1InstructionTaskV1(
@@ -4321,7 +4340,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                           ? act0AcademyW1CtaV1(context, 'Need a hint?')
                           : 'Need a hint?',
                       onRecall:
-                          decisionHint == null ||
+                          _showTheoryPeek ||
+                              decisionHint == null ||
                               widget.theoryRecallStep == null
                           ? null
                           : _openTheoryRecallPeek,
@@ -4348,8 +4368,11 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                       fillAllocatedDock: false,
                       question: actionDockQuestion,
                       onBack: null,
+                      // While the Quick hint card is open it owns the shelf; the
+                      // trigger would be an inert duplicate above it.
                       recallLabel:
-                          decisionHint == null ||
+                          _showTheoryPeek ||
+                              decisionHint == null ||
                               widget.theoryRecallStep == null
                           ? null
                           : act0AcademyW1InstructionTaskV1(
@@ -4358,7 +4381,8 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                           ? act0AcademyW1CtaV1(context, 'Need a hint?')
                           : 'Need a hint?',
                       onRecall:
-                          decisionHint == null ||
+                          _showTheoryPeek ||
+                              decisionHint == null ||
                               widget.theoryRecallStep == null
                           ? null
                           : _openTheoryRecallPeek,
