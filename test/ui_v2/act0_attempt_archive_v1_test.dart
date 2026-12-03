@@ -593,6 +593,26 @@ void main() {
       );
     });
 
+    testWidgets(
+      'honors platform Reduce Motion on mount and live toggle',
+      (tester) async {
+        final dispatcher = tester.platformDispatcher;
+        dispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+        await mount(tester, _verifiedAttempt());
+        final play = find.byKey(const Key('act0_attempt_replay_play_pause'));
+        final next = find.byKey(const Key('act0_attempt_replay_next'));
+        expect(tester.widget<FilledButton>(play).onPressed, isNull);
+        expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
+
+        dispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: false);
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilledButton>(play).onPressed, isNotNull);
+      },
+    );
+
     for (final reduceMotion in [false, true]) {
       testWidgets(
         'replays saved table commitments (Reduce Motion $reduceMotion)',

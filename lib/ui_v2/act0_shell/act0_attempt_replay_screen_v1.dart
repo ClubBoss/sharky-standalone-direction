@@ -134,12 +134,20 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
     _initialized = true;
   }
 
+  bool _effectiveReduceMotion(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ||
+      WidgetsBinding
+          .instance
+          .platformDispatcher
+          .accessibilityFeatures
+          .reduceMotion;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _visible =
         TickerMode.of(context) && (ModalRoute.isCurrentOf(context) ?? true);
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final reduce = _effectiveReduceMotion(context);
     if (!_initialized || reduce != _reduceMotion) {
       _reduceMotion = reduce;
       _configure(
@@ -150,6 +158,20 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
       );
     }
     if (!_visible) _pause();
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() {
+    if (!mounted || !_initialized) return;
+    final reduce = _effectiveReduceMotion(context);
+    if (reduce == _reduceMotion) return;
+    setState(() {
+      _reduceMotion = reduce;
+      _configure(
+        position: _playback.currentIndex,
+        speed: _playback.speed,
+      );
+    });
   }
 
   @override
