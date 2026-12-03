@@ -80,6 +80,27 @@ class _SeatNodeV1 extends StatelessWidget {
       identityPolicy: identityPolicy,
       positionAndStack: registeredScene,
     );
+    final toActLabel = _localizedSeatRoleLabelV1(
+      context,
+      atomId: 'table_word_to_act',
+      fallback: 'To act',
+    );
+    // Whose turn it is must not rest on the gold ring alone, and the stack
+    // line must stay whole: the tag is an overlay on the plate edge, so it
+    // neither replaces nor shortens the amount and moves nothing.
+    final showsTurnTag =
+        seatVisualState == _SeatVisualStateV1.activeFocus &&
+        !hero &&
+        !(markerDisplay.subLabel ?? '').startsWith(toActLabel);
+    // The hero plate keeps its "You" badge, so a hero answer gets its mark on
+    // the plate corner instead of in the glyph slot.
+    final heroAnswerMark = hero && selectable
+        ? switch (seatVisualState) {
+            _SeatVisualStateV1.wrongSelected => 'wrong',
+            _SeatVisualStateV1.confirmedSelected => 'right',
+            _ => null,
+          }
+        : null;
     final stackLabel = (seat.stackLabel ?? '').trim();
     final showsOpponentStack =
         !hero && stackLabel.isNotEmpty && markerDisplay.subLabel == stackLabel;
@@ -415,6 +436,31 @@ class _SeatNodeV1 extends StatelessWidget {
                   Positioned.fill(
                     child: skin.turnHighlight(seat.seatId, ringColor),
                   ),
+                if (showsTurnTag)
+                  Positioned(
+                    top: -7,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: _SeatTurnTagV1(
+                          seatId: seat.seatId,
+                          label: toActLabel,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (heroAnswerMark != null)
+                  Positioned(
+                    top: -6,
+                    left: -6,
+                    child: IgnorePointer(
+                      child: _HeroAnswerMarkV1(
+                        seatId: seat.seatId,
+                        right: heroAnswerMark == 'right',
+                      ),
+                    ),
+                  ),
                 if (seatVisualState != _SeatVisualStateV1.passive)
                   Positioned(
                     child: SizedBox(
@@ -724,14 +770,7 @@ _SeatMarkerDisplayV1 _resolveSeatMarkerDisplayV1(
     if (decisionPriceOwnedByTable) {
       return _SeatMarkerDisplayV1(
         markers: markers,
-        // Whose turn it is must not rest on the gold ring alone.
-        subLabel: stackLabel.isEmpty
-            ? _localizedSeatRoleLabelV1(
-                context,
-                atomId: 'table_word_to_act',
-                fallback: 'To act',
-              )
-            : stackLabel,
+        subLabel: stackLabel.isEmpty ? null : stackLabel,
       );
     }
     final toActAmountLabel =
@@ -792,6 +831,73 @@ _SeatMarkerDisplayV1 _resolveSeatMarkerDisplayV1(
   }
 
   return _SeatMarkerDisplayV1(markers: markers);
+}
+
+class _SeatTurnTagV1 extends StatelessWidget {
+  const _SeatTurnTagV1({required this.seatId, required this.label});
+
+  final String seatId;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: Key('act0_shell_seat_turn_tag_$seatId'),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: Act0ShellTokensV1.gold,
+        borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusPill),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1)),
+        ],
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        style: Act0ShellTokensV1.label.copyWith(
+          color: Act0ShellTokensV1.background,
+          fontSize: 7.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.2,
+          height: 1.0,
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroAnswerMarkV1 extends StatelessWidget {
+  const _HeroAnswerMarkV1({required this.seatId, required this.right});
+
+  final String seatId;
+  final bool right;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: Key(
+        'act0_shell_hero_answer_mark_${seatId}_${right ? 'right' : 'wrong'}',
+      ),
+      width: 16,
+      height: 16,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: right
+            ? Act0ShellTokensV1.successProof
+            : Act0ShellTokensV1.danger,
+        border: Border.all(color: Act0ShellTokensV1.text, width: 1),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1)),
+        ],
+      ),
+      child: Icon(
+        right ? Icons.check_rounded : Icons.close_rounded,
+        size: 11,
+        color: Act0ShellTokensV1.text,
+      ),
+    );
+  }
 }
 
 class _SeatGlyphV1 {

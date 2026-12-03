@@ -6,6 +6,8 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_scene_profile_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_table_choreography_contract_v1.dart';
+
 import '../support/act0_source_choreography_test_wait_v1.dart';
 
 /// C/V7 TABLE-01.TURN-STATE / FOLD-STATE: a seat answer must end in a mark,
@@ -19,6 +21,7 @@ void main() {
     String? selected,
     Size size = const Size(393, 852),
     double scale = 1.0,
+    bool toDecision = true,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -76,7 +79,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await pumpSourceChoreographyToDecisionV1(tester, source.table);
+    if (toDecision) {
+      await pumpSourceChoreographyToDecisionV1(tester, source.table);
+    }
     return task;
   }
 
@@ -174,13 +179,122 @@ void main() {
   }
 
   testWidgets(
-    'an opponent whose turn it is says so in words, not only a ring',
+    'an opponent whose turn it is says so in words, no stack to keep',
     (tester) async {
       await pump(tester, 'w4_checkpoint_table_purpose_price');
-      final label = tester.widget<Text>(
-        find.byKey(const Key('act0_shell_seat_sublabel_bb')),
-      );
-      expect(label.data, 'To act');
+      final tag = find.byKey(const Key('act0_shell_seat_turn_tag_bb'));
+      expect(tag, findsOneWidget);
+      expect(find.descendant(of: tag, matching: find.text('To act')), findsOne);
     },
   );
+
+  for (final size in const [Size(393, 852), Size(430, 932)]) {
+    for (final scale in const [1.0, 1.3]) {
+      testWidgets('a wrong Hero pick gets ✕ and keeps You · '
+          '${size.width} x$scale', (tester) async {
+        final probe = await pump(
+          tester,
+          'w4_price_find_bettor',
+          size: size,
+          scale: scale,
+        );
+        final hero = probe.runner.table.heroSeatId;
+        final option = probe.runner.options.firstWhere(
+          (o) => o.seatId == hero && !o.isCorrect,
+        );
+        await pump(
+          tester,
+          'w4_price_find_bettor',
+          phase: Act0LessonPhaseV1.review,
+          selected: option.id,
+          size: size,
+          scale: scale,
+        );
+        final mark = find.byKey(
+          Key('act0_shell_hero_answer_mark_${hero}_wrong'),
+        );
+        expect(mark, findsOneWidget);
+        expect(
+          find.descendant(of: mark, matching: find.byIcon(Icons.close_rounded)),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('act0_shell_wave1_hero_you_badge')),
+          findsOneWidget,
+        );
+        expect(find.text('You'), findsWidgets);
+        expect(find.byKey(Key('act0_shell_seat_tap_$hero')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the turn tag appears beside a non-empty stack · '
+          '${size.width} x$scale', (tester) async {
+        final task = await pump(
+          tester,
+          'w4_bluff_purpose',
+          size: size,
+          scale: scale,
+          toDecision: false,
+        );
+        final table = task.runner.table;
+        final plan = act0TableChoreographyPlanForTableV1(table)!;
+        String? seen;
+        for (
+          var beat = 0;
+          beat <= plan.beats.length + 1 && seen == null;
+          beat++
+        ) {
+          await tester.pump(Duration(milliseconds: beat == 0 ? 160 : 500));
+          for (final seat in table.seats.where(
+            (s) => s.seatId != table.heroSeatId,
+          )) {
+            final active = find.byKey(
+              Key('act0_shell_seat_state_${seat.seatId}_activeFocus'),
+            );
+            final sub = find.byKey(
+              Key('act0_shell_seat_sublabel_${seat.seatId}'),
+            );
+            if (active.evaluate().isEmpty || sub.evaluate().isEmpty) continue;
+            final stack = tester.widget<Text>(sub).data!;
+            if (!stack.endsWith('BB') || stack.startsWith('To act')) continue;
+            expect(
+              find.byKey(Key('act0_shell_seat_turn_tag_${seat.seatId}')),
+              findsOneWidget,
+              reason: 'active ${seat.seatId} with stack $stack has a tag',
+            );
+            expect(stack, matches(RegExp(r'^\d+(\.\d+)? BB$')));
+            seen = seat.seatId;
+          }
+        }
+        expect(
+          seen,
+          isNotNull,
+          reason: 'a beat shows an active seat with a stack',
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('a right Hero pick gets ✓', (tester) async {
+    final probe = await pump(tester, 'position_six_seats_positions_button');
+    final hero = probe.runner.table.heroSeatId;
+    final option = probe.runner.options.firstWhere(
+      (o) => o.seatId == hero && o.isCorrect,
+    );
+    await pump(
+      tester,
+      'position_six_seats_positions_button',
+      phase: Act0LessonPhaseV1.review,
+      selected: option.id,
+    );
+    expect(
+      find.byKey(Key('act0_shell_hero_answer_mark_${hero}_right')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('act0_shell_wave1_hero_you_badge')),
+      findsOneWidget,
+    );
+  });
 }
