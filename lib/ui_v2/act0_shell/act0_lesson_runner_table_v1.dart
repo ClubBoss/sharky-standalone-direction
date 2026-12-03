@@ -282,6 +282,23 @@ class _Act0TableV1 extends StatelessWidget {
                     table: Size(width, height),
                     inset: _act0SceneRailWidthV1,
                     heroCardsShown: table.heroCards.isNotEmpty,
+                    seatCards: [
+                      for (final seat in seats)
+                        if (seat.isHero ||
+                            !seat.isOccupied ||
+                            !seat.isInHand ||
+                            seat.isFolded ||
+                            seat.holeCards.isEmpty)
+                          Act0CommitmentSeatCardsV1.none
+                        else if (seat.cardsVisibleMode ==
+                            Act0CardsVisibleModeV1.faceUp)
+                          Act0CommitmentSeatCardsV1.faceUp
+                        else if (seat.cardsVisibleMode ==
+                            Act0CardsVisibleModeV1.faceDown)
+                          Act0CommitmentSeatCardsV1.faceDown
+                        else
+                          Act0CommitmentSeatCardsV1.none,
+                    ],
                   )
                 : null;
             final commitmentAnchors =

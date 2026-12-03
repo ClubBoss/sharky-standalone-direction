@@ -186,6 +186,68 @@ void main() {
       },
     );
 
+    test('cards drawn above a plate hide a chip like the plate does', () {
+      // A 393-wide fallback table (the revealed-cards turn scene): the chip of
+      // the seat at the right sits at the bottom edge of its bare plate, so its
+      // amount reads, but face-up cards make the column 74 high and cover it.
+      const table = Size(321.5, 337.8);
+      const centres = <Offset>[
+        Offset(151.7, 286.3),
+        Offset(42.2, 228.9),
+        Offset(62.4, 112.0),
+        Offset(154.7, 27.6),
+        Offset(245.1, 112.0),
+        Offset(262.4, 228.9),
+      ];
+      const bases = <Offset>[
+        Offset(211.7, 214.6),
+        Offset(46.4, 183.7),
+        Offset(56.5, 154.0),
+        Offset(161.0, 95.5),
+        Offset(233.1, 133.5),
+        Offset(251.8, 197.4),
+      ];
+      Offset frac(Offset o) => Offset(o.dx / table.width, o.dy / table.height);
+      final ring = [
+        for (var i = 0; i < 6; i++)
+          Act0SceneCommitmentAnchorV1(
+            seatId: seatIds[i],
+            anchor: frac(bases[i]),
+          ),
+      ];
+      Act0ClearedCommitmentsV1 run(Act0CommitmentSeatCardsV1 cards) =>
+          act0ClearCommitmentAnchorsV1(
+            anchors: ring,
+            seatCentres: [for (final c in centres) frac(c)],
+            heroFlags: hero,
+            markerOnLeft: markerLeft,
+            table: table,
+            inset: 10,
+            seatCards: [
+              for (var i = 0; i < 6; i++)
+                i == 4 ? cards : Act0CommitmentSeatCardsV1.none,
+            ],
+          );
+      final bare = run(Act0CommitmentSeatCardsV1.none);
+      expect(bare.anchors[4].anchor, ring[4].anchor);
+      final revealed = run(Act0CommitmentSeatCardsV1.faceUp);
+      expect(revealed.anchors[4].anchor, isNot(ring[4].anchor));
+      final plate = Rect.fromCenter(
+        center: centres[4],
+        width: act0CommitmentSeatFaceUpTypicalV1.width,
+        height: act0CommitmentSeatFaceUpTypicalV1.height,
+      );
+      final chip = Rect.fromCenter(
+        center: Offset(
+          table.width * revealed.anchors[4].anchor.dx,
+          table.height * revealed.anchors[4].anchor.dy,
+        ),
+        width: act0CommitmentChipTypicalV1.width,
+        height: act0CommitmentChipTypicalV1.height,
+      );
+      expect(chip.overlaps(plate), isFalse);
+    });
+
     test('the result does not depend on which seats hold a bet', () {
       // The function takes every seat, never a subset, so a chip cannot jump
       // when another seat bets or folds. Same input, same output.
@@ -613,6 +675,38 @@ void main() {
           });
         });
         expect(checked, greaterThan(50));
+      });
+    }
+
+    // On the wider fallback tables the bet used to land under the opponent's
+    // cards: face up in the turn scene, face down in the blind-versus-blind one.
+    for (final (taskId, width) in const [
+      ('w10_outs_and_turn_price', 393.0),
+      ('w10_outs_and_turn_price', 430.0),
+      ('w3_play_from_blinds_small_blind_fold', 393.0),
+      ('w3_play_from_blinds_small_blind_fold', 430.0),
+    ]) {
+      testWidgets('$taskId · no amount is hidden by the opponent\'s cards · '
+          '${width.toInt()}', (tester) async {
+        final (_, source) = await pumpTask(
+          tester,
+          taskId,
+          width: width,
+          scale: 1.0,
+        );
+        final checked = await walkRestingChips(tester, source, (resting, ms) {
+          hiddenAmountShares(tester, source, only: resting).forEach((
+            seat,
+            share,
+          ) {
+            expect(
+              share,
+              lessThan(act0CommitmentHiddenShareV1),
+              reason: '$seat amount hidden at ${ms}ms',
+            );
+          });
+        });
+        expect(checked, greaterThan(0), reason: 'resting chips were measured');
       });
     }
 

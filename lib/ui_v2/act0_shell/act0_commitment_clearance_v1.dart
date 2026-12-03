@@ -25,6 +25,14 @@ const Size act0CommitmentSeatMaxV1 = Size(74, 62);
 const Size act0CommitmentHeroTypicalV1 = Size(86, 88);
 const Size act0CommitmentHeroMaxV1 = Size(90, 94);
 const Size act0CommitmentChipTypicalV1 = Size(26, 30);
+
+/// The cards an opponent's seat draws above its plate. They are part of what
+/// hides a chip, and the column grows with them: no cards is a bare plate,
+/// face-down cards measure 73 x 61 and face-up cards 69 x 74.
+enum Act0CommitmentSeatCardsV1 { none, faceDown, faceUp }
+
+const Size act0CommitmentSeatFaceDownTypicalV1 = Size(73, 61);
+const Size act0CommitmentSeatFaceUpTypicalV1 = Size(69, 74);
 const Size act0CommitmentChipMaxV1 = Size(44, 42);
 
 /// How far the marker cluster (dealer button, blind and aggressor badges)
@@ -85,6 +93,9 @@ class Act0ClearedCommitmentsV1 {
 ///     which seats currently hold a bet, so a chip never jumps when another
 ///     seat bets.
 ///
+/// [seatCards] says which cards each opponent seat draws above its plate;
+/// they hide a chip like the plate does.
+///
 /// [heroCardsShown] says whether the table draws the hero's hole cards: they
 /// belong to the hero, so a chip beside them reads as the hero's. Without
 /// them only the plate counts.
@@ -99,30 +110,45 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   required Size table,
   double inset = 0,
   bool heroCardsShown = true,
+  List<Act0CommitmentSeatCardsV1>? seatCards,
 }) {
   assert(anchors.length == seatCentres.length);
   assert(anchors.length == heroFlags.length);
   assert(anchors.length == markerOnLeft.length);
+  assert(seatCards == null || seatCards.length == anchors.length);
   if (table.isEmpty) {
     return Act0ClearedCommitmentsV1(anchors: anchors, ownerLabelled: const {});
   }
 
-  List<Rect> plates(Size seat, Size hero) => <Rect>[
+  Act0CommitmentSeatCardsV1 cardsOf(int i) =>
+      seatCards?[i] ?? Act0CommitmentSeatCardsV1.none;
+  List<Rect> plates(Size Function(int) sizeOf) => <Rect>[
     for (var i = 0; i < seatCentres.length; i++)
       Rect.fromCenter(
         center: Offset(
           table.width * seatCentres[i].dx,
           table.height * seatCentres[i].dy,
         ),
-        width: (heroFlags[i] ? hero : seat).width,
-        height: (heroFlags[i] ? hero : seat).height,
+        width: sizeOf(i).width,
+        height: sizeOf(i).height,
       ),
   ];
+  // Typical only ever grows with the cards, so a seat without them keeps the
+  // footprint every accepted layout was calibrated on.
   final typicalPlates = plates(
-    act0CommitmentSeatTypicalV1,
-    act0CommitmentHeroTypicalV1,
+    (i) => heroFlags[i]
+        ? act0CommitmentHeroTypicalV1
+        : switch (cardsOf(i)) {
+            Act0CommitmentSeatCardsV1.none => act0CommitmentSeatTypicalV1,
+            Act0CommitmentSeatCardsV1.faceDown =>
+              act0CommitmentSeatFaceDownTypicalV1,
+            Act0CommitmentSeatCardsV1.faceUp =>
+              act0CommitmentSeatFaceUpTypicalV1,
+          },
   );
-  final maxPlates = plates(act0CommitmentSeatMaxV1, act0CommitmentHeroMaxV1);
+  final maxPlates = plates(
+    (i) => heroFlags[i] ? act0CommitmentHeroMaxV1 : act0CommitmentSeatMaxV1,
+  );
   // The marker strip hanging off each plate. Markers come and go with the
   // hand, so a chip prefers to stay off the strip but may use it when the
   // table has no other room.
@@ -215,7 +241,9 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   ];
   // The amount is the bottom of the chip, so that is what a plate must not
   // hide.
-  bool hidden(Offset base) {
+  // The largest share of the amount that one plate covers when the chip's
+  // centre is at [base].
+  double hiddenShare(Offset base) {
     final seen = chipAt(base, act0CommitmentChipTypicalV1);
     final amount = Rect.fromLTRB(
       seen.left,
@@ -223,14 +251,18 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
       seen.right,
       seen.bottom,
     );
-    return typicalPlates.any((r) {
+    var worst = 0.0;
+    for (final r in typicalPlates) {
       final i = amount.intersect(r);
-      return i.width > 0 &&
-          i.height > 0 &&
-          i.width * i.height >=
-              act0CommitmentHiddenShareV1 * amount.width * amount.height;
-    });
+      if (i.width > 0 && i.height > 0) {
+        final share = i.width * i.height / (amount.width * amount.height);
+        if (share > worst) worst = share;
+      }
+    }
+    return worst;
   }
+
+  bool hidden(Offset base) => hiddenShare(base) >= act0CommitmentHiddenShareV1;
 
   final isHidden = [for (final b in bases) hidden(b)];
   // A chip that already reads stays where it is, and the chips that have to
@@ -325,7 +357,13 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
           }
         }
       }
-      best = free ?? least ?? base;
+      // With no free spot the least overlapped one is only worth moving to if
+      // it hides less of the amount than staying does.
+      best =
+          free ??
+          (least != null && hiddenShare(least) < hiddenShare(base)
+              ? least
+              : base);
       if (free == null || freeAmbiguous) labelled.add(anchors[i].seatId);
     } else if (namesStranger(
       chipAt(base, act0CommitmentChipMaxV1),
