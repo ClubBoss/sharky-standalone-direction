@@ -149,6 +149,43 @@ void main() {
       }
     });
 
+    test(
+      'a hero chip above a card-less plate is named when a stranger is nearer',
+      () {
+        // The hero footprint includes the hole cards, which not every scene
+        // draws. Without them ownership is read from the plate alone, so a chip
+        // that floats above it, closer to the seat at its right, must carry the
+        // hero's name; beside drawn cards it reads as the hero's anyway.
+        const table = Size(262, 211);
+        final ring = anchorsAt(const [
+          Offset(0.63, 0.56),
+          Offset(0.067, 0.55),
+          Offset(0.087, 0.45),
+          Offset(0.50, 0.255),
+          Offset(0.80, 0.34),
+          Offset(0.86, 0.45),
+        ]);
+        Act0ClearedCommitmentsV1 run({required bool cards}) =>
+            act0ClearCommitmentAnchorsV1(
+              anchors: ring,
+              seatCentres: seats,
+              heroFlags: hero,
+              markerOnLeft: markerLeft,
+              table: table,
+              inset: 10,
+              heroCardsShown: cards,
+            );
+        final out = run(cards: false);
+        expect(
+          out.anchors[0].anchor,
+          ring[0].anchor,
+          reason: 'the chip stays put',
+        );
+        expect(out.ownerLabelled, contains('a'));
+        expect(run(cards: true).ownerLabelled, isNot(contains('a')));
+      },
+    );
+
     test('the result does not depend on which seats hold a bet', () {
       // The function takes every seat, never a subset, so a chip cannot jump
       // when another seat bets or folds. Same input, same output.
@@ -425,10 +462,6 @@ void main() {
             .where((e) => e.key != s.seatId)
             .map((e) => gap(chip, e.value))
             .fold<double>(double.infinity, (a, b) => a < b ? a : b);
-        // ignore: avoid_print
-        print(
-          'DBGX ${s.seatId} own=$own str=$nearestStranger chip=$chip texts=${find.descendant(of: f, matching: find.byType(Text)).evaluate().map((e) => (e.widget as Text).data).toList()} label=${s.seatLabel}',
-        );
         if (own > nearestStranger) out.add(s.seatId);
       }
       return out;
@@ -588,6 +621,9 @@ void main() {
     // frames after the chip stops and on the frames while it flies.
     for (final (taskId, longAmount) in const [
       ('blinds_last_actor', null),
+      // The hero's all-in chip floats above its plate, nearer a neighbour.
+      ('what_poker_is_all_in_meaning', null),
+      ('what_poker_is_side_pot_intro', null),
       ('what_poker_is_side_pot_eligibility', null),
       ('w10_outs_and_turn_price', null),
       ('w4_cheap_price_marginal_call', null),

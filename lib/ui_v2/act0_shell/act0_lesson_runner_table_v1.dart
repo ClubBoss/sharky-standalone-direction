@@ -281,6 +281,7 @@ class _Act0TableV1 extends StatelessWidget {
                     ],
                     table: Size(width, height),
                     inset: _act0SceneRailWidthV1,
+                    heroCardsShown: table.heroCards.isNotEmpty,
                   )
                 : null;
             final commitmentAnchors =

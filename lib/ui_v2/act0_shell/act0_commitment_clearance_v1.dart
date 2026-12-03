@@ -31,6 +31,12 @@ const Size act0CommitmentChipMaxV1 = Size(44, 42);
 /// reaches past the plate edge it hangs from. Chips avoid it too.
 const double act0CommitmentMarkerSpanV1 = 36;
 
+/// The hero's footprint above includes the hole cards, which the table only
+/// draws in some scenes (a hero without cards is an 88 x 38 plate at 1.3x text).
+/// When there are no cards, who a chip belongs to is read from the plate alone,
+/// so the ownership test measures the centre of the footprint.
+const double act0CommitmentHeroPlateHeightV1 = 40;
+
 /// What the centre info card (board, pot and price pills) reserves when a new
 /// spot is chosen: its visible content, not its layout box.
 const double act0CommitmentCentreHalfWidthV1 = 70;
@@ -79,6 +85,10 @@ class Act0ClearedCommitmentsV1 {
 ///     which seats currently hold a bet, so a chip never jumps when another
 ///     seat bets.
 ///
+/// [heroCardsShown] says whether the table draws the hero's hole cards: they
+/// belong to the hero, so a chip beside them reads as the hero's. Without
+/// them only the plate counts.
+///
 /// Owners, seat anchors, camera and the commitment ring itself are untouched;
 /// only the point a chip is drawn at can change.
 Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
@@ -88,6 +98,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   required List<bool> markerOnLeft,
   required Size table,
   double inset = 0,
+  bool heroCardsShown = true,
 }) {
   assert(anchors.length == seatCentres.length);
   assert(anchors.length == heroFlags.length);
@@ -172,7 +183,15 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   // stranger's plate is strictly nearer, so naming never widens a chip that
   // sits correctly beside its owner.
   bool namesStranger(Rect chipRect, int owner, {double margin = _ownerMargin}) {
-    final ownGap = gapBetween(chipRect, maxPlates[owner]);
+    final full = maxPlates[owner];
+    final ownPlate = heroFlags[owner] && !heroCardsShown
+        ? Rect.fromCenter(
+            center: full.center,
+            width: full.width,
+            height: act0CommitmentHeroPlateHeightV1,
+          )
+        : full;
+    final ownGap = gapBetween(chipRect, ownPlate);
     for (var j = 0; j < maxPlates.length; j++) {
       if (j == owner) continue;
       if (ownGap + margin > gapBetween(chipRect, maxPlates[j])) {
