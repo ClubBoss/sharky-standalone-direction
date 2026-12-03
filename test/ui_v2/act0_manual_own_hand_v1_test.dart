@@ -140,6 +140,66 @@ void main() {
     }
   });
 
+  for (final (size, keyboardInset) in <(Size, double)>[
+    (const Size(375, 667), 280),
+    (const Size(320, 568), 220),
+  ]) {
+    testWidgets(
+      'invalid manual Next stays visible with its error at ${size.width.toInt()}×${size.height.toInt()}',
+      (t) async {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        t.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(t.view.reset);
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await t.pumpWidget(const MaterialApp(home: Act0ManualHandScreenV1()));
+
+        final firstStack = find.byKey(const ValueKey('Seat 1 stack'));
+        await t.scrollUntilVisible(
+          firstStack,
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.enterText(firstStack, '007');
+        t.view.viewInsets = FakeViewPadding(bottom: keyboardInset);
+        await t.pumpAndSettle();
+
+        final primary = find.byKey(
+          const Key('act0_manual_hand_primary_action'),
+        );
+        final keyboardTop = size.height - keyboardInset;
+        expect(primary.hitTestable(), findsOneWidget);
+        expect(t.getBottomRight(primary).dy, lessThanOrEqualTo(keyboardTop));
+        await t.tap(primary);
+        await t.pumpAndSettle();
+
+        final error = find.byKey(const Key('act0_manual_hand_error'));
+        expect(error, findsOneWidget);
+        expect(t.getTopLeft(error).dy, greaterThanOrEqualTo(0));
+        expect(t.getBottomRight(error).dy, lessThanOrEqualTo(keyboardTop));
+        expect(
+          find.text(
+            'Enter positive stacks for at least two seats and choose an occupied button and your seat.',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          t
+              .widget<EditableText>(
+                find.descendant(
+                  of: firstStack,
+                  matching: find.byType(EditableText),
+                ),
+              )
+              .controller
+              .text,
+          '007',
+        );
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'rejects incomplete betting, saves a manual replay and edits it in place',
     (t) async {
@@ -287,6 +347,9 @@ void main() {
       expect(primary.hitTestable(), findsOneWidget);
       expect(t.getBottomRight(primary).dy, lessThanOrEqualTo(532));
       await tap(primary);
+      final visibleError = find.byKey(const Key('act0_manual_hand_error'));
+      expect(t.getTopLeft(visibleError).dy, greaterThanOrEqualTo(0));
+      expect(t.getBottomRight(visibleError).dy, lessThanOrEqualTo(532));
       expect(
         find.text('The big blind must exceed the positive small blind.'),
         findsOneWidget,

@@ -333,11 +333,6 @@ class _Act0ManualHandScreenV1State extends State<Act0ManualHandScreenV1> {
                         ],
                         _field('Rake'),
                       ],
-                      if (_error case final error?)
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(error, style: Act0SkinTokensV1.body),
-                        ),
                     ],
                   ),
                 ),
@@ -348,26 +343,48 @@ class _Act0ManualHandScreenV1State extends State<Act0ManualHandScreenV1> {
                     Act0SkinTokensV1.historyGutter,
                     Act0SkinTokensV1.gapMd,
                   ),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_step > 0) ...[
-                        TextButton(
-                          onPressed: () => setState(() {
-                            _step--;
-                            _error = null;
-                          }),
-                          child: const Text('Previous'),
-                        ),
-                        const SizedBox(width: Act0SkinTokensV1.gapSm),
-                      ],
-                      Expanded(
-                        child: Act0SkinPrimaryButtonV1(
-                          controlKey: const Key(
-                            'act0_manual_hand_primary_action',
+                      if (_error case final error?) ...[
+                        ConstrainedBox(
+                          key: const Key('act0_manual_hand_error'),
+                          constraints: const BoxConstraints(maxHeight: 72),
+                          child: SingleChildScrollView(
+                            primary: false,
+                            child: Semantics(
+                              container: true,
+                              liveRegion: true,
+                              label: error,
+                              excludeSemantics: true,
+                              child: Text(error, style: Act0SkinTokensV1.body),
+                            ),
                           ),
-                          onPressed: _next,
-                          label: _step == 3 ? 'Save hand' : 'Next',
                         ),
+                        const SizedBox(height: Act0SkinTokensV1.gapSm),
+                      ],
+                      Row(
+                        children: [
+                          if (_step > 0) ...[
+                            TextButton(
+                              onPressed: () => setState(() {
+                                _step--;
+                                _error = null;
+                              }),
+                              child: const Text('Previous'),
+                            ),
+                            const SizedBox(width: Act0SkinTokensV1.gapSm),
+                          ],
+                          Expanded(
+                            child: Act0SkinPrimaryButtonV1(
+                              controlKey: const Key(
+                                'act0_manual_hand_primary_action',
+                              ),
+                              onPressed: _next,
+                              label: _step == 3 ? 'Save hand' : 'Next',
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
