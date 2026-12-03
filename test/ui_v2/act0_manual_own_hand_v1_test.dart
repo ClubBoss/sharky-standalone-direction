@@ -140,6 +140,66 @@ void main() {
     }
   });
 
+  for (final (size, keyboardInset) in <(Size, double)>[
+    (const Size(375, 667), 280),
+    (const Size(320, 568), 220),
+  ]) {
+    testWidgets(
+      'invalid manual Next stays visible with its error at ${size.width.toInt()}×${size.height.toInt()}',
+      (t) async {
+        t.view.physicalSize = size;
+        t.view.devicePixelRatio = 1;
+        t.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(t.view.reset);
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await t.pumpWidget(const MaterialApp(home: Act0ManualHandScreenV1()));
+
+        final firstStack = find.byKey(const ValueKey('Seat 1 stack'));
+        await t.scrollUntilVisible(
+          firstStack,
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.enterText(firstStack, '007');
+        t.view.viewInsets = FakeViewPadding(bottom: keyboardInset);
+        await t.pumpAndSettle();
+
+        final primary = find.byKey(
+          const Key('act0_manual_hand_primary_action'),
+        );
+        final keyboardTop = size.height - keyboardInset;
+        expect(primary.hitTestable(), findsOneWidget);
+        expect(t.getBottomRight(primary).dy, lessThanOrEqualTo(keyboardTop));
+        await t.tap(primary);
+        await t.pumpAndSettle();
+
+        final error = find.byKey(const Key('act0_manual_hand_error'));
+        expect(error, findsOneWidget);
+        expect(t.getTopLeft(error).dy, greaterThanOrEqualTo(0));
+        expect(t.getBottomRight(error).dy, lessThanOrEqualTo(keyboardTop));
+        expect(
+          find.text(
+            'Enter positive stacks for at least two seats and choose an occupied button and your seat.',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          t
+              .widget<EditableText>(
+                find.descendant(
+                  of: firstStack,
+                  matching: find.byType(EditableText),
+                ),
+              )
+              .controller
+              .text,
+          '007',
+        );
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets(
     'rejects incomplete betting, saves a manual replay and edits it in place',
     (t) async {
@@ -208,6 +268,16 @@ void main() {
         await t.pumpAndSettle();
       }
 
+      String fieldValue(String label) => t
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(ValueKey(label)),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text;
+
       Future<void> addAction(Act0ImportedActionV1 action) async {
         await tap(find.text('Add ${action.street.name} action'));
         await tap(find.widgetWithText(DropdownButtonFormField<int>, 'Seat'));
@@ -266,12 +336,30 @@ void main() {
         ('Seat 2 stack', '800'),
         ('Button seat', '1'),
         ('Your seat', '1'),
-        ('Small blind', '5'),
+        ('Small blind', '00'),
         ('Big blind', '10'),
       ]) {
         await enter(label, value);
       }
-      await tap(find.text('Next'));
+      t.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await t.pumpAndSettle();
+      final primary = find.byKey(const Key('act0_manual_hand_primary_action'));
+      expect(primary.hitTestable(), findsOneWidget);
+      expect(t.getBottomRight(primary).dy, lessThanOrEqualTo(532));
+      await tap(primary);
+      final visibleError = find.byKey(const Key('act0_manual_hand_error'));
+      expect(t.getTopLeft(visibleError).dy, greaterThanOrEqualTo(0));
+      expect(t.getBottomRight(visibleError).dy, lessThanOrEqualTo(532));
+      expect(
+        find.text('The big blind must exceed the positive small blind.'),
+        findsOneWidget,
+      );
+      expect(fieldValue('Small blind'), '00');
+      expect(fieldValue('Seat 1 stack'), '1000');
+      await enter('Small blind', '5');
+      await tap(primary);
+      t.view.viewInsets = const FakeViewPadding();
+      await t.pumpAndSettle();
       await enter('Your cards', '2s 7d');
       await enter('Flop', 'Ah Tc 4d');
       await tap(find.text('Next'));
