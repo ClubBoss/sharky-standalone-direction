@@ -9,6 +9,7 @@ class _SeatNodeV1 extends StatelessWidget {
     required this.emphasized,
     required this.hero,
     required this.selectable,
+    this.answered = false,
     required this.visualState,
     required this.decisionPriceOwnedByTable,
     required this.visualVariant,
@@ -29,6 +30,10 @@ class _SeatNodeV1 extends StatelessWidget {
   final bool emphasized;
   final bool hero;
   final bool selectable;
+
+  /// True once a seat answer exists. Seats that were offered but not picked
+  /// stop wearing the offer (cyan ring, touch glyph); the hit target stays.
+  final bool answered;
   final _SeatVisualStateV1 visualState;
   final bool decisionPriceOwnedByTable;
   final Act0ShellTableVisualVariantV1 visualVariant;
@@ -54,7 +59,17 @@ class _SeatNodeV1 extends StatelessWidget {
     // camera. Cards keep their size and the plate keeps its type and width.
     final double cardPlateGap = compactInformativeColumn ? 1 : 3;
     final double plateVerticalPad = compactInformativeColumn ? 2 : 0;
-    final seatVisualState = visualState;
+    // An offered seat that was not picked and is not the revealed answer no
+    // longer asks to be tapped once the answer exists.
+    final staleOffer =
+        answered &&
+        selectable &&
+        !hero &&
+        visualState == _SeatVisualStateV1.selectable;
+    final offeredLook = selectable && !staleOffer;
+    final seatVisualState = staleOffer
+        ? _SeatVisualStateV1.passive
+        : visualState;
     final markerDisplay = _resolveSeatMarkerDisplayV1(
       context,
       seat: seat,
@@ -75,7 +90,7 @@ class _SeatNodeV1 extends StatelessWidget {
     final useSlimRefinedSeat = refined && !hero;
     final folded = seat.isFolded;
     final isPassive = seatVisualState == _SeatVisualStateV1.passive;
-    final primaryLabelColor = selectable
+    final primaryLabelColor = offeredLook
         ? Act0ShellTokensV1.info
         : hero
         ? Act0ShellTokensV1.text
@@ -135,11 +150,21 @@ class _SeatNodeV1 extends StatelessWidget {
       refined: refined,
       identityPolicy: identityPolicy,
     );
+    // A Folded seat that can still be chosen keeps its offer readable: the
+    // Folded badge carries the status, so the plate and ring are not dimmed
+    // to the same level as a seat that is only history.
     final occupiedOpacity = !seat.isOccupied
         ? 0.42
         : folded || !seat.isInHand
-        ? 0.58
+        ? (offeredLook && !hero ? 0.8 : 0.58)
         : 1.0;
+    final seatGlyph = _seatGlyphV1(
+      state: seatVisualState,
+      selectable: selectable,
+      offeredLook: offeredLook,
+      answered: answered,
+      occupied: seat.isOccupied,
+    );
     final node = Container(
       key: Key('act0_shell_seat_node_${seat.seatId}'),
       constraints: BoxConstraints(
@@ -312,23 +337,18 @@ class _SeatNodeV1 extends StatelessWidget {
                                   ),
                                 )
                               : Icon(
-                                  selectable
-                                      ? Icons.touch_app_rounded
-                                      : seat.isOccupied
-                                      ? Icons.person_rounded
-                                      : Icons.circle_outlined,
+                                  seatGlyph.icon,
+                                  key: Key(
+                                    'act0_shell_seat_glyph_${seat.seatId}_${seatGlyph.name}',
+                                  ),
                                   size: useSlimRefinedSeat
                                       ? 11
                                       : (refined ? 12 : 13),
                                   color:
-                                      seatVisualState ==
-                                          _SeatVisualStateV1.selectable
-                                      ? Act0ShellTokensV1.info.withValues(
-                                          alpha: 0.56,
-                                        )
-                                      : refined
-                                      ? Act0ShellTokensV1.textDim
-                                      : Act0ShellTokensV1.textMuted,
+                                      seatGlyph.color ??
+                                      (refined
+                                          ? Act0ShellTokensV1.textDim
+                                          : Act0ShellTokensV1.textMuted),
                                 ),
                         ),
                         SizedBox(width: useSlimRefinedSeat ? 4 : 5),
@@ -704,7 +724,14 @@ _SeatMarkerDisplayV1 _resolveSeatMarkerDisplayV1(
     if (decisionPriceOwnedByTable) {
       return _SeatMarkerDisplayV1(
         markers: markers,
-        subLabel: stackLabel.isEmpty ? null : stackLabel,
+        // Whose turn it is must not rest on the gold ring alone.
+        subLabel: stackLabel.isEmpty
+            ? _localizedSeatRoleLabelV1(
+                context,
+                atomId: 'table_word_to_act',
+                fallback: 'To act',
+              )
+            : stackLabel,
       );
     }
     final toActAmountLabel =
@@ -765,6 +792,61 @@ _SeatMarkerDisplayV1 _resolveSeatMarkerDisplayV1(
   }
 
   return _SeatMarkerDisplayV1(markers: markers);
+}
+
+class _SeatGlyphV1 {
+  const _SeatGlyphV1(this.name, this.icon, this.color);
+
+  final String name;
+  final IconData icon;
+  final Color? color;
+}
+
+/// The glyph slot of a plate says what the seat is for, not only what colour
+/// its ring is: offered, picked wrong, picked right, revealed answer.
+_SeatGlyphV1 _seatGlyphV1({
+  required _SeatVisualStateV1 state,
+  required bool selectable,
+  required bool offeredLook,
+  required bool answered,
+  required bool occupied,
+}) {
+  if (selectable) {
+    switch (state) {
+      case _SeatVisualStateV1.wrongSelected:
+        return const _SeatGlyphV1(
+          'wrong',
+          Icons.close_rounded,
+          Act0ShellTokensV1.danger,
+        );
+      case _SeatVisualStateV1.confirmedSelected:
+        return const _SeatGlyphV1(
+          'right',
+          Icons.check_rounded,
+          Act0ShellTokensV1.successProof,
+        );
+      case _SeatVisualStateV1.targetFocus when answered:
+        return const _SeatGlyphV1(
+          'answer',
+          Icons.check_rounded,
+          Act0ShellTokensV1.gold,
+        );
+      default:
+        break;
+    }
+  }
+  if (offeredLook) {
+    return _SeatGlyphV1(
+      'offer',
+      Icons.touch_app_rounded,
+      Act0ShellTokensV1.info.withValues(alpha: 0.9),
+    );
+  }
+  return _SeatGlyphV1(
+    occupied ? 'seat' : 'empty',
+    occupied ? Icons.person_rounded : Icons.circle_outlined,
+    null,
+  );
 }
 
 Color _seatBorderColorV1(_SeatVisualStateV1 state, {required bool refined}) {

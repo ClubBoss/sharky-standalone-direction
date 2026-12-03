@@ -404,6 +404,9 @@ class _Act0TableV1 extends StatelessWidget {
                       selectable: table.selectableSeatIds.contains(
                         seats[slot].seatId,
                       ),
+                      answered:
+                          selectedSeatFeedbackState !=
+                          _SeatSelectionFeedbackStateV1.none,
                       decisionPriceOwnedByTable: decisionPriceOwnedByTable,
                       visualState: _resolveSeatVisualStateV1(
                         seatId: seats[slot].seatId,
@@ -809,6 +812,8 @@ class _Act0TableV1 extends StatelessWidget {
             emphasized: table.highlightedSeatIds.contains(seats[i].seatId),
             hero: seats[i].isHero,
             selectable: table.selectableSeatIds.contains(seats[i].seatId),
+            answered:
+                selectedSeatFeedbackState != _SeatSelectionFeedbackStateV1.none,
             visualState: _resolveSeatVisualStateV1(
               seatId: seats[i].seatId,
               hero: seats[i].isHero,
@@ -1884,6 +1889,7 @@ class _SeatPlacementV1 extends StatelessWidget {
     required this.emphasized,
     required this.hero,
     required this.selectable,
+    this.answered = false,
     required this.visualState,
     required this.decisionPriceOwnedByTable,
     required this.onChooseSeat,
@@ -1908,6 +1914,7 @@ class _SeatPlacementV1 extends StatelessWidget {
   final bool emphasized;
   final bool hero;
   final bool selectable;
+  final bool answered;
   final _SeatVisualStateV1 visualState;
   final bool decisionPriceOwnedByTable;
   final ValueChanged<String>? onChooseSeat;
@@ -1956,6 +1963,7 @@ class _SeatPlacementV1 extends StatelessWidget {
             emphasized: emphasized,
             hero: hero,
             selectable: selectable,
+            answered: answered,
             visualState: visualState,
             decisionPriceOwnedByTable: decisionPriceOwnedByTable,
             visualVariant: visualVariant,
