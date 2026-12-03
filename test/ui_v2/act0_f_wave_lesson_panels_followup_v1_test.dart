@@ -402,6 +402,100 @@ void main() {
     },
   );
 
+  testWidgets(
+    'PART1 375 @1.3x: closing the hint drops focus inside the hint panel '
+    'without stealing focus from elements outside the panel',
+    (tester) async {
+      _setView(tester, compact);
+      final externalFocus = FocusNode(debugLabel: 'external_host_control');
+      addTearDown(externalFocus.dispose);
+      final events = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: compact,
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: Scaffold(
+              body: Column(
+                children: [
+                  SizedBox(
+                    height: 1,
+                    child: Focus(
+                      focusNode: externalFocus,
+                      child: const SizedBox.shrink(),
+                    ),
+                  ),
+                  Expanded(
+                    child: Act0LessonRunnerShellV1(
+                      runner: valueTask.runner.copyWith(
+                        phase: Act0LessonPhaseV1.drill,
+                        teachingStepIndex:
+                            valueTask.runner.teachingSteps.length,
+                      ),
+                      worldNumber: 4,
+                      selectedWorldId: 'world_4',
+                      selectedLessonId:
+                          _lessonOf('world_4', valueTask.taskId).lessonId,
+                      selectedTaskId: valueTask.taskId,
+                      selectedTaskTitle: valueTask.title,
+                      selectedTaskFamily: valueTask.resolvedTaskFamily,
+                      compositionFamily: valueTask.resolvedCompositionFamily,
+                      tablePresentation: valueTask.tablePresentation,
+                      theoryRecallStep: recallStep,
+                      progressLabel: 'Step 2 of 5',
+                      onBack: () {},
+                      onContinueTheory: () {},
+                      onContinueReview: () {},
+                      onChooseOption: (_) {},
+                      onCompletedDecision: (d) => events.add(d.assistanceKind.name),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+
+      // Case 1: focus inside the hint panel is dropped when closing the hint.
+      final trigger = _key('act0_shell_theory_recall_cta');
+      await _tapRevealed(tester, trigger);
+      final closeBtn = _key('act0_shell_theory_recall_close_cta');
+      expect(closeBtn, findsOneWidget);
+      final insideFocus = _focusInside(tester, closeBtn);
+      await tester.pump();
+      expect(insideFocus.hasPrimaryFocus, isTrue);
+
+      await _tapRevealed(tester, closeBtn);
+      expect(_key('act0_shell_theory_recall_sheet'), findsNothing);
+      expect(insideFocus.hasPrimaryFocus, isFalse);
+
+      // Case 2: focus outside the hint panel is preserved when closing the hint.
+      await _tapRevealed(tester, trigger);
+      expect(_key('act0_shell_theory_recall_sheet'), findsOneWidget);
+      externalFocus.requestFocus();
+      await tester.pump();
+      expect(externalFocus.hasPrimaryFocus, isTrue);
+
+      // Invoke close directly (simulating programmatic or non-focus-stealing
+      // dismissal while an external control holds focus).
+      final closeWidget = tester.widget<TextButton>(closeBtn);
+      closeWidget.onPressed!.call();
+      await tester.pumpAndSettle();
+      expect(_key('act0_shell_theory_recall_sheet'), findsNothing);
+      expect(
+        externalFocus.hasPrimaryFocus,
+        isTrue,
+        reason: 'Closing the hint must not unfocus controls outside its panel.',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   // ---------------------------------------------------------------------------
   // PART 2: long theory on 393 / 430 at 1.3x
   // ---------------------------------------------------------------------------

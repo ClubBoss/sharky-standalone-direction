@@ -1665,12 +1665,30 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     super.dispose();
   }
 
-  /// Drops focus held by a control that is about to leave the tree (hint
-  /// trigger, hint close, previous question's answer) so it never lingers on
-  /// a hidden panel.
-  void _clearStalePanelFocusV1() {
+  /// Drops primary focus only when it belongs to [boundaryContext] (or one of
+  /// its descendants), so closing a transient panel never strips focus from
+  /// controls outside that panel.
+  void _clearStalePanelFocusV1({BuildContext? boundaryContext}) {
     final primaryFocus = FocusManager.instance.primaryFocus;
-    if (primaryFocus != null && primaryFocus.hasPrimaryFocus) {
+    if (primaryFocus == null || !primaryFocus.hasPrimaryFocus) {
+      return;
+    }
+    final focusContext = primaryFocus.context;
+    final scope = boundaryContext ?? context;
+    if (focusContext == null) {
+      return;
+    }
+    var withinBoundary = identical(focusContext, scope);
+    if (!withinBoundary) {
+      focusContext.visitAncestorElements((element) {
+        if (identical(element, scope)) {
+          withinBoundary = true;
+          return false;
+        }
+        return true;
+      });
+    }
+    if (withinBoundary) {
       primaryFocus.unfocus();
     }
   }
@@ -3347,7 +3365,10 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
     if (!_showTheoryPeek) {
       return;
     }
-    _clearStalePanelFocusV1();
+    final peekContext = _theoryRecallPeekAnchorKey.currentContext;
+    if (peekContext != null) {
+      _clearStalePanelFocusV1(boundaryContext: peekContext);
+    }
     setState(() {
       _assistanceExposureEpochV1 += 1;
       _assistanceExposurePendingV1 = false;
