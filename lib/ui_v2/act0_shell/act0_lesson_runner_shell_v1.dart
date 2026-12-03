@@ -4279,7 +4279,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 contextOwnsTeachingCopy:
                     _usesCanonicalIntegratedLearningSceneV1,
                 scrollResetKey:
-                    '${_interactionKey(runner)}|$_learningRailSupportSegmentIndex',
+                    '${_compositionTaskIdentity(widget)}|${_interactionKey(runner)}|$_learningRailSupportSegmentIndex',
               )
             : isTeaching
             ? Act0SkinPrimaryButtonV1(
@@ -4954,7 +4954,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         focusLabel: focusLabel,
         progressLabel: progressLabel,
         scrollResetKey:
-            '${_interactionKey(runner)}|$_learningRailSupportSegmentIndex',
+            '${_compositionTaskIdentity(widget)}|${_interactionKey(runner)}|$_learningRailSupportSegmentIndex',
       );
     }
 

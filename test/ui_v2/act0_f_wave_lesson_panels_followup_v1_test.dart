@@ -401,4 +401,169 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  // ---------------------------------------------------------------------------
+  // PART 2: long theory on 393 / 430 at 1.3x
+  // ---------------------------------------------------------------------------
+  for (final size in const [Size(393, 852), Size(430, 932)]) {
+    final label = '${size.width.toInt()}x${size.height.toInt()}';
+
+    Future<ValueNotifier<int>> pumpTheory(
+      WidgetTester tester,
+      List<(Act0LessonTaskV1, int)> pages,
+    ) async {
+      _setView(tester, size);
+      final redraw = ValueNotifier<int>(0);
+      addTearDown(redraw.dispose);
+      await tester.pumpWidget(
+        _TheoryHost(size: size, scale: 1.3, pages: pages, redraw: redraw),
+      );
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      return redraw;
+    }
+
+    testWidgets(
+      'PART2 $label @1.3x: Hand rankings 1 long theory is fully readable, '
+      'survives a redraw, and Next opens the next page at the top',
+      (tester) async {
+        final theory = _task('world_1', 'hand_rankings_theory');
+        final next = _task('world_1', 'hand_rankings_pair_drill');
+        final redraw = await pumpTheory(tester, [
+          (theory, 0),
+          (next, next.runner.teachingSteps.length),
+        ]);
+
+        final body = theory.runner.teachingSteps.first.body;
+        expect(_supportText(tester), body, reason: 'full authored text');
+        expect(find.text(theory.runner.teachingSteps.first.title), findsOneWidget);
+        final position = _supportScroll(tester);
+        expect(position.pixels, 0.0);
+        expect(
+          position.maxScrollExtent,
+          greaterThan(0),
+          reason: 'A 264-char page at 1.3x must scroll rather than clip.',
+        );
+        _expectReachable(
+          tester,
+          _key('act0_shell_continue_cta'),
+          size.height,
+          reason: 'Next on the long theory page',
+        );
+
+        // Read to the very end by dragging the text itself.
+        final scroll = _key('act0_learning_scene_v3_theory_support_scroll');
+        for (var i = 0; i < 6 && position.pixels < position.maxScrollExtent; i++) {
+          await tester.drag(scroll, const Offset(0, -40));
+          await tester.pumpAndSettle();
+        }
+        expect(position.pixels, position.maxScrollExtent);
+
+        // An ordinary rebuild of the same page keeps the reading position.
+        final read = position.pixels;
+        redraw.value += 1;
+        await tester.pumpAndSettle();
+        expect(_supportScroll(tester).pixels, closeTo(read, 0.01));
+        expect(_supportText(tester), body);
+
+        // Next opens the following page from the top.
+        await tester.tap(_key('act0_shell_continue_cta'));
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+        expect(find.text(theory.runner.teachingSteps.first.title), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'PART2 $label @1.3x: Seats and blinds paging keeps reading on redraw '
+      'and always opens a page at the top',
+      (tester) async {
+        final task = _task('world_1', 'positions_theory');
+        final redraw = await pumpTheory(tester, [(task, 0), (task, 1)]);
+        final first = task.runner.teachingSteps[0];
+        final second = task.runner.teachingSteps[1];
+
+        expect(find.text(first.title), findsOneWidget);
+        expect(_supportScroll(tester).pixels, 0.0);
+        _expectReachable(tester, _key('act0_shell_continue_cta'), size.height);
+        await tester.tap(_key('act0_shell_continue_cta'));
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+
+        // Page 2: nothing clipped away, Back/Next both comfortable targets.
+        expect(find.text(second.title), findsOneWidget);
+        expect(_supportText(tester), second.body);
+        _expectReachable(tester, _key('act0_shell_previous_cta'), size.height);
+        expect(
+          tester.getSize(_key('act0_shell_previous_cta')).width,
+          greaterThanOrEqualTo(44.0),
+        );
+        _expectReachable(tester, _key('act0_shell_continue_cta'), size.height);
+        final position = _supportScroll(tester);
+        expect(position.pixels, 0.0);
+        if (position.maxScrollExtent > 0) {
+          position.jumpTo(position.maxScrollExtent);
+          await tester.pumpAndSettle();
+          final read = _supportScroll(tester).pixels;
+          redraw.value += 1;
+          await tester.pumpAndSettle();
+          expect(_supportScroll(tester).pixels, closeTo(read, 0.01));
+        }
+
+        // Back then Next again: the page starts at the top, not mid-text.
+        await tester.tap(_key('act0_shell_previous_cta'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+        expect(find.text(first.title), findsOneWidget);
+        await tester.tap(_key('act0_shell_continue_cta'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+        expect(find.text(second.title), findsOneWidget);
+        expect(_supportScroll(tester).pixels, 0.0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'PART2 $label @1.3x: a new task opens at the top even when the runner '
+      'interaction identity is unchanged',
+      (tester) async {
+        final theory = _task('world_1', 'hand_rankings_theory');
+        final sibling = Act0LessonTaskV1(
+          taskId: 'zz_same_runner_sibling',
+          title: 'Sibling',
+          phase: theory.phase,
+          runner: theory.runner,
+          rewardXp: theory.rewardXp,
+          stepKind: theory.stepKind,
+        );
+        _setView(tester, size);
+        // Same runner, different task identity.
+        final pages = [(theory, 0), (sibling, 0)];
+        final redraw = ValueNotifier<int>(0);
+        addTearDown(redraw.dispose);
+        await tester.pumpWidget(
+          _TheoryHost(
+            size: size,
+            scale: 1.3,
+            pages: pages,
+            redraw: redraw,
+          ),
+        );
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+        final position = _supportScroll(tester);
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(_supportScroll(tester).pixels, greaterThan(0));
+        await tester.tap(_key('act0_shell_continue_cta'));
+        await tester.pump(const Duration(seconds: 8));
+        await tester.pumpAndSettle();
+        expect(_supportScroll(tester).pixels, 0.0);
+      },
+    );
+  }
 }
