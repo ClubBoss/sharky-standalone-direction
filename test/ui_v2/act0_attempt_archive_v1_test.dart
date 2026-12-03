@@ -210,6 +210,70 @@ void main() {
     expect(goal.learnerGoalLabel, 'Private and shared cards');
   });
 
+  testWidgets('empty archive results offer the matching reset action', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 852);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final archive = const Act0AttemptArchiveV1.empty()
+        .add(_attempt(1))
+        .add(_verifiedAttempt(number: 2));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Act0AttemptArchiveScreenV1(
+            archive: archive,
+            onClose: () {},
+            onSelect: (_) {},
+            onRemove: (_) {},
+            onOwnHandsChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    final wrong = find.byKey(const Key('act0_attempt_archive_entry_attempt-1'));
+    final correct = find.byKey(
+      const Key('act0_attempt_archive_entry_attempt-2'),
+    );
+    final search = find.byKey(const Key('act0_attempt_archive_search'));
+    await tester.enterText(search, 'missing');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching attempts.'), findsOneWidget);
+    expect(find.text('No saved attempts match this search.'), findsOneWidget);
+    await tap(find.text('Clear search'));
+    expect(wrong, findsOneWidget);
+    expect(correct, findsOneWidget);
+
+    await tap(find.text('Outcome'));
+    await tap(find.text('Repaired'));
+    expect(find.text('No matching attempts.'), findsOneWidget);
+    expect(find.text('No saved attempts match these filters.'), findsOneWidget);
+    await tap(find.text('Clear filters'));
+    expect(wrong, findsOneWidget);
+    expect(correct, findsOneWidget);
+
+    await tap(find.text('Outcome'));
+    await tap(find.text('Repaired'));
+    await tester.enterText(search, 'missing');
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No saved attempts match this search and these filters.'),
+      findsOneWidget,
+    );
+    expect(find.text('Clear search and filters'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('combines archive filters and requires confirmation to delete', (
     tester,
   ) async {
@@ -241,6 +305,7 @@ void main() {
     final correct = find.byKey(
       const Key('act0_attempt_archive_entry_attempt-2'),
     );
+    final search = find.byKey(const Key('act0_attempt_archive_search'));
     await tap(find.text('World'));
     await tap(find.text('World 4'));
     await tap(find.text('Skill'));
@@ -249,13 +314,14 @@ void main() {
     await tap(find.text('Wrong'));
     expect(wrong, findsOneWidget);
     expect(correct, findsNothing);
-    await tester.enterText(
-      find.byKey(const Key('act0_attempt_archive_search')),
-      'missing',
-    );
+    await tester.enterText(search, 'missing');
     await tester.pumpAndSettle();
     expect(find.text('No matching attempts.'), findsOneWidget);
-    await tap(find.text('Clear filters'));
+    expect(
+      find.text('No saved attempts match this search and these filters.'),
+      findsOneWidget,
+    );
+    await tap(find.text('Clear search and filters'));
     expect(correct, findsOneWidget);
     await tap(wrong);
     final remove = find.byKey(const Key('act0_attempt_archive_remove'));
