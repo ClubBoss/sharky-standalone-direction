@@ -208,6 +208,16 @@ void main() {
         await t.pumpAndSettle();
       }
 
+      String fieldValue(String label) => t
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(ValueKey(label)),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .text;
+
       Future<void> addAction(Act0ImportedActionV1 action) async {
         await tap(find.text('Add ${action.street.name} action'));
         await tap(find.widgetWithText(DropdownButtonFormField<int>, 'Seat'));
@@ -266,12 +276,27 @@ void main() {
         ('Seat 2 stack', '800'),
         ('Button seat', '1'),
         ('Your seat', '1'),
-        ('Small blind', '5'),
+        ('Small blind', '00'),
         ('Big blind', '10'),
       ]) {
         await enter(label, value);
       }
-      await tap(find.text('Next'));
+      t.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await t.pumpAndSettle();
+      final primary = find.byKey(const Key('act0_manual_hand_primary_action'));
+      expect(primary.hitTestable(), findsOneWidget);
+      expect(t.getBottomRight(primary).dy, lessThanOrEqualTo(532));
+      await tap(primary);
+      expect(
+        find.text('The big blind must exceed the positive small blind.'),
+        findsOneWidget,
+      );
+      expect(fieldValue('Small blind'), '00');
+      expect(fieldValue('Seat 1 stack'), '1000');
+      await enter('Small blind', '5');
+      await tap(primary);
+      t.view.viewInsets = const FakeViewPadding();
+      await t.pumpAndSettle();
       await enter('Your cards', '2s 7d');
       await enter('Flop', 'Ah Tc 4d');
       await tap(find.text('Next'));

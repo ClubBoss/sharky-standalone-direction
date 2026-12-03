@@ -338,21 +338,36 @@ class _Act0ManualHandScreenV1State extends State<Act0ManualHandScreenV1> {
                           liveRegion: true,
                           child: Text(error, style: Act0SkinTokensV1.body),
                         ),
-                      Wrap(
-                        children: [
-                          if (_step > 0)
-                            TextButton(
-                              onPressed: () => setState(() {
-                                _step--;
-                                _error = null;
-                              }),
-                              child: const Text('Previous'),
-                            ),
-                          Act0SkinPrimaryButtonV1(
-                            onPressed: _next,
-                            label: _step == 3 ? 'Save hand' : 'Next',
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Act0SkinTokensV1.historyGutter,
+                    Act0SkinTokensV1.gapSm,
+                    Act0SkinTokensV1.historyGutter,
+                    Act0SkinTokensV1.gapMd,
+                  ),
+                  child: Row(
+                    children: [
+                      if (_step > 0) ...[
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _step--;
+                            _error = null;
+                          }),
+                          child: const Text('Previous'),
+                        ),
+                        const SizedBox(width: Act0SkinTokensV1.gapSm),
+                      ],
+                      Expanded(
+                        child: Act0SkinPrimaryButtonV1(
+                          controlKey: const Key(
+                            'act0_manual_hand_primary_action',
                           ),
-                        ],
+                          onPressed: _next,
+                          label: _step == 3 ? 'Save hand' : 'Next',
+                        ),
                       ),
                     ],
                   ),
