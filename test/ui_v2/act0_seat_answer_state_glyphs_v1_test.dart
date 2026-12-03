@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_f7_scene_gate_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_home_shell_v1.dart';
@@ -297,4 +298,133 @@ void main() {
       findsOneWidget,
     );
   });
+
+  // TABLE-01.TURN-STATE: the marker follows the existing choreography beats.
+  // It is on the seat whose ring is lit and on no other, it is gone when the
+  // action moves on, it never touches another plate, chip, card or marker, and
+  // it never replaces the stack. Compact widths use the word line instead.
+  for (final config in const [
+    (Size(430, 932), 1.3, true),
+    (Size(393, 852), 1.0, true),
+    (Size(320, 568), 1.3, false),
+  ]) {
+    for (final id in const ['w4_bluff_purpose', 'actions_fold_drill']) {
+      testWidgets(
+        'turn marker follows the beats · $id ${config.$1.width} x${config.$2}',
+        (tester) async {
+          final (size, scale, masterTable) = config;
+          final task = await pump(
+            tester,
+            id,
+            size: size,
+            scale: scale,
+            toDecision: false,
+          );
+          final table = task.runner.table;
+          final plan = act0TableChoreographyPlanForTableV1(table)!;
+          final focus = <String>{
+            for (var i = 0; i < plan.beats.length; i++)
+              ?act0TableChoreographyFrameAfterBeatV1(plan, i).focusSeatId,
+          }..remove(plan.heroSeatId);
+          final marked = <String>{};
+          var gaps = 0;
+          var sawMarker = false;
+          for (
+            var ms = 160;
+            ms < 160 + 500 * (plan.beats.length + 2);
+            ms += 125
+          ) {
+            await tester.pump(Duration(milliseconds: ms == 160 ? 160 : 125));
+            final here = <String>[];
+            for (final seat in table.seats) {
+              final ring = find.byKey(
+                Key('act0_shell_seat_state_${seat.seatId}_activeFocus'),
+              );
+              final tag = find.byKey(
+                Key('act0_shell_seat_turn_tag_${seat.seatId}'),
+              );
+              final sub = find.byKey(
+                Key('act0_shell_seat_sublabel_${seat.seatId}'),
+              );
+              final word =
+                  ring.evaluate().isNotEmpty &&
+                  sub.evaluate().isNotEmpty &&
+                  tester.widget<Text>(sub).data!.startsWith('To act');
+              if (tag.evaluate().isNotEmpty || word) here.add(seat.seatId);
+              if (ring.evaluate().isNotEmpty) {
+                expect(
+                  tag.evaluate().isNotEmpty || word,
+                  isTrue,
+                  reason: 'lit ring on ${seat.seatId} has a marker',
+                );
+              }
+              if (tag.evaluate().isNotEmpty) {
+                expect(
+                  masterTable,
+                  isTrue,
+                  reason: 'tag only on the master table',
+                );
+                expect(word, isFalse);
+                final stack = tester.widget<Text>(sub).data;
+                expect(stack, matches(RegExp(r'^\d+(\.\d+)? BB$')));
+                final box = tester.renderObject<RenderBox>(tag);
+                final rect = box.localToGlobal(Offset.zero) & box.size;
+                final others = find.byWidgetPredicate((w) {
+                  final key = w.key;
+                  if (key is! ValueKey<String>) return false;
+                  final v = key.value;
+                  if (v == 'act0_shell_seat_identity_${seat.seatId}' ||
+                      v == 'act0_shell_bet_chip_owner_${seat.seatId}') {
+                    return false;
+                  }
+                  return v.startsWith('act0_shell_seat_identity_') ||
+                      v.startsWith('act0_shell_hero_identity_') ||
+                      v.startsWith('act0_shell_bet_chip_owner_') ||
+                      v.startsWith('act0_f7_hole_cards_') ||
+                      v.startsWith('act0_shell_marker_') ||
+                      v.startsWith('act0_shell_card_');
+                });
+                for (final e in others.evaluate()) {
+                  final b = e.renderObject;
+                  if (b is! RenderBox || !b.hasSize) continue;
+                  final hit = rect.intersect(
+                    b.localToGlobal(Offset.zero) & b.size,
+                  );
+                  expect(
+                    hit.width > 0.5 && hit.height > 0.5,
+                    isFalse,
+                    reason:
+                        'tag on ${seat.seatId} touches ${(e.widget.key! as ValueKey<String>).value}',
+                  );
+                }
+              }
+            }
+            expect(
+              here.length,
+              lessThanOrEqualTo(1),
+              reason: 'one turn marker: $here',
+            );
+            if (here.isNotEmpty) {
+              expect(focus, contains(here.single));
+              marked.add(here.single);
+              sawMarker = true;
+            } else if (sawMarker) {
+              gaps++;
+            }
+          }
+          expect(
+            marked,
+            focus,
+            reason: 'every acting opponent is marked at its beat',
+          );
+          expect(
+            gaps,
+            greaterThan(0),
+            reason: 'the marker leaves when the action moves',
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
 }
