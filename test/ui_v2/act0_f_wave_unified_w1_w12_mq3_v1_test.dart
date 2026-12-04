@@ -4,15 +4,17 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_completed_decision_contract
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 
-/// Wave F Packet 4 unified run preparation:
-/// - W1–W12 authored scenario inventory & graded-decision mount checks
-/// - Mid-lesson resume continuity
-/// - M-Q3.FIRST-DECISION measured strictly to the first graded answer
-///   (not to initial screen appearance).
+/// Wave F Packet 4 test harness:
+/// - W1–W12 authored scenario inventory check
+/// - Representative W1, W4, W8, and W12 graded decision mount + unconditional
+///   tap & grade-callback verification
+/// - Seeded runner assistance + grade-callback firing order check (widget-level
+///   contract check only; does NOT prove persisted cold resume or replace
+///   production W1/J1 M-Q3.FIRST-DECISION timing).
 ///
-/// Boundary note: Flutter / iOS Simulator runs do NOT close physical V9,
-/// real-iPhone performance, or novice human verification; signing and
-/// TestFlight remain deferred.
+/// Boundary note: Physical V9, real-iPhone performance, M-Q3.FIRST-DECISION
+/// field/E2E timing, novice human verification, signing, and TestFlight remain
+/// open/deferred.
 
 void _setView(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -21,56 +23,79 @@ void _setView(WidgetTester tester, Size size) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-void main() {
-  test(
-    'W1–W12 unified run inventory: every world exposes authored lessons and '
-    'graded decision tasks with valid options',
-    () {
-      for (var worldNumber = 1; worldNumber <= 12; worldNumber++) {
-        final worldId = 'world_$worldNumber';
-        final world = Act0ShellStateV1.sample.worldById(worldId);
-        expect(world.lessons, isNotEmpty, reason: '$worldId has lessons');
-        final gradedTasks = world.lessons
-            .expand((lesson) => lesson.taskList)
-            .where(
-              (task) =>
-                  task.runner.options.isNotEmpty &&
-                  task.runner.options.any((option) => option.isCorrect),
-            )
-            .toList(growable: false);
-        expect(
-          gradedTasks,
-          isNotEmpty,
-          reason: '$worldId must have at least one graded decision task',
-        );
-      }
-    },
+Finder _answerControlFinder(Act0RunnerOptionV1 option) {
+  final optionButton = find.byKey(Key('act0_shell_option_${option.id}'));
+  if (optionButton.evaluate().isNotEmpty) {
+    return optionButton;
+  }
+  final seatTarget = find.byKey(
+    Key('act0_table_seat_target_${option.id.toLowerCase()}'),
   );
+  if (seatTarget.evaluate().isNotEmpty) {
+    return seatTarget;
+  }
+  return optionButton;
+}
+
+void main() {
+  test('W1–W12 authored scenario inventory: every world exposes lessons and '
+      'graded decision tasks with valid options', () {
+    for (var worldNumber = 1; worldNumber <= 12; worldNumber++) {
+      final worldId = 'world_$worldNumber';
+      final world = Act0ShellStateV1.sample.worldById(worldId);
+      expect(world.lessons, isNotEmpty, reason: '$worldId has lessons');
+      final gradedTasks = world.lessons
+          .expand((lesson) => lesson.taskList)
+          .where(
+            (task) =>
+                task.runner.options.isNotEmpty &&
+                task.runner.options.any((option) => option.isCorrect),
+          )
+          .toList(growable: false);
+      expect(
+        gradedTasks,
+        isNotEmpty,
+        reason: '$worldId must have at least one graded decision task',
+      );
+    }
+  });
 
   for (final worldNumber in const [1, 4, 8, 12]) {
     testWidgets(
-      'W$worldNumber representative graded decision mounts cleanly at 393x852 '
-      'and accepts a graded answer',
+      'W$worldNumber representative graded decision mounts cleanly at 393x852, '
+      'exposes a hittable answer control, and fires onCompletedDecision',
       (tester) async {
         const size = Size(393, 852);
         _setView(tester, size);
         final worldId = 'world_$worldNumber';
         final world = Act0ShellStateV1.sample.worldById(worldId);
-        late Act0LessonCardV1 lesson;
-        late Act0LessonTaskV1 task;
+        Act0LessonCardV1? lesson;
+        Act0LessonTaskV1? task;
+        // Prefer standard CTA-option decision tasks (non-seat-tap, non-explicit
+        // number entry) so every representative world exercises a real option
+        // tap and graded callback without skipping.
         for (final candidateLesson in world.lessons) {
-          final match = candidateLesson.taskList.where(
-            (t) =>
-                t.runner.options.length >= 2 &&
-                t.runner.options.any((o) => o.isCorrect) &&
-                !t.runner.hideTable,
-          );
-          if (match.isNotEmpty) {
-            lesson = candidateLesson;
-            task = match.first;
-            break;
+          for (final candidateTask in candidateLesson.taskList) {
+            final runner = candidateTask.runner;
+            final hasSeatTargets = runner.options.any(
+              (option) => option.seatId != null,
+            );
+            if (!runner.hideTable &&
+                !hasSeatTargets &&
+                runner.options.length >= 2 &&
+                runner.options.any((option) => option.isCorrect)) {
+              lesson = candidateLesson;
+              task = candidateTask;
+              break;
+            }
           }
+          if (task != null) break;
         }
+        expect(
+          task,
+          isNotNull,
+          reason: '$worldId must have a representative CTA graded decision',
+        );
 
         Act0CompletedDecisionV1? graded;
         await tester.pumpWidget(
@@ -79,13 +104,13 @@ void main() {
               data: const MediaQueryData(size: size),
               child: Scaffold(
                 body: Act0LessonRunnerShellV1(
-                  runner: task.runner.copyWith(
+                  runner: task!.runner.copyWith(
                     phase: Act0LessonPhaseV1.drill,
                     teachingStepIndex: task.runner.teachingSteps.length,
                   ),
                   worldNumber: worldNumber,
                   selectedWorldId: worldId,
-                  selectedLessonId: lesson.lessonId,
+                  selectedLessonId: lesson!.lessonId,
                   selectedTaskId: task.taskId,
                   selectedTaskTitle: task.title,
                   selectedTaskFamily: task.resolvedTaskFamily,
@@ -106,23 +131,36 @@ void main() {
         await tester.pumpAndSettle();
 
         final correct = task.runner.options.firstWhere((o) => o.isCorrect);
-        final choiceFinder = find.byKey(Key('act0_shell_option_${correct.id}'));
-        if (choiceFinder.evaluate().isNotEmpty) {
-          await tester.ensureVisible(choiceFinder);
-          await tester.pumpAndSettle();
-          await tester.tap(choiceFinder);
-          await tester.pumpAndSettle();
-          expect(graded, isNotNull);
-          expect(graded!.isCorrect, isTrue);
-        }
+        final answerFinder = _answerControlFinder(correct);
+        expect(
+          answerFinder,
+          findsOneWidget,
+          reason: '$worldId (${task.taskId}) must expose the answer control',
+        );
+        await tester.ensureVisible(answerFinder);
+        await tester.pumpAndSettle();
+        expect(
+          answerFinder.hitTestable(),
+          findsOneWidget,
+          reason: '$worldId (${task.taskId}) answer control must be hittable',
+        );
+        await tester.tap(answerFinder);
+        await tester.pumpAndSettle();
+
+        expect(
+          graded,
+          isNotNull,
+          reason: '$worldId (${task.taskId}) must fire onCompletedDecision',
+        );
+        expect(graded!.isCorrect, isTrue);
         expect(tester.takeException(), isNull);
       },
     );
   }
 
   testWidgets(
-    'M-Q3.FIRST-DECISION & resume: clock measures strictly to first graded '
-    'answer (not screen mount) and mid-lesson resume preserves assistance',
+    'Seeded runner grade-callback coverage: onCompletedDecision does not fire '
+    'on mount and propagates seeded quickHint assistance upon answer tap',
     (tester) async {
       const size = Size(393, 852);
       _setView(tester, size);
@@ -139,9 +177,7 @@ void main() {
           .teachingSteps
           .first;
 
-      final stopwatch = Stopwatch()..start();
-      Duration? mountElapsed;
-      Duration? firstGradedAnswerElapsed;
+      var callbackCount = 0;
       Act0CompletedDecisionV1? recorded;
 
       await tester.pumpWidget(
@@ -171,8 +207,8 @@ void main() {
                 onContinueReview: () {},
                 onChooseOption: (_) {},
                 onCompletedDecision: (decision) {
+                  callbackCount += 1;
                   recorded = decision;
-                  firstGradedAnswerElapsed ??= stopwatch.elapsed;
                 },
               ),
             ),
@@ -181,24 +217,22 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 8));
       await tester.pumpAndSettle();
-      mountElapsed = stopwatch.elapsed;
 
-      // Screen mounted, but no graded answer yet: M-Q3.FIRST-DECISION must
-      // NOT complete on screen appearance.
-      expect(firstGradedAnswerElapsed, isNull);
+      // Screen mount alone must never emit a graded completion callback.
+      expect(callbackCount, 0);
       expect(recorded, isNull);
 
       final correct = task.runner.options.firstWhere((o) => o.isCorrect);
       final choice = find.byKey(Key('act0_shell_option_${correct.id}'));
+      expect(choice, findsOneWidget);
       await tester.ensureVisible(choice);
       await tester.pumpAndSettle();
+      expect(choice.hitTestable(), findsOneWidget);
       await tester.tap(choice);
       await tester.pumpAndSettle();
 
-      // Now the first graded answer completed, strictly after mount, and
-      // resumed assistance state was preserved.
-      expect(firstGradedAnswerElapsed, isNotNull);
-      expect(firstGradedAnswerElapsed!, greaterThanOrEqualTo(mountElapsed));
+      // Callback fires once on tap and carries the seeded assistance kind.
+      expect(callbackCount, 1);
       expect(recorded, isNotNull);
       expect(recorded!.isCorrect, isTrue);
       expect(recorded!.assistanceKind, Act0DecisionAssistanceV1.quickHint);
