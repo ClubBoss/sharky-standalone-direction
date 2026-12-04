@@ -16,7 +16,10 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 /// of the screen, the art sits wholly inside the screen with equal margins
 /// that the backdrop fills, the Hero stays on the vertical centre line, and
 /// none of it moves between the question and the explanation or from one scene
-/// to the next. The art's size is the open part (see the PR notes).
+/// to the next. It checks the geometry of admitted frames only: it does not
+/// prove the absence of renderer switches or visible seams end to end, and
+/// frames that fall back to the compact table are skipped. Flutter exceptions
+/// during a pump fail the test. The art's size is the open part (PR notes).
 void main() {
   setUpAll(() async {
     final configFile = File('.dart_tool/package_config.json').absolute;
@@ -148,7 +151,8 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 400));
           await tester.pump(const Duration(milliseconds: 2500));
-          tester.takeException();
+          final thrown = tester.takeException();
+          if (thrown != null) out.add('$label $id $phase threw: $thrown');
           final stage = find.byKey(const Key('act0_f7_registered_scene'));
           if (stage.evaluate().isEmpty) {
             drillStage = null; // compact fallback: covered by other tests

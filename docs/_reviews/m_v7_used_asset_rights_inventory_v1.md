@@ -8,9 +8,14 @@ repository can show, nothing more. It is not a rights decision.
 
 - Rights are **not confirmed for any file below.** The repository holds no
   licence, receipt, generation log or commercial-use record for any of them.
-- The only provenance statement is the owner's: the original art is
-  AI-originated (Atlas `ART-03.SOURCE`, `ART-01.RIGHTS`). The Atlas itself
-  says this is not confirmation of commercial rights and not an art GO.
+- The only provenance statement is the owner's note: the original art is
+  AI-originated (Atlas `ART-03.SOURCE`, `ART-01.RIGHTS`). An owner note records
+  provenance; it does not establish rights. The Atlas itself says this is not
+  confirmation of commercial rights and not an art GO.
+- R58 lineage is traceable inside the project: it is the project line
+  R35-B / R34 (Atlas handoff record; `805f3264f` "R62-D: polish r58_6max.png rail
+  via Thin-Plate Spline R34 registration", 2026-11-30). That shows where the
+  file came from in the project, not that commercial use is cleared.
 - "Unknown" below means no record was found, not that the right is absent.
   Unknown rights are not counted as confirmed anywhere.
 - First commit is the commit that added the file (`git log --diff-filter=A`),
@@ -20,7 +25,7 @@ repository can show, nothing more. It is not a rights decision.
 
 | File | Used by | Size | sha256 (12) | Entered repo | Provenance record | Rights |
 |---|---|---|---|---|---|---|
-| `assets/design/sharky/master_table/r58_6max.png` | R58 master table (`act0_scene_profile_v1.dart`) | 965×1630, 1.6 MB | `4761dd684c63` | 2026-11-29 `bfcd9cc92` "Register approved R58 art" | none in repo; "approved" is a design approval, not a rights record | unknown |
+| `assets/design/sharky/master_table/r58_6max.png` | R58 master table (`act0_scene_profile_v1.dart`) | 965×1630, 1.6 MB | `4761dd684c63` | 2026-11-29 `bfcd9cc92` "Register approved R58 art" | project lineage R35-B/R34 (`805f3264f`, Atlas handoff); "approved" is a design approval; no rights record | unknown |
 | `assets/design/sharky/pw_c3/owner_clean_table_candidate_965x1629.png` | prepared F7 scene profile (`act0_scene_profile_v1.dart`) | 965×1629, 2.7 MB | `a34b9cec6cdb` | 2026-11-04 `cbe07c5d9` | name says owner-supplied candidate; no record of origin | unknown |
 | `assets/act0_render_class/hybrid_scene_shell_v4.png` | hybrid scene shell (`act0_scene_hybrid_shell_v1.dart`) | 941×1672, 3.2 MB | `866873ff099f` | 2026-09-12 `759b31896` "arbitrated V4 production plate" | none | unknown |
 | `assets/act0_render_class/hero_pov_foreground_v3.png` | hybrid shell, Hero foreground | 2048×682, 0.7 MB | `9f9d4301c2f6` | 2026-09-11 `74c82376c` | none | unknown |
