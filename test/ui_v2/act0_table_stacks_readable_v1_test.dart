@@ -209,16 +209,9 @@ void main() {
           }
         }
         expect(stacks, greaterThan(500));
-        // Compact keeps one known case: at 375 x 1.3 the BTN plate of
-        // w12_cur04b_two_ranges_one_call widens under the fifth board card
-        // (seats and board do not move on the fallback table).
-        final unexpected = [
-          for (final line in out)
-            if (!(label == '375x1.3' &&
-                line.contains('w12_cur04b_two_ranges_one_call btn') &&
-                line.endsWith('under board4')))
-              line,
-        ];
+        // Compact is strict: the BTN case that used to widen under the fifth
+        // board card is closed by the board-corner clearance.
+        final unexpected = out;
         expect(unexpected, isEmpty, reason: unexpected.join('\n'));
       },
       timeout: const Timeout(Duration(minutes: 10)),

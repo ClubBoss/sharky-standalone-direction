@@ -175,8 +175,9 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 400));
           await tester.pump(const Duration(milliseconds: 2500));
-          tester.takeException();
+          final thrown = tester.takeException();
           final tag = '$label $id $name';
+          if (thrown != null) out.add('$tag threw $thrown');
 
           // Source state -> drawn cards (rank, suit, owner).
           final cards = <String, Rect>{};
@@ -279,7 +280,25 @@ void main() {
               final limit = cardKey.startsWith('board_')
                   ? 0.0
                   : (compact ? 0.08 : 0.04);
+              // Over the limit is allowed only when it is the chip's padding
+              // that sits behind the card: the amount text itself must be
+              // clear of the card (the card paints over the chip).
+              var amountClear = false;
               if (share > limit + 0.002) {
+                final seat = tbl.seats.firstWhere(
+                  (x) => 'chip:${x.seatId}' == ck,
+                );
+                final txt = find.descendant(
+                  of: find.byKey(
+                    Key('act0_shell_bet_chip_owner_${seat.seatId}'),
+                  ),
+                  matching: find.text(seat.bet?.amountLabel ?? '\u0000'),
+                );
+                amountClear =
+                    txt.evaluate().isNotEmpty &&
+                    area(r, tester.getRect(txt.first)) <= 1;
+              }
+              if (share > limit + 0.002 && !amountClear) {
                 out.add(
                   '$tag $ck covers $cardKey ${(share * 100).toStringAsFixed(1)}%',
                 );

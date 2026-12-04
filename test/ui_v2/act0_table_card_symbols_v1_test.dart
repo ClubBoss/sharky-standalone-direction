@@ -14,8 +14,7 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 /// catalog, question and explanation, nothing painted later (plate, tag,
 /// dealer button) covers more than 3 % of a card's rank/suit corner (its
 /// top-left 55 % x 50 %), and a bet chip that reaches that corner is painted
-/// before the card, so the card stays on top. 393 and 430 must be clean; the
-/// three known 375 x 1.3 plate-over-board-card cases are pinned exactly.
+/// before the card, so the card stays on top. No exceptions at 393, 430, 375 x 1.3 and 350.
 void main() {
   setUpAll(() async {
     final configFile = File('.dart_tool/package_config.json').absolute;
@@ -48,6 +47,7 @@ void main() {
     ('393', const Size(393, 852), 1.0),
     ('430', const Size(430, 932), 1.0),
     ('375x1.3', const Size(375, 812), 1.3),
+    ('350', const Size(350, 740), 1.0),
   ];
 
   double area(Rect a, Rect b) {
@@ -147,7 +147,8 @@ void main() {
             );
             await tester.pump(const Duration(milliseconds: 400));
             await tester.pump(const Duration(milliseconds: 2500));
-            tester.takeException();
+            final thrown = tester.takeException();
+            if (thrown != null) out.add('$label $id threw $thrown');
             final view = Offset.zero & size;
             final covers = <String, Rect>{};
             for (final s in tbl.seats) {
@@ -218,33 +219,29 @@ void main() {
                 if (area(sym, o) > 2) {
                   final seatId = on.substring(5);
                   final cf = find.byKey(
-                    Key('act0_shell_card_${cn.substring(5)}'),
+                    Key(
+                      cn.startsWith('board')
+                          ? 'act0_shell_card_board_${cn.substring(5)}'
+                          : 'act0_shell_card_${cn.substring(5)}',
+                    ),
                   );
                   final chf = find.byKey(
                     Key('act0_shell_bet_chip_owner_$seatId'),
                   );
-                  if (paintsAfter(chf.evaluate().first, cf.evaluate().first))
+                  if (cf.evaluate().isEmpty || chf.evaluate().isEmpty) {
+                    out.add('$label $id $phase $on over $cn: element missing');
+                  } else if (paintsAfter(
+                    chf.evaluate().first,
+                    cf.evaluate().first,
+                  ))
                     out.add('$label $id $phase $on drawn over symbol of $cn');
                 }
               });
             });
           }
         }
-        // Known at 375 x 1.3 only (fallback plates are fixed-size while the
-        // felt shrinks; seats and board do not move): a plate drawn over a
-        // board card's rank/suit corner.
-        const known = <String>[
-          'w10_outs_and_turn_price Act0LessonPhaseV1.drill plate:hj over symbol of board0',
-          'w10_outs_and_turn_price Act0LessonPhaseV1.review plate:hj over symbol of board0',
-          'w11_y5d_two_pot_call Act0LessonPhaseV1.drill plate:bb over symbol of board0',
-          'w11_y5d_two_pot_call Act0LessonPhaseV1.review plate:bb over symbol of board0',
-          'w12_cur04b_two_ranges_one_call Act0LessonPhaseV1.drill plate:btn over symbol of board4',
-          'w12_cur04b_two_ranges_one_call Act0LessonPhaseV1.review plate:btn over symbol of board4',
-        ];
-        final unexpected = [
-          for (final l in out)
-            if (!(label == '375x1.3' && known.any(l.endsWith))) l,
-        ];
+        // 320 is not asserted here: 20 scenes stay geometry-bound (see PR).
+        final unexpected = out;
         expect(checkedCards, greaterThan(500));
         expect(unexpected, isEmpty, reason: unexpected.join('\n'));
       },

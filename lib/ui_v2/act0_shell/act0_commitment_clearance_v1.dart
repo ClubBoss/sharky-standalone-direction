@@ -127,6 +127,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   bool heroCardsShown = true,
   List<Act0CommitmentSeatCardsV1>? seatCards,
   int boardCards = 0,
+  Offset centreShift = Offset.zero,
 }) {
   assert(anchors.length == seatCentres.length);
   assert(anchors.length == heroFlags.length);
@@ -184,12 +185,15 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
               maxPlates[i].bottom,
             ),
   ];
+  // [centreShift] is where the centre column really sits: the table moves it
+  // for the repair callout and, on the emergency table, off the plates. Bets
+  // are placed against that column, not against its unshifted home.
   final centre = Rect.fromLTRB(
     table.width / 2 - act0CommitmentCentreHalfWidthV1,
     table.height * act0CommitmentCentreTopFractionV1,
     table.width / 2 + act0CommitmentCentreHalfWidthV1,
     table.height * act0CommitmentCentreBottomFractionV1,
-  );
+  ).shift(centreShift);
   // The board is laid out in the felt, which sits `inset` inside the rim, so
   // its centre line is the felt's, not the box's.
   final boardRow = boardCards <= 0
@@ -200,7 +204,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
               boardCards * act0CommitmentBoardCardPitchV1 -
               act0CommitmentBoardCardGapV1,
           height: act0CommitmentBoardRowHeightV1,
-        );
+        ).shift(centreShift);
   // Positions are laid out in the felt box, which sits `inset` inside the rim.
   // A chip may use the rim but must stay on the table.
   final bounds = Rect.fromLTWH(-inset, -inset, table.width, table.height);
@@ -425,4 +429,123 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
     );
   }
   return Act0ClearedCommitmentsV1(anchors: result, ownerLabelled: labelled);
+}
+
+/// Emergency table only: a seat plate is drawn after the board, so a plate that
+/// reaches a board card's rank/suit corner hides it. The plates are fixed-size
+/// while the felt shrinks with the phone (and plates widen with large text), so
+/// at 375 x 1.3 the centre column (street, board, pot) meets the plates that
+/// flank it. One general rule, by size and not by scene: move the whole centre
+/// column by the smallest offset (sideways or down, within a small budget)
+/// after which no plate envelope touches any dealt card's corner. Seats, card
+/// size, card order and the registered table never move.
+const double act0BoardCornerWidthShareV1 = 0.55;
+const double act0BoardCornerHeightShareV1 = 0.5;
+const double act0BoardPlateWidthV1 = 56; // widest plate measured at 1.3 x text
+const double act0BoardPlateHeightV1 = 28.5;
+const double act0BoardRowHeightUncertaintyV1 = 6; // content-dependent drift
+const double act0BoardClearanceMarginV1 = 1.5;
+const double act0BoardClearanceMaxSideV1 = 36;
+const double act0BoardClearanceMaxDownV1 = 20;
+
+Offset act0BoardCornerClearanceV1({
+  required Size table,
+  required double inset,
+  required List<Offset> seatCentres,
+  required List<bool> heroFlags,
+  required List<Act0CommitmentSeatCardsV1> seatCards,
+  required int boardCards,
+  required double textScale,
+  // Where the centre column already sits (the repair-callout lane), so the
+  // search starts from the real board, not the unshifted one.
+  Offset baseShift = Offset.zero,
+}) {
+  if (boardCards <= 0) return Offset.zero;
+  // Constants were measured at 1.3 x text; plates scale with the text.
+  final k = (textScale / 1.3).clamp(1.0, 1.15);
+  final plates = <Rect>[];
+  for (var i = 0; i < seatCentres.length; i++) {
+    if (heroFlags[i]) continue;
+    final c = Offset(
+      table.width * seatCentres[i].dx,
+      table.height * seatCentres[i].dy,
+    );
+    final nodeHeight =
+        switch (seatCards[i]) {
+          Act0CommitmentSeatCardsV1.none => act0CommitmentSeatTypicalV1.height,
+          Act0CommitmentSeatCardsV1.faceDown =>
+            act0CommitmentSeatFaceDownTypicalV1.height,
+          Act0CommitmentSeatCardsV1.faceUp =>
+            act0CommitmentSeatFaceUpTypicalV1.height,
+        } *
+        k;
+    final bottom = c.dy + nodeHeight / 2;
+    plates.add(
+      Rect.fromLTRB(
+        c.dx - act0BoardPlateWidthV1 * k / 2,
+        bottom - act0BoardPlateHeightV1 * k,
+        c.dx + act0BoardPlateWidthV1 * k / 2,
+        bottom,
+      ).inflate(act0BoardClearanceMarginV1),
+    );
+  }
+  final cx = table.width / 2 - inset;
+  final cy = table.height / 2 - inset;
+  final rowWidth =
+      boardCards * act0CommitmentBoardCardPitchV1 -
+      act0CommitmentBoardCardGapV1;
+  const cardWidth =
+      act0CommitmentBoardCardPitchV1 - act0CommitmentBoardCardGapV1;
+  const cardHeight = 42.0;
+  double cornerOverlap(Offset extra) {
+    final shift = baseShift + extra;
+    var worst = 0.0;
+    for (var n = 0; n < boardCards; n++) {
+      final left =
+          cx - rowWidth / 2 + n * act0CommitmentBoardCardPitchV1 + shift.dx;
+      // The row's vertical position drifts a few px with the centre content.
+      final topLow = cy - cardHeight / 2 - act0BoardRowHeightUncertaintyV1;
+      final topHigh = cy - cardHeight / 2 + act0BoardRowHeightUncertaintyV1;
+      final corner = Rect.fromLTRB(
+        left,
+        topLow + shift.dy,
+        left + cardWidth * act0BoardCornerWidthShareV1,
+        topHigh + cardHeight * act0BoardCornerHeightShareV1 + shift.dy,
+      );
+      for (final p in plates) {
+        final i = corner.intersect(p);
+        if (i.width > 0 && i.height > 0) {
+          final a = i.width * i.height;
+          if (a > worst) worst = a;
+        }
+      }
+    }
+    return worst;
+  }
+
+  if (cornerOverlap(Offset.zero) <= 0) return Offset.zero;
+  Offset? best;
+  var bestCost = double.infinity;
+  var least = Offset.zero;
+  var leastOverlap = cornerOverlap(Offset.zero);
+  for (var dy = 0.0; dy <= act0BoardClearanceMaxDownV1; dy += 2) {
+    for (
+      var dx = -act0BoardClearanceMaxSideV1;
+      dx <= act0BoardClearanceMaxSideV1;
+      dx += 2
+    ) {
+      final o = Offset(dx, dy);
+      final overlap = cornerOverlap(o);
+      final cost = dx.abs() + dy * 1.2;
+      if (overlap <= 0 && cost < bestCost) {
+        best = o;
+        bestCost = cost;
+      }
+      if (overlap < leastOverlap) {
+        leastOverlap = overlap;
+        least = o;
+      }
+    }
+  }
+  return best ?? least;
 }
