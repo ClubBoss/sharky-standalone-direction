@@ -441,8 +441,8 @@ const double act0BoardPlateWidthV1 = 56; // widest plate measured at 1.3 x text
 const double act0BoardPlateHeightV1 = 28.5;
 const double act0BoardRowHeightUncertaintyV1 = 6; // content-dependent drift
 const double act0BoardClearanceMarginV1 = 1.5;
-const double act0BoardClearanceMaxSideV1 = 24;
-const double act0BoardClearanceMaxDownV1 = 12;
+const double act0BoardClearanceMaxSideV1 = 36;
+const double act0BoardClearanceMaxDownV1 = 20;
 
 Offset act0BoardCornerClearanceV1({
   required Size table,

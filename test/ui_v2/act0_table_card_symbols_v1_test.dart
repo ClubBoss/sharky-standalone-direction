@@ -14,7 +14,7 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 /// catalog, question and explanation, nothing painted later (plate, tag,
 /// dealer button) covers more than 3 % of a card's rank/suit corner (its
 /// top-left 55 % x 50 %), and a bet chip that reaches that corner is painted
-/// before the card, so the card stays on top. No exceptions at 393, 430 and 375 x 1.3; one pinned scene at 350.
+/// before the card, so the card stays on top. No exceptions at 393, 430, 375 x 1.3 and 350.
 void main() {
   setUpAll(() async {
     final configFile = File('.dart_tool/package_config.json').absolute;
@@ -148,7 +148,7 @@ void main() {
             await tester.pump(const Duration(milliseconds: 400));
             await tester.pump(const Duration(milliseconds: 2500));
             final thrown = tester.takeException();
-          if (thrown != null) out.add('$label $id threw $thrown');
+            if (thrown != null) out.add('$label $id threw $thrown');
             final view = Offset.zero & size;
             final covers = <String, Rect>{};
             for (final s in tbl.seats) {
@@ -240,15 +240,8 @@ void main() {
             });
           }
         }
-        // 350 is geometry-bound on one scene (reported, not hidden): the two
-        // flanking plates leave less room than the board needs at any offset
-        // in the budget. 320 is not asserted here (measured in the PR).
-        final unexpected = [
-          for (final l in out)
-            if (!(label == '350' &&
-                l.contains('w10_checkpoint_guardrail_line')))
-              l,
-        ];
+        // 320 is not asserted here: 20 scenes stay geometry-bound (see PR).
+        final unexpected = out;
         expect(checkedCards, greaterThan(500));
         expect(unexpected, isEmpty, reason: unexpected.join('\n'));
       },
