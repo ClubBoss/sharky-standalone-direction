@@ -161,8 +161,82 @@ void main() {
   );
 
   testWidgets(
-    'M-V6.LIVE-ROOM-START & ART-04.SPACING: Learn -> Live Room -> lesson -> Back + separated CTAs',
+    'ART-04.SPACING & M-V6.LIVE-ROOM-START: Learn renders both stacked CTAs unconditionally with >=8pt gap',
     (tester) async {
+      await _mountShell(
+        tester,
+        initialTab: Act0ShellTabV1.learn,
+        liveRoomV1: true,
+        prefs: _cleanPrefs(),
+      );
+
+      // Create a real open mistake in World 1 so Learn's bottom nextAction CTA
+      // ("Repair a mistake · Open Review") renders right above the Live Room CTA.
+      await _tapKey(tester, 'act0_shell_current_mission_cta');
+      expect(find.byType(Act0LessonRunnerShellV1), findsOneWidget);
+
+      var madeMistake = false;
+      for (var step = 0; step < 12; step++) {
+        final runner = tester.widget<Act0LessonRunnerShellV1>(
+          find.byType(Act0LessonRunnerShellV1),
+        );
+        if (runner.runner.activeTeachingStep == null &&
+            runner.runner.phase == Act0LessonPhaseV1.drill &&
+            runner.runner.options.any((o) => !o.isCorrect)) {
+          final wrong = runner.runner.options.firstWhere((o) => !o.isCorrect);
+          await _tapKey(tester, 'act0_shell_option_${wrong.id}');
+          madeMistake = true;
+          break;
+        }
+        await _tapKey(tester, 'act0_shell_continue_cta');
+      }
+      expect(madeMistake, isTrue);
+
+      await _tapKey(tester, 'act0_shell_runner_back');
+      expect(find.byType(Act0LearnPathShellV1), findsOneWidget);
+
+      final learnScrollable = find.descendant(
+        of: find.byKey(const Key('act0_shell_learn_screen')),
+        matching: find.byType(Scrollable),
+      );
+      final liveRoomEntry = find.byKey(const Key('act0_shell_live_room_v1'));
+      final repairNextBtn = find.widgetWithText(
+        OutlinedButton,
+        'Repair a mistake · Open Review',
+      );
+      await tester.scrollUntilVisible(
+        liveRoomEntry,
+        300,
+        scrollable: learnScrollable,
+      );
+      await tester.pumpAndSettle();
+
+      // Unconditional assertion: BOTH real buttons exist, are hit-testable, and have >=8pt gap.
+      expect(repairNextBtn, findsOneWidget);
+      expect(liveRoomEntry, findsOneWidget);
+      expect(repairNextBtn.hitTestable(), findsOneWidget);
+      expect(liveRoomEntry.hitTestable(), findsOneWidget);
+
+      final repairRect = tester.getRect(repairNextBtn);
+      final liveRect = tester.getRect(liveRoomEntry);
+      expect(
+        liveRect.top - repairRect.bottom,
+        greaterThanOrEqualTo(7.5),
+        reason:
+            'Stacked Learn CTAs must have clear vertical separation (>= 8pt)',
+      );
+    },
+  );
+
+  testWidgets(
+    'M-V6.LIVE-ROOM-START & M-V6.LIVE-ROOM-RETRY: full Live Room miss -> review -> Retry -> graded pass -> completion -> Learn return',
+    (tester) async {
+      final catalog = Act0ShellStateV1.catalog(liveRoomV1: true);
+      final liveTasks = {
+        for (final lesson in catalog.liveRoom!.lessons)
+          for (final task in lesson.taskList) task.taskId: task,
+      };
+
       await _mountShell(
         tester,
         initialTab: Act0ShellTabV1.learn,
@@ -183,28 +257,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(liveRoomEntry.hitTestable(), findsOneWidget);
 
-      // Verify vertical gap between nextAction CTA and Live Room CTA on Learn.
-      final outlinedButtons = find.descendant(
-        of: find.byKey(const Key('act0_shell_learn_screen')),
-        matching: find.byType(OutlinedButton),
-      );
-      if (outlinedButtons.evaluate().length >= 2) {
-        final liveRect = tester.getRect(liveRoomEntry);
-        final aboveRects = outlinedButtons
-            .evaluate()
-            .map((e) => tester.getRect(find.byWidget(e.widget)))
-            .where((r) => r.bottom <= liveRect.top + 0.5)
-            .toList();
-        if (aboveRects.isNotEmpty) {
-          aboveRects.sort((a, b) => b.bottom.compareTo(a.bottom));
-          expect(
-            liveRect.top - aboveRects.first.bottom,
-            greaterThanOrEqualTo(7.5),
-            reason: 'Stacked Learn CTAs must have clear vertical separation',
-          );
-        }
-      }
-
       await tester.tap(liveRoomEntry);
       await tester.pumpAndSettle();
       expect(
@@ -215,24 +267,123 @@ void main() {
       );
 
       await _tapKey(tester, 'act0_shell_current_mission_cta');
+      Act0LessonRunnerShellV1 currentRunner() => tester
+          .widget<Act0LessonRunnerShellV1>(find.byType(Act0LessonRunnerShellV1));
+
+      expect(currentRunner().selectedLessonId, 'verbal_action');
+      expect(currentRunner().selectedTaskId, 'live_room_call_first');
+
+      Future<void> answerTask(String taskId, {required bool correct}) async {
+        final option = liveTasks[taskId]!.runner.options.firstWhere(
+          (o) => o.isCorrect == correct,
+        );
+        await _tapKey(tester, 'act0_shell_option_${option.id}');
+        expect(currentRunner().runner.phase, Act0LessonPhaseV1.review);
+        expect(currentRunner().runner.reviewQuality, option.quality);
+        await _tapKey(tester, 'act0_shell_feedback_continue_cta');
+      }
+
+      // 1. Wrong answer -> review feedback -> Retry CTA returns to drill on same task.
+      await answerTask('live_room_call_first', correct: false);
+      expect(currentRunner().selectedTaskId, 'live_room_call_first');
+      expect(currentRunner().runner.phase, Act0LessonPhaseV1.drill);
+
+      // 2. Graded retry attempt succeeds and advances through the lesson.
+      await answerTask('live_room_call_first', correct: true);
+      await answerTask('live_room_raise_then_chips', correct: true);
+      await answerTask('live_room_spoken_amount', correct: true);
+      await answerTask('live_room_speak_first', correct: true);
+
+      // 3. Wrap-up recheck ("One last check" -> Retry) -> graded pass -> completion.
+      expect(currentRunner().selectedTaskId, 'live_room_call_first');
+      expect(currentRunner().runner.activeTeachingStep?.title, 'One last check');
+      expect(currentRunner().runner.activeTeachingStep?.ctaLabel, 'Retry');
+      await _tapKey(tester, 'act0_shell_continue_cta');
+      await answerTask('live_room_call_first', correct: true);
+
+      // 4. Completion screen -> Continue returns cleanly to Learn.
+      expect(find.byType(Act0BlockCompletionShellV1), findsOneWidget);
+      await _tapKey(tester, 'act0_shell_block_summary_continue_cta');
+      expect(find.byType(Act0BlockCompletionShellV1), findsNothing);
+      expect(find.byType(Act0LearnPathShellV1), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Populated Practice -> real completion -> completion notice and working next action',
+    (tester) async {
+      final firstWorld = Act0ShellStateV1.sample.worlds.first;
+      final firstLesson = firstWorld.lessons.first;
+      final populatedPrefs = <String, Object>{
+        'unrelated_personal_key': 'keep_intact',
+        'intake_completed_v1': true,
+        'act0_welcome_completed_v1': true,
+        _progressKey: jsonEncode({
+          'schemaVersion': 18,
+          'completedTaskIds': firstLesson.taskList
+              .map((t) => t.taskId)
+              .toList(growable: false),
+          'skippedTaskIds': const <String>[],
+          'completedLessonIds': <String>[firstLesson.lessonId],
+          'selectedWorldId': firstWorld.worldId,
+          'selectedLessonId': firstWorld.lessons[1].lessonId,
+          'selectedTaskId': firstWorld.lessons[1].taskList.first.taskId,
+          'earnedXp': 20,
+        }),
+      };
+
+      await _mountShell(
+        tester,
+        initialTab: Act0ShellTabV1.home,
+        prefs: populatedPrefs,
+      );
+      await _tapNavTab(tester, 'Practice');
+      expect(find.byKey(const Key('act0_academy_practice_leaf')), findsOneWidget);
+
+      // Populated Practice exposes a real enabled Start CTA.
+      await _tapKey(tester, 'act0_academy_practice_leaf_start');
       expect(find.byType(Act0LessonRunnerShellV1), findsOneWidget);
+
+      // Complete every rep in the launched Practice set using real button taps.
+      var completedSteps = 0;
+      for (var step = 0; step < 30; step++) {
+        final runnerFinder = find.byType(Act0LessonRunnerShellV1);
+        if (runnerFinder.evaluate().isEmpty) break;
+        final runnerWidget = tester.widget<Act0LessonRunnerShellV1>(
+          runnerFinder,
+        );
+        final phase = runnerWidget.runner.phase;
+        if (phase == Act0LessonPhaseV1.drill) {
+          final correctOption = runnerWidget.runner.options.firstWhere(
+            (o) => o.isCorrect,
+          );
+          await _tapKey(tester, 'act0_shell_option_${correctOption.id}');
+          completedSteps++;
+        } else if (phase == Act0LessonPhaseV1.review) {
+          await _tapKey(tester, 'act0_shell_feedback_continue_cta');
+        } else {
+          await _tapKey(tester, 'act0_shell_continue_cta');
+        }
+      }
       expect(
-        tester
-            .widget<Act0LessonRunnerShellV1>(
-              find.byType(Act0LessonRunnerShellV1),
-            )
-            .selectedLessonId,
-        'verbal_action',
+        completedSteps,
+        greaterThan(0),
+        reason: 'Practice session must evaluate at least one real rep',
       );
 
-      await _tapKey(tester, 'act0_shell_runner_back');
-      expect(find.byType(Act0LearnPathShellV1), findsOneWidget);
-      expect(
-        tester
-            .widget<Act0LearnPathShellV1>(find.byType(Act0LearnPathShellV1))
-            .selectedWorldId,
-        act0LiveRoomModuleIdV1,
+      // Returns to Practice hub with completion feedback and a clear next action.
+      expect(find.byType(Act0LessonRunnerShellV1), findsNothing);
+      expect(find.byKey(const Key('act0_academy_practice_leaf')), findsOneWidget);
+      final completionFinder = find.byKey(
+        const Key('act0_academy_practice_leaf_completion'),
       );
+      expect(completionFinder, findsOneWidget);
+      final nextCtaFinder = find.byKey(const Key('act0_academy_home_leaf_cta'));
+      expect(nextCtaFinder, findsOneWidget);
+
+      // Tapping the next action actually routes to the next lesson cleanly.
+      await _tapKey(tester, 'act0_academy_home_leaf_cta');
+      expect(find.byType(Act0LessonRunnerShellV1), findsOneWidget);
     },
   );
 
