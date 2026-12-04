@@ -266,6 +266,7 @@ class _Act0AttemptArchiveScreenV1State
           ),
           Wrap(
             spacing: _T.gapSm,
+            runSpacing: _T.gapXs,
             children: [
               _filter(
                 'World',
@@ -344,6 +345,7 @@ class _Act0AttemptArchiveScreenV1State
         if (expanded)
           Wrap(
             spacing: _T.gapSm,
+            runSpacing: _T.gapXs,
             children: [
               for (final value in <String?>[null, ...(values.toList()..sort())])
                 Act0SkinChipV1(
