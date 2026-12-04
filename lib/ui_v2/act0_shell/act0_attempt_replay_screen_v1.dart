@@ -417,15 +417,7 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
                   jumps: streets,
                   position: position,
                   onJump: _seek,
-                  lines: _summaryLines(
-                    summary,
-                    streets,
-                    position,
-                    table?.boardCards.length ??
-                        widget.taskHistory?.boardAt(position).length ??
-                        0,
-                    atEnd: atEnd,
-                  ),
+                  lines: const [],
                 ),
               if (table != null && tableAvailable)
                 Align(
@@ -453,6 +445,18 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
                   'Table playback is unavailable for this attempt.',
                   style: _T.secondary,
                 ),
+              // Keep the jump controls above the table, but put the growing
+              // street history below it so stepping does not push it away.
+              for (final line in _summaryLines(
+                summary,
+                streets,
+                position,
+                table?.boardCards.length ??
+                    widget.taskHistory?.boardAt(position).length ??
+                    0,
+                atEnd: atEnd,
+              ))
+                Text(line, style: _T.secondary),
               if (history.isNotEmpty) ...[
                 Text(
                   history.last,
