@@ -313,6 +313,15 @@ class _Act0TableV1 extends StatelessWidget {
                     heroCardsShown: table.heroCards.isNotEmpty,
                     boardCards: table.boardCards.length,
                     seatCards: emergencySeatCards,
+                    centreShift:
+                        TableGeometryV1.proceduralCenterOffset(
+                          height,
+                          lateRouteSignal == null &&
+                              showRepairCallout &&
+                              (table.focusCalloutLabel.isNotEmpty ||
+                                  interactiveCalloutLabel.isNotEmpty),
+                        ) +
+                        boardClearance,
                   )
                 : null;
             final commitmentAnchors =

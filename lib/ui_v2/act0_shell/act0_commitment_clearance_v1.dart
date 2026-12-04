@@ -127,6 +127,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   bool heroCardsShown = true,
   List<Act0CommitmentSeatCardsV1>? seatCards,
   int boardCards = 0,
+  Offset centreShift = Offset.zero,
 }) {
   assert(anchors.length == seatCentres.length);
   assert(anchors.length == heroFlags.length);
@@ -184,12 +185,15 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
               maxPlates[i].bottom,
             ),
   ];
+  // [centreShift] is where the centre column really sits: the table moves it
+  // for the repair callout and, on the emergency table, off the plates. Bets
+  // are placed against that column, not against its unshifted home.
   final centre = Rect.fromLTRB(
     table.width / 2 - act0CommitmentCentreHalfWidthV1,
     table.height * act0CommitmentCentreTopFractionV1,
     table.width / 2 + act0CommitmentCentreHalfWidthV1,
     table.height * act0CommitmentCentreBottomFractionV1,
-  );
+  ).shift(centreShift);
   // The board is laid out in the felt, which sits `inset` inside the rim, so
   // its centre line is the felt's, not the box's.
   final boardRow = boardCards <= 0
@@ -200,7 +204,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
               boardCards * act0CommitmentBoardCardPitchV1 -
               act0CommitmentBoardCardGapV1,
           height: act0CommitmentBoardRowHeightV1,
-        );
+        ).shift(centreShift);
   // Positions are laid out in the felt box, which sits `inset` inside the rim.
   // A chip may use the rim but must stay on the table.
   final bounds = Rect.fromLTWH(-inset, -inset, table.width, table.height);
