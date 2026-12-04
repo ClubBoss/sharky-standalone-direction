@@ -258,7 +258,9 @@ void main() {
         await t.scrollUntilVisible(rake, 120, scrollable: formScroll);
         await t.enterText(rake, '1');
         t.view.viewInsets = const FakeViewPadding(bottom: 220);
-        await t.pumpAndSettle();
+        // The focused cursor can keep scheduling frames on the hosted SDK.
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 350));
         final previous = find.widgetWithText(TextButton, 'Previous');
         final error = find.byKey(const Key('act0_manual_hand_error'));
         void expectAboveKeyboard(Finder control) {
@@ -284,7 +286,8 @@ void main() {
         phase = 'correct-and-save';
         await t.scrollUntilVisible(rake, 90, scrollable: formScroll);
         await t.enterText(rake, '0');
-        await t.pumpAndSettle();
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 350));
         await t.tap(primary);
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
