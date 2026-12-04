@@ -431,6 +431,7 @@ class _SeatNodeV1 extends StatelessWidget {
                         .toList(),
                     hero: hero,
                     visualVariant: visualVariant,
+                    besidePlate: !registeredScene,
                   ),
                 if (shouldShowRing)
                   Positioned.fill(
@@ -2333,6 +2334,7 @@ class _SeatMarkerPlacementV1 extends StatelessWidget {
     required this.markers,
     required this.hero,
     required this.visualVariant,
+    this.besidePlate = false,
   });
 
   final String seatId;
@@ -2341,10 +2343,30 @@ class _SeatMarkerPlacementV1 extends StatelessWidget {
   final bool hero;
   final Act0ShellTableVisualVariantV1 visualVariant;
 
+  /// The compact table's plate is only as wide as its text, so a cluster
+  /// anchored to the plate's edge sits on the stack amount and, above face-up
+  /// cards, on the hole cards. Beside the plate the cluster hangs wholly
+  /// outside the edge it belongs to, level with the plate's top.
+  final bool besidePlate;
+
   @override
   Widget build(BuildContext context) {
     final refined = visualVariant == Act0ShellTableVisualVariantV1.refinedDev2;
     final bottomHero = hero;
+    if (besidePlate && !bottomHero) {
+      return Positioned.fill(
+        child: Align(
+          alignment: leftSide ? Alignment.topLeft : Alignment.topRight,
+          child: FractionalTranslation(
+            translation: Offset(leftSide ? -1 : 1, 0),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: refined ? 42 : 50),
+              child: _SeatMarkersV1(seatId: seatId, markers: markers),
+            ),
+          ),
+        ),
+      );
+    }
     return Positioned(
       top: bottomHero ? (refined ? 6 : 4) : (refined ? -10 : -12),
       left: leftSide ? (refined ? -6 : -10) : null,
