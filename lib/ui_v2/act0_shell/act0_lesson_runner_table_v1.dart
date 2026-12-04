@@ -270,6 +270,43 @@ class _Act0TableV1 extends StatelessWidget {
             // (the plate is painted later). One pixel-space rule moves only the
             // colliding commitments; the registered master table, the hybrid
             // shell and every seat anchor keep their own geometry.
+            final emergencySeatCards = <Act0CommitmentSeatCardsV1>[
+              for (final seat in seats)
+                if (seat.isHero ||
+                    !seat.isOccupied ||
+                    !seat.isInHand ||
+                    seat.isFolded ||
+                    seat.holeCards.isEmpty)
+                  Act0CommitmentSeatCardsV1.none
+                else if (seat.cardsVisibleMode == Act0CardsVisibleModeV1.faceUp)
+                  Act0CommitmentSeatCardsV1.faceUp
+                else if (seat.cardsVisibleMode ==
+                    Act0CardsVisibleModeV1.faceDown)
+                  Act0CommitmentSeatCardsV1.faceDown
+                else
+                  Act0CommitmentSeatCardsV1.none,
+            ];
+            final calloutLaneOffset = TableGeometryV1.proceduralCenterOffset(
+              height,
+              lateRouteSignal == null &&
+                  showRepairCallout &&
+                  (table.focusCalloutLabel.isNotEmpty ||
+                      interactiveCalloutLabel.isNotEmpty),
+            );
+            // Emergency table only: keep plates off the board cards' corners.
+            final boardClearance =
+                integratedPerspectivePrototype && academyFallback
+                ? act0BoardCornerClearanceV1(
+                    table: Size(width, height),
+                    inset: _act0SceneRailWidthV1,
+                    seatCentres: seatSlots,
+                    heroFlags: [for (final slot in sceneSeatSlots) slot.isHero],
+                    seatCards: emergencySeatCards,
+                    boardCards: table.boardCards.length,
+                    textScale: MediaQuery.textScalerOf(context).scale(1),
+                    baseShift: calloutLaneOffset,
+                  )
+                : Offset.zero;
             final clearedCommitments =
                 integratedPerspectivePrototype && academyFallback
                 ? act0ClearCommitmentAnchorsV1(
@@ -282,23 +319,9 @@ class _Act0TableV1 extends StatelessWidget {
                     table: Size(width, height),
                     inset: _act0SceneRailWidthV1,
                     heroCardsShown: table.heroCards.isNotEmpty,
-                    seatCards: [
-                      for (final seat in seats)
-                        if (seat.isHero ||
-                            !seat.isOccupied ||
-                            !seat.isInHand ||
-                            seat.isFolded ||
-                            seat.holeCards.isEmpty)
-                          Act0CommitmentSeatCardsV1.none
-                        else if (seat.cardsVisibleMode ==
-                            Act0CardsVisibleModeV1.faceUp)
-                          Act0CommitmentSeatCardsV1.faceUp
-                        else if (seat.cardsVisibleMode ==
-                            Act0CardsVisibleModeV1.faceDown)
-                          Act0CommitmentSeatCardsV1.faceDown
-                        else
-                          Act0CommitmentSeatCardsV1.none,
-                    ],
+                    boardCards: table.boardCards.length,
+                    seatCards: emergencySeatCards,
+                    centreShift: calloutLaneOffset + boardClearance,
                   )
                 : null;
             final commitmentAnchors =
@@ -354,10 +377,12 @@ class _Act0TableV1 extends StatelessWidget {
                     child: Transform.translate(
                       // The callout owns the upper-center teaching lane; keep
                       // the context/street stack in its reserved middle lane.
-                      offset: TableGeometryV1.proceduralCenterOffset(
-                        height,
-                        hasRepairCallout,
-                      ),
+                      offset:
+                          TableGeometryV1.proceduralCenterOffset(
+                            height,
+                            hasRepairCallout,
+                          ) +
+                          boardClearance,
                       child: _CenterPotV1(
                         clueMotion: sceneMotion,
                         table: table,
@@ -426,6 +451,8 @@ class _Act0TableV1 extends StatelessWidget {
                   for (var slot = 0; slot < seats.length; slot++)
                     _SeatPlacementV1(
                       compactInformativeColumn: cameraStageSize != null,
+                      emergencyTable:
+                          integratedPerspectivePrototype && academyFallback,
                       slot: slot,
                       seat: seats[slot],
                       heroCards: table.heroCards,
@@ -1506,6 +1533,10 @@ class _CenterPotV1 extends StatelessWidget {
                         ),
                         compact: refined,
                         clueMotion: clueMotion,
+                        reserveLabel: act0RuntimeLocalizedCenterLabelV1(
+                          context,
+                          table.centerLabel.trim(),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 3),
@@ -1532,6 +1563,10 @@ class _CenterPotV1 extends StatelessWidget {
                         ),
                         compact: refined,
                         clueMotion: clueMotion,
+                        reserveLabel: act0RuntimeLocalizedCenterLabelV1(
+                          context,
+                          table.centerLabel.trim(),
+                        ),
                       ),
                     ],
                     _CenterStreetStatusV1(label: streetLabel, compact: refined),
@@ -1655,10 +1690,19 @@ class _CenterSignalAnchorV1 extends StatelessWidget {
     this.clueMotion,
     required this.label,
     required this.compact,
+    this.reserveLabel = '',
   });
 
   final String label;
   final bool compact;
+
+  /// The authored cue of the table. Question and explanation can show
+  /// different wordings of the same cue (the question may show a neutral one),
+  /// and a wording that wraps to a different number of lines moves the whole
+  /// centre column, so the board jumps between question and explanation. The
+  /// chip reserves the taller of the two so the board keeps its place; when
+  /// both wrap alike nothing changes.
+  final String reserveLabel;
 
   /// B5 drives B4's bracket. It shipped always-on, so it carried no state
   /// information and persisted into recheck as a standing pointer.
@@ -1668,6 +1712,40 @@ class _CenterSignalAnchorV1 extends StatelessWidget {
   /// is released instantly \u2014 never faded \u2014 on entering recheck, so no clue is
   /// ever animating during a recognition attempt.
   final Act0SceneAttentionMotionV1? clueMotion;
+
+  TextStyle get _labelStyle => Act0ShellTokensV1.label.copyWith(
+    color: Act0ShellTokensV1.text,
+    fontSize: compact ? 8.8 : 9.6,
+    fontWeight: FontWeight.w900,
+    height: 1.0,
+  );
+
+  /// Height of the taller of the shown and the authored cue, wrapped as the
+  /// chip wraps them. Zero when the shown cue is already the taller one.
+  double _reservedLabelHeight(BuildContext context) {
+    final other = reserveLabel.trim();
+    if (other.isEmpty || other == label) return 0;
+    final base = DefaultTextStyle.of(context);
+    double heightOf(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base.style.merge(_labelStyle)),
+        textDirection: Directionality.of(context),
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        textScaler: MediaQuery.textScalerOf(context),
+        textHeightBehavior:
+            base.textHeightBehavior ??
+            DefaultTextHeightBehavior.maybeOf(context),
+      )..layout(maxWidth: compact ? 80 : 118);
+      final h = painter.height;
+      painter.dispose();
+      return h;
+    }
+
+    final shown = heightOf(label);
+    final authored = heightOf(other);
+    return authored > shown ? authored : 0;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1706,19 +1784,25 @@ class _CenterSignalAnchorV1 extends StatelessWidget {
                       // Compact seats leave a fixed center lane between BB and HJ.
                       // The full two-line label owns that lane; the decorative eye
                       // did not, and was pushing the chip into both seat cards.
-                      constraints: BoxConstraints(maxWidth: compact ? 80 : 118),
-                      child: Text(
-                        label,
-                        key: const Key('act0_shell_wave1b_table_signal_text'),
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.visible,
-                        softWrap: true,
-                        style: Act0ShellTokensV1.label.copyWith(
-                          color: Act0ShellTokensV1.text,
-                          fontSize: compact ? 8.8 : 9.6,
-                          fontWeight: FontWeight.w900,
-                          height: 1.0,
+                      constraints: BoxConstraints(
+                        maxWidth: compact ? 80 : 118,
+                        minHeight: _reservedLabelHeight(context),
+                      ),
+                      child: Align(
+                        widthFactor: 1,
+                        child: Text(
+                          label,
+                          key: const Key('act0_shell_wave1b_table_signal_text'),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.visible,
+                          softWrap: true,
+                          style: Act0ShellTokensV1.label.copyWith(
+                            color: Act0ShellTokensV1.text,
+                            fontSize: compact ? 8.8 : 9.6,
+                            fontWeight: FontWeight.w900,
+                            height: 1.0,
+                          ),
                         ),
                       ),
                     ),
@@ -1975,8 +2059,12 @@ class _SeatPlacementV1 extends StatelessWidget {
     this.showDealerMarker = true,
     this.registeredScene = false,
     this.masterTable = false,
+    this.emergencyTable = false,
   });
 
+  /// The compact emergency (academy fallback) table only: its marker cluster
+  /// hangs beside the plate. Every other unregistered scene keeps its anchor.
+  final bool emergencyTable;
   final int slot;
   final Act0SeatStateV1 seat;
   final List<Act0CardStateV1> heroCards;
@@ -2026,6 +2114,7 @@ class _SeatPlacementV1 extends StatelessWidget {
             showDealerMarker: showDealerMarker,
             registeredScene: registeredScene,
             masterTable: masterTable,
+            emergencyTable: emergencyTable,
             compactInformativeColumn: compactInformativeColumn,
             seat: seat,
             heroCards: heroCards,

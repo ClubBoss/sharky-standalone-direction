@@ -248,6 +248,60 @@ void main() {
       expect(chip.overlaps(plate), isFalse);
     });
 
+    test('a chip on a dealt board card moves off it, and only then', () {
+      // 393-wide fallback, river: the left blind's ring spot reaches the first
+      // board card. Without a board the ring keeps its accepted spot.
+      const table = Size(321.5, 337.8);
+      const centres = <Offset>[
+        Offset(151.7, 286.3),
+        Offset(42.2, 228.9),
+        Offset(62.4, 112.0),
+        Offset(154.7, 27.6),
+        Offset(245.1, 112.0),
+        Offset(262.4, 228.9),
+      ];
+      const bases = <Offset>[
+        Offset(211.7, 214.6),
+        Offset(46.4, 183.7),
+        Offset(56.5, 154.0),
+        Offset(161.0, 95.5),
+        Offset(233.1, 133.5),
+        Offset(251.8, 197.4),
+      ];
+      Offset frac(Offset o) => Offset(o.dx / table.width, o.dy / table.height);
+      final ring = [
+        for (var i = 0; i < 6; i++)
+          Act0SceneCommitmentAnchorV1(
+            seatId: seatIds[i],
+            anchor: frac(bases[i]),
+          ),
+      ];
+      Act0ClearedCommitmentsV1 run(int board) => act0ClearCommitmentAnchorsV1(
+        anchors: [ring[2]],
+        seatCentres: [frac(centres[2])],
+        heroFlags: const [false],
+        markerOnLeft: const [true],
+        table: table,
+        inset: 10,
+        boardCards: board,
+      );
+      expect(run(0).anchors.single.anchor, ring[2].anchor);
+      final moved = run(5).anchors.single.anchor;
+      expect(moved, isNot(ring[2].anchor));
+      // The row is centred on the felt (the box less the rim), 170 px wide.
+      final row = Rect.fromCenter(
+        center: Offset(table.width / 2 - 10, table.height / 2 - 10),
+        width: 170,
+        height: 54,
+      );
+      final chip = Rect.fromCenter(
+        center: Offset(table.width * moved.dx, table.height * moved.dy),
+        width: act0CommitmentChipTypicalV1.width,
+        height: act0CommitmentChipTypicalV1.height,
+      );
+      expect(chip.overlaps(row), isFalse);
+    });
+
     test('the result does not depend on which seats hold a bet', () {
       // The function takes every seat, never a subset, so a chip cannot jump
       // when another seat bets or folds. Same input, same output.
