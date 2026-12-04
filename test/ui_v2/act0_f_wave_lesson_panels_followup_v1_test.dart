@@ -15,13 +15,13 @@ Act0LessonTaskV1 _task(String worldId, String taskId) => Act0ShellStateV1.sample
     .expand((lesson) => lesson.taskList)
     .firstWhere((task) => task.taskId == taskId);
 
-Act0LessonCardV1 _lessonOf(String worldId, String taskId) =>
-    Act0ShellStateV1.sample
-        .worldById(worldId)
-        .lessons
-        .firstWhere(
-          (lesson) => lesson.taskList.any((task) => task.taskId == taskId),
-        );
+Act0LessonCardV1 _lessonOf(String worldId, String taskId) => Act0ShellStateV1
+    .sample
+    .worldById(worldId)
+    .lessons
+    .firstWhere(
+      (lesson) => lesson.taskList.any((task) => task.taskId == taskId),
+    );
 
 void _setView(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -234,9 +234,8 @@ ScrollPosition _supportScroll(WidgetTester tester) => tester
     )
     .position;
 
-String _supportText(WidgetTester tester) => tester
-    .widget<Text>(_key('act0_learning_scene_v3_support'))
-    .data!;
+String _supportText(WidgetTester tester) =>
+    tester.widget<Text>(_key('act0_learning_scene_v3_support')).data!;
 
 void main() {
   const compact = Size(375, 667);
@@ -249,7 +248,10 @@ void main() {
   setUpAll(() {
     valueTask = _task('world_4', 'w4_value_purpose');
     bluffTask = _task('world_4', 'w4_bluff_purpose');
-    recallStep = _task('world_4', 'w4_purpose_intro').runner.teachingSteps.first;
+    recallStep = _task(
+      'world_4',
+      'w4_purpose_intro',
+    ).runner.teachingSteps.first;
   });
 
   Future<List<String>> pumpHost(
@@ -436,8 +438,10 @@ void main() {
                       ),
                       worldNumber: 4,
                       selectedWorldId: 'world_4',
-                      selectedLessonId:
-                          _lessonOf('world_4', valueTask.taskId).lessonId,
+                      selectedLessonId: _lessonOf(
+                        'world_4',
+                        valueTask.taskId,
+                      ).lessonId,
                       selectedTaskId: valueTask.taskId,
                       selectedTaskTitle: valueTask.title,
                       selectedTaskFamily: valueTask.resolvedTaskFamily,
@@ -449,7 +453,8 @@ void main() {
                       onContinueTheory: () {},
                       onContinueReview: () {},
                       onChooseOption: (_) {},
-                      onCompletedDecision: (d) => events.add(d.assistanceKind.name),
+                      onCompletedDecision: (d) =>
+                          events.add(d.assistanceKind.name),
                     ),
                   ),
                 ],
@@ -530,7 +535,10 @@ void main() {
 
         final body = theory.runner.teachingSteps.first.body;
         expect(_supportText(tester), body, reason: 'full authored text');
-        expect(find.text(theory.runner.teachingSteps.first.title), findsOneWidget);
+        expect(
+          find.text(theory.runner.teachingSteps.first.title),
+          findsOneWidget,
+        );
         final position = _supportScroll(tester);
         expect(position.pixels, 0.0);
         expect(
@@ -547,7 +555,11 @@ void main() {
 
         // Read to the very end by dragging the text itself.
         final scroll = _key('act0_learning_scene_v3_theory_support_scroll');
-        for (var i = 0; i < 6 && position.pixels < position.maxScrollExtent; i++) {
+        for (
+          var i = 0;
+          i < 6 && position.pixels < position.maxScrollExtent;
+          i++
+        ) {
           await tester.drag(scroll, const Offset(0, -40));
           await tester.pumpAndSettle();
         }
@@ -564,7 +576,10 @@ void main() {
         await tester.tap(_key('act0_shell_continue_cta'));
         await tester.pump(const Duration(seconds: 8));
         await tester.pumpAndSettle();
-        expect(find.text(theory.runner.teachingSteps.first.title), findsNothing);
+        expect(
+          find.text(theory.runner.teachingSteps.first.title),
+          findsNothing,
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -640,12 +655,7 @@ void main() {
         final redraw = ValueNotifier<int>(0);
         addTearDown(redraw.dispose);
         await tester.pumpWidget(
-          _TheoryHost(
-            size: size,
-            scale: 1.3,
-            pages: pages,
-            redraw: redraw,
-          ),
+          _TheoryHost(size: size, scale: 1.3, pages: pages, redraw: redraw),
         );
         await tester.pump(const Duration(seconds: 8));
         await tester.pumpAndSettle();

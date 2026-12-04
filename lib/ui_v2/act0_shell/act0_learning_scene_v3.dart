@@ -326,7 +326,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
           if (headline.trim().isNotEmpty) prompt,
         ] else
           ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: scaler.scale(60)),
+            constraints: BoxConstraints(maxHeight: scaler.scale(54)),
             child: Act0ResettableSingleChildScrollViewV1(
               scrollKey: const Key('act0_learning_scene_v3_prompt_scroll'),
               resetIdentity: scrollResetKey,
