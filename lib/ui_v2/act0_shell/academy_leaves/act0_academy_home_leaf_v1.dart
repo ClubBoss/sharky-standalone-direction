@@ -168,12 +168,14 @@ class Act0AcademyHomeLeafV1 extends StatelessWidget {
             _HomeNextActionV1(action: next, artwork: input.backdrop),
             const SizedBox(height: 10),
           ],
-          if (input.onSkipRefresh != null)
+          if (input.onSkipRefresh != null) ...[
             Act0SkinSecondaryButtonV1(
               label: 'Skip to next lesson',
               controlKey: const Key('act0_home_skip_refresh'),
               onPressed: input.onSkipRefresh,
             ),
+            const SizedBox(height: 8),
+          ],
           if (input.onResumeLesson != null && input.resumeLabel != null)
             TextButton(
               style: const ButtonStyle(splashFactory: InkRipple.splashFactory),
@@ -213,11 +215,13 @@ class Act0AcademyHomeLeafV1 extends StatelessWidget {
             guideOnly: input.dayGoalDone != null,
           ),
           const SizedBox(height: 18),
-          if (input.onStartWarmup != null)
+          if (input.onStartWarmup != null) ...[
             Act0SkinSecondaryButtonV1(
               label: 'Warm-up · 5 min',
               onPressed: input.onStartWarmup,
             ),
+            const SizedBox(height: 10),
+          ],
           if (input.onStartDailyPractice != null)
             Align(
               alignment: Alignment.centerLeft,
@@ -392,7 +396,6 @@ class Act0AcademyNextActionCardV1 extends StatelessWidget {
         children: [
           const Text(
             'YOUR NEXT STEP',
-            maxLines: 1,
             style: TextStyle(
               color: Act0AcademyLeafPaletteV1.aqua,
               fontSize: 12,
@@ -404,8 +407,6 @@ class Act0AcademyNextActionCardV1 extends StatelessWidget {
           Text(
             action.title,
             key: const Key('act0_academy_home_leaf_next_title'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Act0AcademyLeafPaletteV1.text,
               fontSize: 25,
@@ -418,8 +419,6 @@ class Act0AcademyNextActionCardV1 extends StatelessWidget {
           Text(
             action.subtitle,
             key: const Key('act0_academy_home_leaf_next_subtitle'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Act0AcademyLeafPaletteV1.textMuted,
               fontSize: 15,

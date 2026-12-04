@@ -589,72 +589,87 @@ class _RepairRowV1 extends StatelessWidget {
     final actionLine = item.actionLine;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Act0AcademyLeafGlyphV1(
-            kind: Act0AcademyLeafGlyphKindV1.recall,
-            color: item.isPinned
-                ? Act0AcademyLeafPaletteV1.repair
-                : Act0AcademyLeafPaletteV1.textMuted,
-            size: 22,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  style: const TextStyle(
-                    color: Act0AcademyLeafPaletteV1.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stackCta =
+              launchable &&
+              (constraints.maxWidth < 340 ||
+                  MediaQuery.textScalerOf(context).scale(16) > 18);
+          final cta = launchable
+              ? FilledButton(
+                  key: Key(
+                    'act0_academy_practice_leaf_repair_cta_${item.itemId}',
                   ),
-                ),
-                if (detail != null)
-                  Text(
-                    detail,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Act0AcademyLeafPaletteV1.textMuted,
-                      fontSize: 12,
-                      height: 1.3,
-                    ),
+                  onPressed: () => launch(item.launchRequest!),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: primary
+                        ? Act0SkinTokensV1.accent
+                        : Act0SkinTokensV1.academyBackground,
+                    foregroundColor: primary
+                        ? Act0SkinTokensV1.onAccent
+                        : Act0SkinTokensV1.academyOnSurface,
+                    side: primary
+                        ? BorderSide.none
+                        : const BorderSide(color: Act0SkinTokensV1.academyLine),
+                    minimumSize: Size(stackCta ? double.infinity : 0, 44),
                   ),
-                if (actionLine != null)
-                  Text(
-                    actionLine,
-                    style: const TextStyle(
-                      color: Act0AcademyLeafPaletteV1.textMuted,
-                      fontSize: 12,
-                      height: 1.3,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (launchable) ...[
-            const SizedBox(width: 8),
-            FilledButton(
-              key: Key('act0_academy_practice_leaf_repair_cta_${item.itemId}'),
-              onPressed: () => launch(item.launchRequest!),
-              style: FilledButton.styleFrom(
-                backgroundColor: primary
-                    ? Act0SkinTokensV1.accent
-                    : Act0SkinTokensV1.academyBackground,
-                foregroundColor: primary
-                    ? Act0SkinTokensV1.onAccent
-                    : Act0SkinTokensV1.academyOnSurface,
-                side: primary
-                    ? BorderSide.none
-                    : const BorderSide(color: Act0SkinTokensV1.academyLine),
-                minimumSize: const Size(0, 44),
+                  child: Text(ctaLabel, textAlign: TextAlign.center),
+                )
+              : null;
+          final headerRow = Row(
+            children: [
+              Act0AcademyLeafGlyphV1(
+                kind: Act0AcademyLeafGlyphKindV1.recall,
+                color: item.isPinned
+                    ? Act0AcademyLeafPaletteV1.repair
+                    : Act0AcademyLeafPaletteV1.textMuted,
+                size: 22,
               ),
-              child: Text(ctaLabel),
-            ),
-          ],
-        ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      style: const TextStyle(
+                        color: Act0AcademyLeafPaletteV1.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (detail != null)
+                      Text(
+                        detail,
+                        maxLines: stackCta ? null : 2,
+                        overflow: stackCta ? null : TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Act0AcademyLeafPaletteV1.textMuted,
+                          fontSize: 12,
+                          height: 1.3,
+                        ),
+                      ),
+                    if (actionLine != null)
+                      Text(
+                        actionLine,
+                        style: const TextStyle(
+                          color: Act0AcademyLeafPaletteV1.textMuted,
+                          fontSize: 12,
+                          height: 1.3,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (cta != null && !stackCta) ...[const SizedBox(width: 8), cta],
+            ],
+          );
+          if (cta == null || !stackCta) return headerRow;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [headerRow, const SizedBox(height: 10), cta],
+          );
+        },
       ),
     );
   }

@@ -780,13 +780,16 @@ class _Act0LearnPathShellV1State extends State<Act0LearnPathShellV1> {
                         if (widget.liveRoomTitle case final title?
                             when widget.selectedWorldId !=
                                     act0LiveRoomModuleIdV1 &&
-                                detailLessonId == null)
+                                detailLessonId == null) ...[
+                          if (widget.nextAction != null)
+                            const SizedBox(height: Act0SkinTokensV1.gapSm),
                           Act0SkinSecondaryButtonV1(
                             controlKey: const Key('act0_shell_live_room_v1'),
                             label: title,
                             onPressed: () =>
                                 widget.onSelectWorld(act0LiveRoomModuleIdV1),
                           ),
+                        ],
                       ],
                     ),
                   ),
