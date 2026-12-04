@@ -102,7 +102,8 @@ void main() {
                       ),
                       const SizedBox(height: Act0SkinTokensV1.gapMd),
                       const Act0SkinBannerV1(
-                        message: 'Offline-first: all lessons work without network.',
+                        message:
+                            'Offline-first: all lessons work without network.',
                       ),
                       const SizedBox(height: Act0SkinTokensV1.gapMd),
                       const Act0SkinEmptyStateV1(
