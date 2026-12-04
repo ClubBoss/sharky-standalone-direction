@@ -427,6 +427,8 @@ class _Act0TableV1 extends StatelessWidget {
                   for (var slot = 0; slot < seats.length; slot++)
                     _SeatPlacementV1(
                       compactInformativeColumn: cameraStageSize != null,
+                      emergencyTable:
+                          integratedPerspectivePrototype && academyFallback,
                       slot: slot,
                       seat: seats[slot],
                       heroCards: table.heroCards,
@@ -1983,8 +1985,12 @@ class _SeatPlacementV1 extends StatelessWidget {
     this.showDealerMarker = true,
     this.registeredScene = false,
     this.masterTable = false,
+    this.emergencyTable = false,
   });
 
+  /// The compact emergency (academy fallback) table only: its marker cluster
+  /// hangs beside the plate. Every other unregistered scene keeps its anchor.
+  final bool emergencyTable;
   final int slot;
   final Act0SeatStateV1 seat;
   final List<Act0CardStateV1> heroCards;
@@ -2034,6 +2040,7 @@ class _SeatPlacementV1 extends StatelessWidget {
             showDealerMarker: showDealerMarker,
             registeredScene: registeredScene,
             masterTable: masterTable,
+            emergencyTable: emergencyTable,
             compactInformativeColumn: compactInformativeColumn,
             seat: seat,
             heroCards: heroCards,

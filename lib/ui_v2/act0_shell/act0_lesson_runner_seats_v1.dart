@@ -21,8 +21,11 @@ class _SeatNodeV1 extends StatelessWidget {
     this.showDealerMarker = true,
     this.registeredScene = false,
     this.masterTable = false,
+    this.emergencyTable = false,
   });
 
+  /// Compact emergency table only (see `_SeatPlacementV1.emergencyTable`).
+  final bool emergencyTable;
   final Act0SeatStateV1 seat;
   final List<Act0CardStateV1> heroCards;
   final List<String> highlightedCardIds;
@@ -431,7 +434,7 @@ class _SeatNodeV1 extends StatelessWidget {
                         .toList(),
                     hero: hero,
                     visualVariant: visualVariant,
-                    besidePlate: !registeredScene,
+                    besidePlate: emergencyTable && !registeredScene,
                   ),
                 if (shouldShowRing)
                   Positioned.fill(
