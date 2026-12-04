@@ -180,11 +180,7 @@ void main() {
             final grown =
                 (b.size.width - q[k]!.size.width).abs() +
                 (b.size.height - q[k]!.size.height).abs();
-            if ((shift > 1 || grown > 1) &&
-                !(_knownBoardDrop.contains(id) &&
-                    k.startsWith('board') &&
-                    shift <= 5 &&
-                    grown <= 1)) {
+            if (shift > 1 || grown > 1) {
               out.add(
                 '$label $id $k moved ${shift.toStringAsFixed(1)} px, resized ${grown.toStringAsFixed(1)} px',
               );
@@ -209,14 +205,3 @@ void main() {
     );
   }
 }
-
-/// Measured, not closed. Isolated: the centre signal above the street label is
-/// "Decision spot" (one line, 9 px) in the question and "Made hand or draw?"
-/// (two lines, 18 px) in the explanation, so the status cluster grows by 9 px
-/// and the centred column drops the board 4.5 px. Every other element keeps its
-/// height. Fixing it in layout would reserve two lines in every table's centre
-/// column (moves all boards); fixing it in content means shortening the
-/// authored label. Both are outside this change (PR #1018).
-const _knownBoardDrop = <String>{
-  'flush_draws_w5_made_hand_vs_flush_draw_transfer',
-};

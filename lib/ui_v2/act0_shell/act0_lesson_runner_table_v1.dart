@@ -1533,6 +1533,10 @@ class _CenterPotV1 extends StatelessWidget {
                         ),
                         compact: refined,
                         clueMotion: clueMotion,
+                        reserveLabel: act0RuntimeLocalizedCenterLabelV1(
+                          context,
+                          table.centerLabel.trim(),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 3),
@@ -1559,6 +1563,10 @@ class _CenterPotV1 extends StatelessWidget {
                         ),
                         compact: refined,
                         clueMotion: clueMotion,
+                        reserveLabel: act0RuntimeLocalizedCenterLabelV1(
+                          context,
+                          table.centerLabel.trim(),
+                        ),
                       ),
                     ],
                     _CenterStreetStatusV1(label: streetLabel, compact: refined),
@@ -1682,10 +1690,19 @@ class _CenterSignalAnchorV1 extends StatelessWidget {
     this.clueMotion,
     required this.label,
     required this.compact,
+    this.reserveLabel = '',
   });
 
   final String label;
   final bool compact;
+
+  /// The authored cue of the table. Question and explanation can show
+  /// different wordings of the same cue (the question may show a neutral one),
+  /// and a wording that wraps to a different number of lines moves the whole
+  /// centre column, so the board jumps between question and explanation. The
+  /// chip reserves the taller of the two so the board keeps its place; when
+  /// both wrap alike nothing changes.
+  final String reserveLabel;
 
   /// B5 drives B4's bracket. It shipped always-on, so it carried no state
   /// information and persisted into recheck as a standing pointer.
@@ -1695,6 +1712,40 @@ class _CenterSignalAnchorV1 extends StatelessWidget {
   /// is released instantly \u2014 never faded \u2014 on entering recheck, so no clue is
   /// ever animating during a recognition attempt.
   final Act0SceneAttentionMotionV1? clueMotion;
+
+  TextStyle get _labelStyle => Act0ShellTokensV1.label.copyWith(
+    color: Act0ShellTokensV1.text,
+    fontSize: compact ? 8.8 : 9.6,
+    fontWeight: FontWeight.w900,
+    height: 1.0,
+  );
+
+  /// Height of the taller of the shown and the authored cue, wrapped as the
+  /// chip wraps them. Zero when the shown cue is already the taller one.
+  double _reservedLabelHeight(BuildContext context) {
+    final other = reserveLabel.trim();
+    if (other.isEmpty || other == label) return 0;
+    final base = DefaultTextStyle.of(context);
+    double heightOf(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base.style.merge(_labelStyle)),
+        textDirection: Directionality.of(context),
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        textScaler: MediaQuery.textScalerOf(context),
+        textHeightBehavior:
+            base.textHeightBehavior ??
+            DefaultTextHeightBehavior.maybeOf(context),
+      )..layout(maxWidth: compact ? 80 : 118);
+      final h = painter.height;
+      painter.dispose();
+      return h;
+    }
+
+    final shown = heightOf(label);
+    final authored = heightOf(other);
+    return authored > shown ? authored : 0;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1733,19 +1784,25 @@ class _CenterSignalAnchorV1 extends StatelessWidget {
                       // Compact seats leave a fixed center lane between BB and HJ.
                       // The full two-line label owns that lane; the decorative eye
                       // did not, and was pushing the chip into both seat cards.
-                      constraints: BoxConstraints(maxWidth: compact ? 80 : 118),
-                      child: Text(
-                        label,
-                        key: const Key('act0_shell_wave1b_table_signal_text'),
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.visible,
-                        softWrap: true,
-                        style: Act0ShellTokensV1.label.copyWith(
-                          color: Act0ShellTokensV1.text,
-                          fontSize: compact ? 8.8 : 9.6,
-                          fontWeight: FontWeight.w900,
-                          height: 1.0,
+                      constraints: BoxConstraints(
+                        maxWidth: compact ? 80 : 118,
+                        minHeight: _reservedLabelHeight(context),
+                      ),
+                      child: Align(
+                        widthFactor: 1,
+                        child: Text(
+                          label,
+                          key: const Key('act0_shell_wave1b_table_signal_text'),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.visible,
+                          softWrap: true,
+                          style: Act0ShellTokensV1.label.copyWith(
+                            color: Act0ShellTokensV1.text,
+                            fontSize: compact ? 8.8 : 9.6,
+                            fontWeight: FontWeight.w900,
+                            height: 1.0,
+                          ),
                         ),
                       ),
                     ),
