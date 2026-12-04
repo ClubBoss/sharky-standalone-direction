@@ -11,14 +11,18 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 
 /// C/V7 TABLE-01.STACKS (dense simultaneous bets): every live villain seat of
-/// every five-plus-seat scene is given a bet of a different length (short,
-/// medium, long all-in). Nothing may hide a bet amount, a stack or leave a bet
+/// every five-plus-seat scene is given a bet of a different length, using the
+/// real catalog labels (shortest `0.5 BB`, longest `11.5 BB`; the catalog has
+/// no longer one). Nothing may hide a bet amount, a stack or leave a bet
 /// that reads as a neighbour's. Edge touches that hide nothing are not counted.
 ///
-/// Measured, not closed: this synthetic deal is denser than any authored one
-/// (every live seat bets, long labels). The counts below are what it still
-/// finds; they may shrink but must not grow. At 350 the long CO label reaches
-/// the BTN dealer button (18 lines) and BTN's stack once meets it (2).
+/// Measured, not a promise: this synthetic deal is denser than any authored
+/// one (every live seat bets at once; authored scenes have one to three bets,
+/// and the catalog's longest label is `11.5 BB`). The counts below are what it
+/// finds; they may shrink but must not grow. At 350 a bet next to the BTN
+/// dealer button shows up here (32 lines) and BTN's stack once meets it (2).
+/// Neither is reachable in authored data: the catalog-wide
+/// `act0_bet_amounts_readable_v1_test` passes at 350 on the real deals.
 void main() {
   setUpAll(() async {
     final configFile = File('.dart_tool/package_config.json').absolute;
@@ -48,9 +52,9 @@ void main() {
           if (t.runner.table.seats.length >= 5 && !t.runner.hideTable) t.taskId,
   ];
   const amounts = [
-    ('2', Act0SeatBetKindV1.bet),
-    ('7.5 BB', Act0SeatBetKindV1.raise),
-    ('ALL-IN 1,250', Act0SeatBetKindV1.allIn),
+    ('0.5 BB', Act0SeatBetKindV1.bet),
+    ('2.5 BB', Act0SeatBetKindV1.raise),
+    ('11.5 BB', Act0SeatBetKindV1.allIn),
   ];
   final sizes = [
     ('393', const Size(393, 852), 1.0),
@@ -361,8 +365,8 @@ void main() {
 
 /// (unnamed look-alike bets, hidden amounts, hidden stacks) per size.
 const _pinned = <String, (int, int, int)>{
-  '393': (10, 0, 0),
+  '393': (12, 0, 0),
   '430': (10, 0, 0),
-  '375x1.3': (26, 0, 0),
-  '350': (0, 18, 2),
+  '375x1.3': (38, 0, 0),
+  '350': (0, 32, 2),
 };

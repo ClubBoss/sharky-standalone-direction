@@ -13,7 +13,7 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_shell_state_v1.dart';
 /// 320 is a safety check, not a promise. These scenes stay geometry-bound there:
 /// two causes, found by measuring (see PR #1018): side plates leave the board
 /// less room than its width, and a top-seat chip sits 1-3 px into the board's
-/// first row. The set may shrink but must not grow.
+/// first row. The set may shrink but must not grow; an exception always fails.
 ///
 /// C/V7 TABLE-01.CARDS (readability, not edge touches): across the whole
 /// catalog, question and explanation, nothing painted later (plate, tag,
@@ -233,35 +233,64 @@ void main() {
           });
         }
       }
-      // 320 is not asserted here: 20 scenes stay geometry-bound (see PR).
-      final unexpected = out;
       expect(checkedCards, greaterThan(100));
-      final scenes = {for (final line in unexpected) line.split(' ')[1]};
-      final fresh = scenes.difference(_residual320);
-      expect(fresh, isEmpty, reason: 'new 320 overlaps: $fresh');
-      expect(scenes.length, lessThanOrEqualTo(_residual320.length));
+      // An exception fails the test even in a known scene.
+      final threw = out.where((l) => l.contains(' threw ')).toList();
+      expect(threw, isEmpty, reason: threw.join('\n'));
+      // Each finding is pinned by scene, phase, what covers and which card.
+      final found = {
+        for (final l in out)
+          if (!l.contains(' threw ')) l.substring(l.indexOf(' ') + 1),
+      };
+      File(
+        '/tmp/res320.txt',
+      ).writeAsStringSync((found.toList()..sort()).join('\n'));
+      final fresh = found.difference(_residual320);
+      expect(fresh, isEmpty, reason: 'new 320 overlaps:\n${fresh.join('\n')}');
     }, timeout: const Timeout(Duration(minutes: 10)));
   }
 }
 
+/// scene, phase, what covers, which card. Findings may disappear, not appear.
 const _residual320 = <String>{
-  'button_advantage_button_last',
-  'button_advantage_button_recap',
-  'button_advantage_position_repair_btn_last_postflop',
-  'connected_boards_w5_connected_read_bet',
-  'connected_boards_w5_raise_read_guided',
-  'first_table_guide_shared_cards_repair',
-  'hand_rankings_quads_drill',
-  'showdown_foldout_drill',
-  'showdown_theory',
-  'w10_checkpoint_guardrail_line',
-  'w10_vs_caller_value_heavier',
-  'w11_y5d_two_pot_call',
-  'w4_price_find_bettor',
-  'w4_protection_guided_raise_read',
-  'w4_value_worse_call_seat',
-  'w6_check_line_call',
-  'w6_check_line_fold',
-  'w6_check_raise_read',
-  'what_poker_is_side_pot_eligibility',
+  'button_advantage_button_last Act0LessonPhaseV1.drill plate:bb over symbol of board0',
+  'button_advantage_button_last Act0LessonPhaseV1.review plate:bb over symbol of board0',
+  'button_advantage_button_recap Act0LessonPhaseV1.drill plate:sb over symbol of board0',
+  'button_advantage_button_recap Act0LessonPhaseV1.review plate:sb over symbol of board0',
+  'button_advantage_position_repair_btn_last_postflop Act0LessonPhaseV1.drill plate:bb over symbol of board0',
+  'button_advantage_position_repair_btn_last_postflop Act0LessonPhaseV1.review plate:bb over symbol of board0',
+  'connected_boards_w5_connected_read_bet Act0LessonPhaseV1.drill chip:bb drawn over symbol of board1',
+  'connected_boards_w5_connected_read_bet Act0LessonPhaseV1.review chip:bb drawn over symbol of board1',
+  'connected_boards_w5_raise_read_guided Act0LessonPhaseV1.drill chip:bb drawn over symbol of board1',
+  'connected_boards_w5_raise_read_guided Act0LessonPhaseV1.review chip:bb drawn over symbol of board1',
+  'first_table_guide_shared_cards_repair Act0LessonPhaseV1.drill plate:sb over symbol of board0',
+  'first_table_guide_shared_cards_repair Act0LessonPhaseV1.review plate:sb over symbol of board0',
+  'hand_rankings_quads_drill Act0LessonPhaseV1.drill plate:bb over symbol of board1',
+  'hand_rankings_quads_drill Act0LessonPhaseV1.drill plate:bb over symbol of board2',
+  'showdown_foldout_drill Act0LessonPhaseV1.drill plate:sb over symbol of board0',
+  'showdown_foldout_drill Act0LessonPhaseV1.review plate:sb over symbol of board0',
+  'showdown_theory Act0LessonPhaseV1.drill plate:sb over symbol of board0',
+  'showdown_theory Act0LessonPhaseV1.review plate:sb over symbol of board0',
+  'w10_checkpoint_guardrail_line Act0LessonPhaseV1.drill plate:hj over symbol of board0',
+  'w10_checkpoint_guardrail_line Act0LessonPhaseV1.review plate:hj over symbol of board0',
+  'w10_vs_caller_value_heavier Act0LessonPhaseV1.drill dealer0 over symbol of board0',
+  'w10_vs_caller_value_heavier Act0LessonPhaseV1.drill tags:btn over symbol of board0',
+  'w10_vs_caller_value_heavier Act0LessonPhaseV1.review dealer0 over symbol of board0',
+  'w10_vs_caller_value_heavier Act0LessonPhaseV1.review tags:btn over symbol of board0',
+  'w11_y5d_two_pot_call Act0LessonPhaseV1.drill plate:bb over symbol of board1',
+  'w11_y5d_two_pot_call Act0LessonPhaseV1.review plate:bb over symbol of board1',
+  'w4_price_find_bettor Act0LessonPhaseV1.drill chip:co drawn over symbol of board1',
+  'w4_price_find_bettor Act0LessonPhaseV1.review chip:co drawn over symbol of board1',
+  'w4_protection_guided_raise_read Act0LessonPhaseV1.drill chip:bb drawn over symbol of board1',
+  'w4_protection_guided_raise_read Act0LessonPhaseV1.review chip:bb drawn over symbol of board1',
+  'w4_value_worse_call_seat Act0LessonPhaseV1.drill plate:bb over symbol of board0',
+  'w4_value_worse_call_seat Act0LessonPhaseV1.review plate:bb over symbol of board0',
+  'w6_check_line_call Act0LessonPhaseV1.drill plate:hj over symbol of board0',
+  'w6_check_line_call Act0LessonPhaseV1.review plate:hj over symbol of board0',
+  'w6_check_line_fold Act0LessonPhaseV1.drill plate:hj over symbol of board0',
+  'w6_check_line_fold Act0LessonPhaseV1.review plate:hj over symbol of board0',
+  'w6_check_raise_read Act0LessonPhaseV1.drill chip:bb drawn over symbol of board1',
+  'w6_check_raise_read Act0LessonPhaseV1.review chip:bb drawn over symbol of board1',
+  'what_poker_is_side_pot_eligibility Act0LessonPhaseV1.drill chip:bb drawn over symbol of board1',
+  'what_poker_is_side_pot_eligibility Act0LessonPhaseV1.review chip:bb drawn over symbol of board1',
 };

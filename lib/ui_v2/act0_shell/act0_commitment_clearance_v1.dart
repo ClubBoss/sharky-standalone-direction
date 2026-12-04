@@ -456,6 +456,9 @@ Offset act0BoardCornerClearanceV1({
   required List<Act0CommitmentSeatCardsV1> seatCards,
   required int boardCards,
   required double textScale,
+  // Where the centre column already sits (the repair-callout lane), so the
+  // search starts from the real board, not the unshifted one.
+  Offset baseShift = Offset.zero,
 }) {
   if (boardCards <= 0) return Offset.zero;
   // Constants were measured at 1.3 x text; plates scale with the text.
@@ -494,7 +497,8 @@ Offset act0BoardCornerClearanceV1({
   const cardWidth =
       act0CommitmentBoardCardPitchV1 - act0CommitmentBoardCardGapV1;
   const cardHeight = 42.0;
-  double cornerOverlap(Offset shift) {
+  double cornerOverlap(Offset extra) {
+    final shift = baseShift + extra;
     var worst = 0.0;
     for (var n = 0; n < boardCards; n++) {
       final left =

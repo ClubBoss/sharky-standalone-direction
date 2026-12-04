@@ -210,11 +210,13 @@ void main() {
   }
 }
 
-/// Measured, not closed: this scene's centre column is shorter in the
-/// explanation (the question frame carries more pot/price text), and the column
-/// is centred, so its board drops 4.5 px. A fix means reserving that height in
-/// every table's centre column, which changes the Modern Table layout, so it
-/// stays a reported residual (PR #1018). The exact element was not isolated.
+/// Measured, not closed. Isolated: the centre signal above the street label is
+/// "Decision spot" (one line, 9 px) in the question and "Made hand or draw?"
+/// (two lines, 18 px) in the explanation, so the status cluster grows by 9 px
+/// and the centred column drops the board 4.5 px. Every other element keeps its
+/// height. Fixing it in layout would reserve two lines in every table's centre
+/// column (moves all boards); fixing it in content means shortening the
+/// authored label. Both are outside this change (PR #1018).
 const _knownBoardDrop = <String>{
   'flush_draws_w5_made_hand_vs_flush_draw_transfer',
 };

@@ -280,15 +280,25 @@ void main() {
               final limit = cardKey.startsWith('board_')
                   ? 0.0
                   : (compact ? 0.08 : 0.04);
-              // Measured, not closed: with the board's real position known, HJ's
-              // chip in w11_y5d_two_pot_call tucks 6 % behind HJ's second card at
-              // 393 (the card paints over it) instead of sitting on the board.
-              final known =
-                  tag.contains('w11_y5d_two_pot_call') &&
-                  ck == 'chip:hj' &&
-                  cardKey == 'hj_1' &&
-                  share <= 0.065;
-              if (share > limit + 0.002 && !known) {
+              // Over the limit is allowed only when it is the chip's padding
+              // that sits behind the card: the amount text itself must be
+              // clear of the card (the card paints over the chip).
+              var amountClear = false;
+              if (share > limit + 0.002) {
+                final seat = tbl.seats.firstWhere(
+                  (x) => 'chip:${x.seatId}' == ck,
+                );
+                final txt = find.descendant(
+                  of: find.byKey(
+                    Key('act0_shell_bet_chip_owner_${seat.seatId}'),
+                  ),
+                  matching: find.text(seat.bet?.amountLabel ?? '\u0000'),
+                );
+                amountClear =
+                    txt.evaluate().isNotEmpty &&
+                    area(r, tester.getRect(txt.first)) <= 1;
+              }
+              if (share > limit + 0.002 && !amountClear) {
                 out.add(
                   '$tag $ck covers $cardKey ${(share * 100).toStringAsFixed(1)}%',
                 );

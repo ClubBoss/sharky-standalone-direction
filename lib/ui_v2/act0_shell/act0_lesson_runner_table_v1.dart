@@ -286,6 +286,13 @@ class _Act0TableV1 extends StatelessWidget {
                 else
                   Act0CommitmentSeatCardsV1.none,
             ];
+            final calloutLaneOffset = TableGeometryV1.proceduralCenterOffset(
+              height,
+              lateRouteSignal == null &&
+                  showRepairCallout &&
+                  (table.focusCalloutLabel.isNotEmpty ||
+                      interactiveCalloutLabel.isNotEmpty),
+            );
             // Emergency table only: keep plates off the board cards' corners.
             final boardClearance =
                 integratedPerspectivePrototype && academyFallback
@@ -297,6 +304,7 @@ class _Act0TableV1 extends StatelessWidget {
                     seatCards: emergencySeatCards,
                     boardCards: table.boardCards.length,
                     textScale: MediaQuery.textScalerOf(context).scale(1),
+                    baseShift: calloutLaneOffset,
                   )
                 : Offset.zero;
             final clearedCommitments =
@@ -313,10 +321,7 @@ class _Act0TableV1 extends StatelessWidget {
                     heroCardsShown: table.heroCards.isNotEmpty,
                     boardCards: table.boardCards.length,
                     seatCards: emergencySeatCards,
-                    // Only the emergency table's own board shift: the callout
-                    // lane offset is left out, because the accepted 393/430
-                    // chip placements were calibrated without it.
-                    centreShift: boardClearance,
+                    centreShift: calloutLaneOffset + boardClearance,
                   )
                 : null;
             final commitmentAnchors =
