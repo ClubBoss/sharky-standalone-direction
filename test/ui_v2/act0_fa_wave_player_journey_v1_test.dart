@@ -267,8 +267,10 @@ void main() {
       );
 
       await _tapKey(tester, 'act0_shell_current_mission_cta');
-      Act0LessonRunnerShellV1 currentRunner() => tester
-          .widget<Act0LessonRunnerShellV1>(find.byType(Act0LessonRunnerShellV1));
+      Act0LessonRunnerShellV1 currentRunner() =>
+          tester.widget<Act0LessonRunnerShellV1>(
+            find.byType(Act0LessonRunnerShellV1),
+          );
 
       expect(currentRunner().selectedLessonId, 'verbal_action');
       expect(currentRunner().selectedTaskId, 'live_room_call_first');
@@ -296,7 +298,10 @@ void main() {
 
       // 3. Wrap-up recheck ("One last check" -> Retry) -> graded pass -> completion.
       expect(currentRunner().selectedTaskId, 'live_room_call_first');
-      expect(currentRunner().runner.activeTeachingStep?.title, 'One last check');
+      expect(
+        currentRunner().runner.activeTeachingStep?.title,
+        'One last check',
+      );
       expect(currentRunner().runner.activeTeachingStep?.ctaLabel, 'Retry');
       await _tapKey(tester, 'act0_shell_continue_cta');
       await answerTask('live_room_call_first', correct: true);
@@ -338,7 +343,10 @@ void main() {
         prefs: populatedPrefs,
       );
       await _tapNavTab(tester, 'Practice');
-      expect(find.byKey(const Key('act0_academy_practice_leaf')), findsOneWidget);
+      expect(
+        find.byKey(const Key('act0_academy_practice_leaf')),
+        findsOneWidget,
+      );
 
       // Populated Practice exposes a real enabled Start CTA.
       await _tapKey(tester, 'act0_academy_practice_leaf_start');
@@ -373,7 +381,10 @@ void main() {
 
       // Returns to Practice hub with completion feedback and a clear next action.
       expect(find.byType(Act0LessonRunnerShellV1), findsNothing);
-      expect(find.byKey(const Key('act0_academy_practice_leaf')), findsOneWidget);
+      expect(
+        find.byKey(const Key('act0_academy_practice_leaf')),
+        findsOneWidget,
+      );
       final completionFinder = find.byKey(
         const Key('act0_academy_practice_leaf_completion'),
       );
@@ -465,7 +476,10 @@ void main() {
       // All 12 world emblem assets exist on disk and resolve via the emblem mapper.
       for (var w = 1; w <= 12; w++) {
         final assetPath = act0WorldEmblemAssetForWorldV1(w);
-        expect(assetPath, 'assets/design/sharky/worlds/world_${w.toString().padLeft(2, '0')}.png');
+        expect(
+          assetPath,
+          'assets/design/sharky/worlds/world_${w.toString().padLeft(2, '0')}.png',
+        );
         expect(File(assetPath!).existsSync(), isTrue);
       }
 
@@ -634,7 +648,10 @@ void main() {
       );
       await _tapNavTab(tester, 'Practice');
       // Confirm Practice tab renders and switching back to Learn works cleanly.
-      expect(find.byKey(const Key('act0_academy_practice_leaf')), findsOneWidget);
+      expect(
+        find.byKey(const Key('act0_academy_practice_leaf')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const Key('act0_first_lesson_reminder_yes')),
         findsNothing,
