@@ -8,14 +8,14 @@ repository can show, nothing more. It is not a rights decision.
 
 - Rights are **not confirmed for any file below.** The repository holds no
   licence, receipt, generation log or commercial-use record for any of them.
-- The only provenance statement is the owner's note: the original art is
-  AI-originated (Atlas `ART-03.SOURCE`, `ART-01.RIGHTS`). An owner note records
+- Two kinds of provenance exist and neither is a rights record. (a) The
+  owner's note: the original art is AI-originated (Atlas `ART-03.SOURCE`, `ART-01.RIGHTS`). An owner note records
   provenance; it does not establish rights. The Atlas itself says this is not
   confirmation of commercial rights and not an art GO.
-- R58 lineage is traceable inside the project: it is the project line
-  R35-B / R34 (Atlas handoff record; `805f3264f` "R62-D: polish r58_6max.png rail
+  (b) Project lineage, for R58 only: it is the project line R35-B / R34 (Atlas handoff record; `805f3264f` "R62-D: polish r58_6max.png rail
   via Thin-Plate Spline R34 registration", 2026-11-30). That shows where the
-  file came from in the project, not that commercial use is cleared.
+  file came from in the project, not what tool made the source or that commercial
+  use is cleared. Rows below say "project lineage" only where (b) exists.
 - "Unknown" below means no record was found, not that the right is absent.
   Unknown rights are not counted as confirmed anywhere.
 - First commit is the commit that added the file (`git log --diff-filter=A`),
@@ -44,7 +44,7 @@ repository can show, nothing more. It is not a rights decision.
 
 ## Findings that block a rights statement
 
-1. **No provenance or rights file exists for any asset.** The skin slot README
+1. **No licence, generation-log or rights file exists for any asset** (R58 has project lineage only, see above). The skin slot README
    (`assets/skin_v1/README.md`) already requires "rights and provenance … for
    owner approval"; no delivery has carried them.
 2. **`assets/skin_v1` expression slots are empty.** Only `app_icon.png` is
