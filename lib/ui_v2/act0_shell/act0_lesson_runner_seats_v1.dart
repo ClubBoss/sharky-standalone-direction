@@ -9,6 +9,7 @@ class _SeatNodeV1 extends StatelessWidget {
     required this.emphasized,
     required this.hero,
     required this.selectable,
+    this.answered = false,
     required this.visualState,
     required this.decisionPriceOwnedByTable,
     required this.visualVariant,
@@ -29,6 +30,10 @@ class _SeatNodeV1 extends StatelessWidget {
   final bool emphasized;
   final bool hero;
   final bool selectable;
+
+  /// True once a seat answer exists. Seats that were offered but not picked
+  /// stop wearing the offer (cyan ring, touch glyph); the hit target stays.
+  final bool answered;
   final _SeatVisualStateV1 visualState;
   final bool decisionPriceOwnedByTable;
   final Act0ShellTableVisualVariantV1 visualVariant;
@@ -54,7 +59,17 @@ class _SeatNodeV1 extends StatelessWidget {
     // camera. Cards keep their size and the plate keeps its type and width.
     final double cardPlateGap = compactInformativeColumn ? 1 : 3;
     final double plateVerticalPad = compactInformativeColumn ? 2 : 0;
-    final seatVisualState = visualState;
+    // An offered seat that was not picked and is not the revealed answer no
+    // longer asks to be tapped once the answer exists.
+    final staleOffer =
+        answered &&
+        selectable &&
+        !hero &&
+        visualState == _SeatVisualStateV1.selectable;
+    final offeredLook = selectable && !staleOffer;
+    final seatVisualState = staleOffer
+        ? _SeatVisualStateV1.passive
+        : visualState;
     final markerDisplay = _resolveSeatMarkerDisplayV1(
       context,
       seat: seat,
@@ -65,6 +80,27 @@ class _SeatNodeV1 extends StatelessWidget {
       identityPolicy: identityPolicy,
       positionAndStack: registeredScene,
     );
+    final toActLabel = _localizedSeatRoleLabelV1(
+      context,
+      atomId: 'table_word_to_act',
+      fallback: 'To act',
+    );
+    // Whose turn it is must not rest on the gold ring alone, and the stack
+    // line must stay whole: the tag is an overlay on the plate edge, so it
+    // neither replaces nor shortens the amount and moves nothing.
+    final showsTurnTag =
+        seatVisualState == _SeatVisualStateV1.activeFocus &&
+        !hero &&
+        !(markerDisplay.subLabel ?? '').startsWith(toActLabel);
+    // The hero plate keeps its "You" badge, so a hero answer gets its mark on
+    // the plate corner instead of in the glyph slot.
+    final heroAnswerMark = hero && selectable
+        ? switch (seatVisualState) {
+            _SeatVisualStateV1.wrongSelected => 'wrong',
+            _SeatVisualStateV1.confirmedSelected => 'right',
+            _ => null,
+          }
+        : null;
     final stackLabel = (seat.stackLabel ?? '').trim();
     final showsOpponentStack =
         !hero && stackLabel.isNotEmpty && markerDisplay.subLabel == stackLabel;
@@ -75,7 +111,7 @@ class _SeatNodeV1 extends StatelessWidget {
     final useSlimRefinedSeat = refined && !hero;
     final folded = seat.isFolded;
     final isPassive = seatVisualState == _SeatVisualStateV1.passive;
-    final primaryLabelColor = selectable
+    final primaryLabelColor = offeredLook
         ? Act0ShellTokensV1.info
         : hero
         ? Act0ShellTokensV1.text
@@ -135,11 +171,21 @@ class _SeatNodeV1 extends StatelessWidget {
       refined: refined,
       identityPolicy: identityPolicy,
     );
+    // A Folded seat that can still be chosen keeps its offer readable: the
+    // Folded badge carries the status, so the plate and ring are not dimmed
+    // to the same level as a seat that is only history.
     final occupiedOpacity = !seat.isOccupied
         ? 0.42
         : folded || !seat.isInHand
-        ? 0.58
+        ? (offeredLook && !hero ? 0.8 : 0.58)
         : 1.0;
+    final seatGlyph = _seatGlyphV1(
+      state: seatVisualState,
+      selectable: selectable,
+      offeredLook: offeredLook,
+      answered: answered,
+      occupied: seat.isOccupied,
+    );
     final node = Container(
       key: Key('act0_shell_seat_node_${seat.seatId}'),
       constraints: BoxConstraints(
@@ -312,23 +358,18 @@ class _SeatNodeV1 extends StatelessWidget {
                                   ),
                                 )
                               : Icon(
-                                  selectable
-                                      ? Icons.touch_app_rounded
-                                      : seat.isOccupied
-                                      ? Icons.person_rounded
-                                      : Icons.circle_outlined,
+                                  seatGlyph.icon,
+                                  key: Key(
+                                    'act0_shell_seat_glyph_${seat.seatId}_${seatGlyph.name}',
+                                  ),
                                   size: useSlimRefinedSeat
                                       ? 11
                                       : (refined ? 12 : 13),
                                   color:
-                                      seatVisualState ==
-                                          _SeatVisualStateV1.selectable
-                                      ? Act0ShellTokensV1.info.withValues(
-                                          alpha: 0.56,
-                                        )
-                                      : refined
-                                      ? Act0ShellTokensV1.textDim
-                                      : Act0ShellTokensV1.textMuted,
+                                      seatGlyph.color ??
+                                      (refined
+                                          ? Act0ShellTokensV1.textDim
+                                          : Act0ShellTokensV1.textMuted),
                                 ),
                         ),
                         SizedBox(width: useSlimRefinedSeat ? 4 : 5),
@@ -381,7 +422,7 @@ class _SeatNodeV1 extends StatelessWidget {
                 if (markerDisplay.markers.isNotEmpty)
                   _SeatMarkerPlacementV1(
                     seatId: seat.seatId,
-                    leftSide: seat.seatLabel == 'SB' || seat.seatLabel == 'BB',
+                    leftSide: _seatMarkersOnLeftV1(seat),
                     markers: markerDisplay.markers
                         .where(
                           (m) =>
@@ -394,6 +435,31 @@ class _SeatNodeV1 extends StatelessWidget {
                 if (shouldShowRing)
                   Positioned.fill(
                     child: skin.turnHighlight(seat.seatId, ringColor),
+                  ),
+                if (showsTurnTag)
+                  Positioned(
+                    top: -7,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Center(
+                        child: _SeatTurnTagV1(
+                          seatId: seat.seatId,
+                          label: toActLabel,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (heroAnswerMark != null)
+                  Positioned(
+                    top: -6,
+                    left: -6,
+                    child: IgnorePointer(
+                      child: _HeroAnswerMarkV1(
+                        seatId: seat.seatId,
+                        right: heroAnswerMark == 'right',
+                      ),
+                    ),
                   ),
                 if (seatVisualState != _SeatVisualStateV1.passive)
                   Positioned(
@@ -765,6 +831,128 @@ _SeatMarkerDisplayV1 _resolveSeatMarkerDisplayV1(
   }
 
   return _SeatMarkerDisplayV1(markers: markers);
+}
+
+class _SeatTurnTagV1 extends StatelessWidget {
+  const _SeatTurnTagV1({required this.seatId, required this.label});
+
+  final String seatId;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: Key('act0_shell_seat_turn_tag_$seatId'),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+      decoration: BoxDecoration(
+        color: Act0ShellTokensV1.gold,
+        borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusPill),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1)),
+        ],
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        style: Act0ShellTokensV1.label.copyWith(
+          color: Act0ShellTokensV1.background,
+          fontSize: 7.5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.2,
+          height: 1.0,
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroAnswerMarkV1 extends StatelessWidget {
+  const _HeroAnswerMarkV1({required this.seatId, required this.right});
+
+  final String seatId;
+  final bool right;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: Key(
+        'act0_shell_hero_answer_mark_${seatId}_${right ? 'right' : 'wrong'}',
+      ),
+      width: 16,
+      height: 16,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: right
+            ? Act0ShellTokensV1.successProof
+            : Act0ShellTokensV1.danger,
+        border: Border.all(color: Act0ShellTokensV1.text, width: 1),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Colors.black26, blurRadius: 3, offset: Offset(0, 1)),
+        ],
+      ),
+      child: Icon(
+        right ? Icons.check_rounded : Icons.close_rounded,
+        size: 11,
+        color: Act0ShellTokensV1.text,
+      ),
+    );
+  }
+}
+
+class _SeatGlyphV1 {
+  const _SeatGlyphV1(this.name, this.icon, this.color);
+
+  final String name;
+  final IconData icon;
+  final Color? color;
+}
+
+/// The glyph slot of a plate says what the seat is for, not only what colour
+/// its ring is: offered, picked wrong, picked right, revealed answer.
+_SeatGlyphV1 _seatGlyphV1({
+  required _SeatVisualStateV1 state,
+  required bool selectable,
+  required bool offeredLook,
+  required bool answered,
+  required bool occupied,
+}) {
+  if (selectable) {
+    switch (state) {
+      case _SeatVisualStateV1.wrongSelected:
+        return const _SeatGlyphV1(
+          'wrong',
+          Icons.close_rounded,
+          Act0ShellTokensV1.danger,
+        );
+      case _SeatVisualStateV1.confirmedSelected:
+        return const _SeatGlyphV1(
+          'right',
+          Icons.check_rounded,
+          Act0ShellTokensV1.successProof,
+        );
+      case _SeatVisualStateV1.targetFocus when answered:
+        return const _SeatGlyphV1(
+          'answer',
+          Icons.check_rounded,
+          Act0ShellTokensV1.gold,
+        );
+      default:
+        break;
+    }
+  }
+  if (offeredLook) {
+    return _SeatGlyphV1(
+      'offer',
+      Icons.touch_app_rounded,
+      Act0ShellTokensV1.info.withValues(alpha: 0.9),
+    );
+  }
+  return _SeatGlyphV1(
+    occupied ? 'seat' : 'empty',
+    occupied ? Icons.person_rounded : Icons.circle_outlined,
+    null,
+  );
 }
 
 Color _seatBorderColorV1(_SeatVisualStateV1 state, {required bool refined}) {
@@ -2091,6 +2279,11 @@ class _ActionTrailStepV1State extends State<_ActionTrailStepV1> {
   }
 }
 
+/// Dealer, blind and aggressor markers hang off the plate's left edge for the
+/// blind seats and off its right edge for every other seat.
+bool _seatMarkersOnLeftV1(Act0SeatStateV1 seat) =>
+    seat.seatLabel == 'SB' || seat.seatLabel == 'BB';
+
 class _SeatMarkersV1 extends StatelessWidget {
   const _SeatMarkersV1({required this.seatId, required this.markers});
 
@@ -2191,15 +2384,41 @@ class _MiniCardBackV1 extends StatelessWidget {
   }
 }
 
+/// Seat-name tag size on a blind chip that dropped its stack icon.
+const act0ChipOwnerTagFontSizeV1 = 7.6;
+
 class _BetChipV1 extends StatelessWidget {
-  const _BetChipV1({required this.bet, this.compact = false});
+  const _BetChipV1({
+    required this.bet,
+    this.compact = false,
+    this.ownerLabel,
+    this.ownerInsteadOfIcon = false,
+  });
 
   final Act0SeatBetStateV1 bet;
   final bool compact;
 
+  /// A named blind swaps its stack icon for the owner tag, keeping the chip
+  /// no taller than the unnamed one.
+  final bool ownerInsteadOfIcon;
+
+  /// Set when the chip's position alone could read as a neighbour's bet.
+  final String? ownerLabel;
+
   @override
   Widget build(BuildContext context) {
-    final showLabelPill = !(compact && _isPostedBlindV1(bet));
+    final owner = (ownerLabel ?? '').trim();
+    final showLabelPill =
+        owner.isNotEmpty || !(compact && _isPostedBlindV1(bet));
+    final blind = _isPostedBlindV1(bet);
+    final showIcon = !(ownerInsteadOfIcon && owner.isNotEmpty);
+    // Where the icon's height is free, the seat name is set as large as the
+    // amount beside it rather than at the 5.6 px kind-tag size. An action chip
+    // keeps its kind tag too, so it carries two tags: owner, then kind.
+    final ownerRow = !showIcon && !blind;
+    final tagFontSize = showIcon
+        ? (compact ? 5.6 : 6.1)
+        : act0ChipOwnerTagFontSizeV1;
     final color = switch (bet.kind) {
       Act0SeatBetKindV1.post => Act0ShellTokensV1.gold,
       Act0SeatBetKindV1.call => Act0ShellTokensV1.info,
@@ -2207,6 +2426,28 @@ class _BetChipV1 extends StatelessWidget {
       Act0SeatBetKindV1.raise => Act0ShellTokensV1.primary,
       Act0SeatBetKindV1.allIn => Act0ShellTokensV1.danger,
     };
+    Widget pill(String text, double size, {required bool ownerKey}) =>
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 3 : 4,
+            vertical: 1,
+          ),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusPill),
+          ),
+          child: Text(
+            text,
+            key: ownerKey ? const Key('act0_shell_bet_chip_owner_label') : null,
+            style: TextStyle(
+              color: color,
+              fontSize: size,
+              height: 0.95,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.2,
+            ),
+          ),
+        );
     // B4: a commitment is instrumentation sitting on the cloth, not an app
     // card floating over it. Same engraved carrier as the seat nameplate, so
     // identity and commitment read as one attached family. The frosted-glass
@@ -2227,34 +2468,23 @@ class _BetChipV1 extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _ChipStackIconV1(color: color, compact: compact),
-          SizedBox(height: compact ? 1 : 2),
+          if (showIcon) ...[
+            _ChipStackIconV1(color: color, compact: compact),
+            SizedBox(height: compact ? 1 : 2),
+          ],
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              if (ownerRow) ...[
+                pill(owner, act0ChipOwnerTagFontSizeV1, ownerKey: true),
+                SizedBox(height: compact ? 1 : 2),
+              ],
               if (showLabelPill)
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 3 : 4,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(
-                      Act0ShellTokensV1.radiusPill,
-                    ),
-                  ),
-                  child: Text(
-                    bet.label,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: compact ? 5.6 : 6.1,
-                      height: 0.95,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
+                pill(
+                  ownerRow ? bet.label : _chipPillTextV1(bet, owner),
+                  ownerRow ? (compact ? 5.6 : 6.1) : tagFontSize,
+                  ownerKey: owner.isNotEmpty && !ownerRow,
                 ),
               if (showLabelPill) SizedBox(height: compact ? 1 : 2),
               Text(
@@ -2272,6 +2502,14 @@ class _BetChipV1 extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The chip's tag. With an owner name it reads `HJ Call`; a blind post or a
+/// tag that already is the seat name reads just the seat.
+String _chipPillTextV1(Act0SeatBetStateV1 bet, String owner) {
+  if (owner.isEmpty) return bet.label;
+  final same = bet.label.trim().toUpperCase() == owner.toUpperCase();
+  return _isPostedBlindV1(bet) || same ? owner : '$owner ${bet.label}';
 }
 
 class _ChipStackIconV1 extends StatelessWidget {
