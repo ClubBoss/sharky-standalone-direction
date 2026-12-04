@@ -3739,6 +3739,8 @@ class _Act0ShellPreviewScreenV1State extends State<Act0ShellPreviewScreenV1> {
                                     _acceptRecoveryCallbackV1(callbackEpochV1),
                                 nextAction: dailyHomeAction,
                                 onOpenReview: openReviewQueue,
+                                onOpenLearn: () =>
+                                    _selectShellTabV1(Act0ShellTabV1.learn),
                                 legacy: Act0PlayShellV1(
                                   groups: practiceGroups,
                                   recommendedGroupId:
