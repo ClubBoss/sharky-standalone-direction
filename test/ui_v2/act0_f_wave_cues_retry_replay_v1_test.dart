@@ -17,13 +17,13 @@ Act0LessonTaskV1 _task(String worldId, String taskId) => Act0ShellStateV1.sample
     .expand((lesson) => lesson.taskList)
     .firstWhere((task) => task.taskId == taskId);
 
-Act0LessonCardV1 _lessonOf(String worldId, String taskId) =>
-    Act0ShellStateV1.sample
-        .worldById(worldId)
-        .lessons
-        .firstWhere(
-          (lesson) => lesson.taskList.any((task) => task.taskId == taskId),
-        );
+Act0LessonCardV1 _lessonOf(String worldId, String taskId) => Act0ShellStateV1
+    .sample
+    .worldById(worldId)
+    .lessons
+    .firstWhere(
+      (lesson) => lesson.taskList.any((task) => task.taskId == taskId),
+    );
 
 void _setView(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -65,7 +65,8 @@ Act0ArchivedAttemptV1 _sampleAttempt() {
       ),
       Act0ActionTrailItemV1.note(label: 'Action returns to BB'),
     ],
-    taskLabel: 'If BB holds 7-6 and you bet, which result would make the bet a bluff?',
+    taskLabel:
+        'If BB holds 7-6 and you bet, which result would make the bet a bluff?',
     choiceLabel: 'BB calls with a worse hand',
   )!;
 }
@@ -144,7 +145,10 @@ void main() {
 
   setUpAll(() {
     valueTask = _task('world_4', 'w4_value_purpose');
-    recallStep = _task('world_4', 'w4_purpose_intro').runner.teachingSteps.first;
+    recallStep = _task(
+      'world_4',
+      'w4_purpose_intro',
+    ).runner.teachingSteps.first;
   });
 
   for (final (size, scale) in const [
@@ -179,7 +183,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('MISSED CLUE'), findsOneWidget);
-        final retryCta = find.byKey(const Key('act0_shell_feedback_continue_cta'));
+        final retryCta = find.byKey(
+          const Key('act0_shell_feedback_continue_cta'),
+        );
         expect(retryCta, findsOneWidget);
         expect(retryCta.hitTestable(), findsOneWidget);
         final retryRect = tester.getRect(retryCta);
@@ -257,17 +263,20 @@ void main() {
         expect(tester.getSize(control).height, greaterThanOrEqualTo(44.0));
       }
 
-      // On 375pt at 1.3x, Reset wraps to a second row and must keep gapXs
-      // vertical breathing room below Previous.
+      // On 375pt at 1.3x, Reset must wrap onto a second row below Previous and
+      // keep gapXs (4pt) vertical breathing room between rows.
       final prevRect = tester.getRect(prev);
       final resetRect = tester.getRect(reset);
-      if (resetRect.top >= prevRect.bottom) {
-        expect(
-          resetRect.top - prevRect.bottom,
-          greaterThanOrEqualTo(3.5),
-          reason: 'Wrapped Replay controls must not touch vertically.',
-        );
-      }
+      expect(
+        resetRect.top,
+        greaterThanOrEqualTo(prevRect.bottom),
+        reason: 'Reset must wrap onto a second row at 375pt @1.3x.',
+      );
+      expect(
+        resetRect.top - prevRect.bottom,
+        greaterThanOrEqualTo(3.5),
+        reason: 'Wrapped Replay controls must not touch vertically.',
+      );
 
       await tester.ensureVisible(next);
       await tester.pumpAndSettle();
