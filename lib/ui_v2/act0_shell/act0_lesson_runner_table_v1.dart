@@ -248,7 +248,7 @@ class _Act0TableV1 extends StatelessWidget {
                       .map(Act0ScenePerspectiveV1.canonical.project)
                       .toList()
                 : baseChipSlots;
-            final commitmentAnchors = integratedPerspectivePrototype
+            final ringCommitmentAnchors = integratedPerspectivePrototype
                 ? act0SceneCommitmentAnchorsV1(
                     seatSlots: sceneSeatSlots,
                     establishedRing: projectedChipSlots,
@@ -265,6 +265,45 @@ class _Act0TableV1 extends StatelessWidget {
                             )],
                       ),
                   ];
+            // The fallback table's plates are fixed-size while its felt shrinks
+            // with the phone, so the ring can land a bet under its owner's plate
+            // (the plate is painted later). One pixel-space rule moves only the
+            // colliding commitments; the registered master table, the hybrid
+            // shell and every seat anchor keep their own geometry.
+            final clearedCommitments =
+                integratedPerspectivePrototype && academyFallback
+                ? act0ClearCommitmentAnchorsV1(
+                    anchors: ringCommitmentAnchors,
+                    seatCentres: seatSlots,
+                    heroFlags: [for (final slot in sceneSeatSlots) slot.isHero],
+                    markerOnLeft: [
+                      for (final seat in seats) _seatMarkersOnLeftV1(seat),
+                    ],
+                    table: Size(width, height),
+                    inset: _act0SceneRailWidthV1,
+                    heroCardsShown: table.heroCards.isNotEmpty,
+                    seatCards: [
+                      for (final seat in seats)
+                        if (seat.isHero ||
+                            !seat.isOccupied ||
+                            !seat.isInHand ||
+                            seat.isFolded ||
+                            seat.holeCards.isEmpty)
+                          Act0CommitmentSeatCardsV1.none
+                        else if (seat.cardsVisibleMode ==
+                            Act0CardsVisibleModeV1.faceUp)
+                          Act0CommitmentSeatCardsV1.faceUp
+                        else if (seat.cardsVisibleMode ==
+                            Act0CardsVisibleModeV1.faceDown)
+                          Act0CommitmentSeatCardsV1.faceDown
+                        else
+                          Act0CommitmentSeatCardsV1.none,
+                    ],
+                  )
+                : null;
+            final commitmentAnchors =
+                clearedCommitments?.anchors ?? ringCommitmentAnchors;
+            final ownerLabelled = clearedCommitments?.ownerLabelled ?? const {};
             final activeSeatId = (playbackActiveSeatId ?? '').trim().isNotEmpty
                 ? playbackActiveSeatId
                 : _resolveActiveSeatId(table);
@@ -378,6 +417,9 @@ class _Act0TableV1 extends StatelessWidget {
                       tableWidth: width,
                       tableHeight: height,
                       commitmentAnchors: commitmentAnchors,
+                      ownerLabel: ownerLabelled.contains(seats[slot].seatId)
+                          ? seats[slot].seatLabel
+                          : null,
                       seatSlots: seatSlots,
                       visualVariant: visualVariant,
                     ),
@@ -404,6 +446,9 @@ class _Act0TableV1 extends StatelessWidget {
                       selectable: table.selectableSeatIds.contains(
                         seats[slot].seatId,
                       ),
+                      answered:
+                          selectedSeatFeedbackState !=
+                          _SeatSelectionFeedbackStateV1.none,
                       decisionPriceOwnedByTable: decisionPriceOwnedByTable,
                       visualState: _resolveSeatVisualStateV1(
                         seatId: seats[slot].seatId,
@@ -700,6 +745,16 @@ class _Act0TableV1 extends StatelessWidget {
           ),
         ),
     ];
+    // A chip that sits beside a neighbour's plate names its own seat.
+    final namedChipOwners = act0R58AmbiguousChipSeatsV1(
+      geometry: geometry,
+      seats: seats,
+      chipAnchors: [for (final c in commitments) c.anchor],
+      bets: [
+        for (final seat in seats)
+          active == seat.seatId ? betOverride ?? seat.bet : seat.bet,
+      ],
+    );
     Widget at(
       String key,
       Offset anchor,
@@ -809,6 +864,8 @@ class _Act0TableV1 extends StatelessWidget {
             emphasized: table.highlightedSeatIds.contains(seats[i].seatId),
             hero: seats[i].isHero,
             selectable: table.selectableSeatIds.contains(seats[i].seatId),
+            answered:
+                selectedSeatFeedbackState != _SeatSelectionFeedbackStateV1.none,
             visualState: _resolveSeatVisualStateV1(
               seatId: seats[i].seatId,
               hero: seats[i].isHero,
@@ -845,6 +902,11 @@ class _Act0TableV1 extends StatelessWidget {
                 identityPolicy: identityPolicy,
               ).markers.where((m) => m == _SeatMarkerKindV1.dealer).toList(),
             ),
+            // The puck stays beside its own plate and is moved, by geometry
+            // alone, off the places a chip, card or neighbour's plate can be.
+            logicalOffset:
+                geometry.dealerCenter(i) -
+                geometry.map(geometry.dealerAnchors[i]),
           ),
           _BetChipPlacementV1(
             slot: i,
@@ -856,6 +918,10 @@ class _Act0TableV1 extends StatelessWidget {
             visualVariant: visualVariant,
             animateMotion: animateBetMotion && active == seats[i].seatId,
             betOverride: active == seats[i].seatId ? betOverride : null,
+            ownerLabel: namedChipOwners.contains(seats[i].seatId)
+                ? seats[i].seatLabel
+                : null,
+            ownerInsteadOfIcon: true,
           ),
         ],
         if (table.boardCards.isNotEmpty)
@@ -1790,6 +1856,8 @@ class _BetChipPlacementV1 extends StatelessWidget {
     required this.seatSlots,
     required this.visualVariant,
     required this.animateMotion,
+    this.ownerLabel,
+    this.ownerInsteadOfIcon = false,
     this.betOverride,
   });
 
@@ -1801,6 +1869,12 @@ class _BetChipPlacementV1 extends StatelessWidget {
   final List<Offset> seatSlots;
   final Act0ShellTableVisualVariantV1 visualVariant;
   final bool animateMotion;
+
+  /// Names the owner on the chip when its position alone is ambiguous.
+  final String? ownerLabel;
+
+  /// A named blind drops its stack icon so the tag costs no height.
+  final bool ownerInsteadOfIcon;
 
   /// When non-null, shown instead of seat.bet (used during action trail playback).
   final Act0SeatBetStateV1? betOverride;
@@ -1824,6 +1898,8 @@ class _BetChipPlacementV1 extends StatelessWidget {
       child: TableSkinScopeV1.of(context).chipStack(
         bet: bet,
         compact: visualVariant == Act0ShellTableVisualVariantV1.refinedDev2,
+        ownerLabel: ownerLabel,
+        ownerInsteadOfIcon: ownerInsteadOfIcon,
       ),
     );
     if (!animateMotion || MediaQuery.disableAnimationsOf(context)) {
@@ -1884,6 +1960,7 @@ class _SeatPlacementV1 extends StatelessWidget {
     required this.emphasized,
     required this.hero,
     required this.selectable,
+    this.answered = false,
     required this.visualState,
     required this.decisionPriceOwnedByTable,
     required this.onChooseSeat,
@@ -1908,6 +1985,7 @@ class _SeatPlacementV1 extends StatelessWidget {
   final bool emphasized;
   final bool hero;
   final bool selectable;
+  final bool answered;
   final _SeatVisualStateV1 visualState;
   final bool decisionPriceOwnedByTable;
   final ValueChanged<String>? onChooseSeat;
@@ -1956,6 +2034,7 @@ class _SeatPlacementV1 extends StatelessWidget {
             emphasized: emphasized,
             hero: hero,
             selectable: selectable,
+            answered: answered,
             visualState: visualState,
             decisionPriceOwnedByTable: decisionPriceOwnedByTable,
             visualVariant: visualVariant,
