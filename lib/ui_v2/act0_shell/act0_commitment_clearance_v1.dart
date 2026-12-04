@@ -51,6 +51,21 @@ const double act0CommitmentCentreHalfWidthV1 = 70;
 const double act0CommitmentCentreTopFractionV1 = 0.27;
 const double act0CommitmentCentreBottomFractionV1 = 0.73;
 
+/// The board row is wider than the pills: each card is 30 px wide on a 35 px
+/// pitch, so a river board reaches 85 px either side of the centre. It sits
+/// within 6 px of the felt's centre line whatever the table size (the street
+/// label above it comes and goes), 42 px tall, so the row is reserved 54 px
+/// tall around that line.
+const double act0CommitmentBoardCardPitchV1 = 35;
+const double act0CommitmentBoardCardGapV1 = 5;
+const double act0CommitmentBoardRowHeightV1 = 54;
+
+/// A chip is also moved when this share of its body lies on the board row: a
+/// card that hides under a chip loses its rank and suit. A chip tucked under a
+/// plate is not moved: the plate is painted after the chip, so the stack
+/// amount stays on top.
+const double act0CommitmentBoardCoverShareV1 = 0.05;
+
 /// A chip is moved only when one plate hides at least this share of its amount.
 /// A plate that only grazes a chip leaves the amount readable and is left alone,
 /// so the ring keeps its accepted look wherever it already works.
@@ -111,6 +126,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
   double inset = 0,
   bool heroCardsShown = true,
   List<Act0CommitmentSeatCardsV1>? seatCards,
+  int boardCards = 0,
 }) {
   assert(anchors.length == seatCentres.length);
   assert(anchors.length == heroFlags.length);
@@ -174,6 +190,17 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
     table.width / 2 + act0CommitmentCentreHalfWidthV1,
     table.height * act0CommitmentCentreBottomFractionV1,
   );
+  // The board is laid out in the felt, which sits `inset` inside the rim, so
+  // its centre line is the felt's, not the box's.
+  final boardRow = boardCards <= 0
+      ? Rect.zero
+      : Rect.fromCenter(
+          center: Offset(table.width / 2 - inset, table.height / 2 - inset),
+          width:
+              boardCards * act0CommitmentBoardCardPitchV1 -
+              act0CommitmentBoardCardGapV1,
+          height: act0CommitmentBoardRowHeightV1,
+        );
   // Positions are laid out in the felt box, which sits `inset` inside the rim.
   // A chip may use the rim but must stay on the table.
   final bounds = Rect.fromLTWH(-inset, -inset, table.width, table.height);
@@ -262,7 +289,24 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
     return worst;
   }
 
-  bool hidden(Offset base) => hiddenShare(base) >= act0CommitmentHiddenShareV1;
+  // The share of the chip's body that lies on the dealt board. A chip whose
+  // amount is clear of every plate can still sit on a board card.
+  double boardShare(Offset base) {
+    if (boardCards <= 0) return 0.0;
+    final body = chipAt(base, act0CommitmentChipTypicalV1);
+    final i = body.intersect(boardRow);
+    return i.width > 0 && i.height > 0
+        ? i.width * i.height / (body.width * body.height)
+        : 0.0;
+  }
+
+  // What staying put costs: the share of the amount a plate hides plus the
+  // share of the chip lying on the board.
+  double unreadable(Offset base) => hiddenShare(base) + boardShare(base);
+
+  bool hidden(Offset base) =>
+      hiddenShare(base) >= act0CommitmentHiddenShareV1 ||
+      boardShare(base) >= act0CommitmentBoardCoverShareV1;
 
   final isHidden = [for (final b in bases) hidden(b)];
   // A chip that already reads stays where it is, and the chips that have to
@@ -279,7 +323,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
     if (covered) {
       final chip = act0CommitmentChipMaxV1;
       final own = maxPlates[i];
-      final hard = <Rect>[...maxPlates, centre];
+      final hard = <Rect>[...maxPlates, centre, if (boardCards > 0) boardRow];
       final soft = <Rect>[...strips];
       final towardCentre = own.center.dx < table.width / 2 ? 1.0 : -1.0;
       double reach(double edge, double dir) =>
@@ -361,7 +405,7 @@ Act0ClearedCommitmentsV1 act0ClearCommitmentAnchorsV1({
       // it hides less of the amount than staying does.
       best =
           free ??
-          (least != null && hiddenShare(least) < hiddenShare(base)
+          (least != null && unreadable(least) < unreadable(base)
               ? least
               : base);
       if (free == null || freeAmbiguous) labelled.add(anchors[i].seatId);
