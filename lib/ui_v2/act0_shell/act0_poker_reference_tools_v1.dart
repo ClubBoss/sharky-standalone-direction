@@ -37,10 +37,13 @@ class _Act0PokerReferenceToolsV1State extends State<Act0PokerReferenceToolsV1> {
         switch (tool) {
           case Act0TaskHelpToolV1.potOdds:
             _pot = _call = null;
+            _potRaw = _callRaw = '';
           case Act0TaskHelpToolV1.blindUnits:
             _amount = _chipsPerBlind = null;
+            _amountRaw = _chipsPerBlindRaw = '';
           case Act0TaskHelpToolV1.outs:
             _outs = null;
+            _outsRaw = '';
         }
       });
       return;

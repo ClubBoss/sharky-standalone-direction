@@ -185,6 +185,97 @@ void main() {
             ?.errorText,
         'Enter a whole number from 0 to 47.',
       );
+
+      // Collapse & reopen each calculator: raw text and parsed values both
+      // reset so reopened fields are empty with no stale error, then accept
+      // valid input.
+      await tester.ensureVisible(outsToggle);
+      await tester.tap(outsToggle);
+      await tester.pumpAndSettle();
+      await tester.tap(outsToggle);
+      await tester.pumpAndSettle();
+      final reopenedOuts = tester.widget<TextField>(
+        find.byKey(const Key('act0_tool_outs')),
+      );
+      expect(reopenedOuts.decoration?.errorText, isNull);
+      expect(find.text('60'), findsNothing);
+      await tester.enterText(find.byKey(const Key('act0_tool_outs')), '9');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Next card 19.15%'), findsOneWidget);
+
+      await tester.ensureVisible(blindToggle);
+      await tester.tap(blindToggle);
+      await tester.pumpAndSettle();
+      await tester.tap(blindToggle);
+      await tester.pumpAndSettle();
+      final reopenedRate = tester.widget<TextField>(
+        find.byKey(const Key('act0_tool_blind_rate')),
+      );
+      expect(reopenedRate.decoration?.errorText, isNull);
+      await tester.enterText(
+        find.byKey(const Key('act0_tool_blind_amount')),
+        '3',
+      );
+      await tester.enterText(
+        find.byKey(const Key('act0_tool_blind_rate')),
+        '100',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('300.00 chips'), findsOneWidget);
+
+      final potToggle = find.text('Price Bar and pot odds');
+      await tester.ensureVisible(potToggle);
+      await tester.ensureVisible(potToggle);
+      await tester.pumpAndSettle();
+      await tester.tap(potToggle);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(potToggle);
+      await tester.pumpAndSettle();
+      await tester.tap(potToggle);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('act0_tool_pot')))
+            .decoration
+            ?.errorText,
+        isNull,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('act0_tool_call')))
+            .decoration
+            ?.errorText,
+        isNull,
+      );
+      await tester.enterText(find.byKey(const Key('act0_tool_pot')), '-3');
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('act0_tool_pot')))
+            .decoration
+            ?.errorText,
+        'Enter a positive pot amount.',
+      );
+      await tester.ensureVisible(potToggle);
+      await tester.pumpAndSettle();
+      await tester.tap(potToggle);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(potToggle);
+      await tester.pumpAndSettle();
+      await tester.tap(potToggle);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('act0_tool_pot')))
+            .decoration
+            ?.errorText,
+        isNull,
+      );
+      expect(find.text('-3'), findsNothing);
+      await tester.enterText(find.byKey(const Key('act0_tool_pot')), '12');
+      await tester.enterText(find.byKey(const Key('act0_tool_call')), '4');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('25.00%'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -261,7 +352,10 @@ void main() {
       await tester.tap(find.text('Import hand'));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextField>(find.byType(TextField).last).decoration?.errorText,
+        tester
+            .widget<TextField>(find.byType(TextField).last)
+            .decoration
+            ?.errorText,
         contains('Unsupported format'),
       );
       expect(tester.takeException(), isNull);
@@ -269,8 +363,9 @@ void main() {
   );
 
   testWidgets(
-    'RESULT-01.FIRST-REMINDER & SYS-05.TOUCH-TARGETS 375 @1.3x: Settings '
-    'reminder toggle and time picker rows stay >=44pt and tappable',
+    'SYS-05.TOUCH-TARGETS 375 @1.3x: Settings reminder toggle and time picker '
+    'rows stay >=44pt and tappable (related UI check; does not close '
+    'RESULT-01.FIRST-REMINDER)',
     (tester) async {
       _setView(tester, compact);
       var toggled = false;
