@@ -203,85 +203,100 @@ void main() {
   testWidgets(
     '320 pt payout controls, error and corrected Save stay above keyboard',
     (t) async {
-      t.view.physicalSize = const Size(320, 568);
-      t.view.devicePixelRatio = 1;
-      t.platformDispatcher.textScaleFactorTestValue = 1.3;
-      addTearDown(t.view.reset);
-      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-      final previousHand = manual();
-      Act0ImportedHandV1? saved;
-      await t.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(splashFactory: InkRipple.splashFactory),
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () async {
-                  saved = await Navigator.of(context).push<Act0ImportedHandV1>(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          Act0ManualHandScreenV1(previous: previousHand),
-                    ),
-                  );
-                },
-                child: const Text('Edit saved hand'),
+      var phase = 'open-and-advance';
+      try {
+        t.view.physicalSize = const Size(320, 568);
+        t.view.devicePixelRatio = 1;
+        t.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(t.view.reset);
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        final previousHand = manual();
+        Act0ImportedHandV1? saved;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(splashFactory: InkRipple.splashFactory),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () async {
+                    saved = await Navigator.of(context)
+                        .push<Act0ImportedHandV1>(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                Act0ManualHandScreenV1(previous: previousHand),
+                          ),
+                        );
+                  },
+                  child: const Text('Edit saved hand'),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await t.tap(find.text('Edit saved hand'));
-      await t.pumpAndSettle();
-      final primary = find.byKey(const Key('act0_manual_hand_primary_action'));
-      for (var i = 0; i < 3; i++) {
-        expect(
-          find.descendant(of: primary, matching: find.text('Next')),
-          findsOneWidget,
         );
+        await t.tap(find.text('Edit saved hand'));
+        await t.pumpAndSettle();
+        final primary = find.byKey(
+          const Key('act0_manual_hand_primary_action'),
+        );
+        for (var i = 0; i < 3; i++) {
+          expect(
+            find.descendant(of: primary, matching: find.text('Next')),
+            findsOneWidget,
+          );
+          await t.tap(primary);
+          await t.pumpAndSettle();
+        }
+        phase = 'focus-rake';
+        final rake = find.byKey(const ValueKey('Rake'));
+        final formScroll = find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+
+        await t.scrollUntilVisible(rake, 120, scrollable: formScroll);
+        await t.enterText(rake, '1');
+        t.view.viewInsets = const FakeViewPadding(bottom: 220);
+        await t.pumpAndSettle();
+        final previous = find.widgetWithText(TextButton, 'Previous');
+        final error = find.byKey(const Key('act0_manual_hand_error'));
+        void expectAboveKeyboard(Finder control) {
+          expect(control.hitTestable(), findsOneWidget);
+          expect(t.getTopLeft(control).dy, greaterThanOrEqualTo(0));
+          expect(t.getBottomRight(control).dy, lessThanOrEqualTo(348.01));
+        }
+
+        phase = 'keyboard-layout';
+        expect(t.takeException(), isNull);
+        expectAboveKeyboard(primary);
+        expectAboveKeyboard(previous);
+        phase = 'validation';
         await t.tap(primary);
         await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        expect(saved, isNull);
+        expect(error, findsOneWidget);
+        expect(t.getTopLeft(error).dy, greaterThanOrEqualTo(0));
+        expect(t.getBottomRight(error).dy, lessThanOrEqualTo(348.01));
+        expect(find.textContaining('Payouts plus rake'), findsOneWidget);
+        expectAboveKeyboard(primary);
+        phase = 'correct-and-save';
+        await t.scrollUntilVisible(rake, 90, scrollable: formScroll);
+        await t.enterText(rake, '0');
+        await t.pumpAndSettle();
+        await t.tap(primary);
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        expect(saved?.sourceKey, previousHand.sourceKey);
+        expect(saved?.actions, previousHand.actions);
+        expect(saved?.payouts, previousHand.payouts);
+      } catch (error) {
+        // CI retains a bounded sample of Flutter failure lines for large jobs.
+        final detail = error.toString().trim().split('\n').take(3).join(' ');
+        debugPrint('Manual 320 pt ($phase): $detail [E]');
+        rethrow;
       }
-      final rake = find.byKey(const ValueKey('Rake'));
-      final formScroll = find
-          .descendant(
-            of: find.byType(ListView),
-            matching: find.byType(Scrollable),
-          )
-          .first;
-
-      await t.scrollUntilVisible(rake, 120, scrollable: formScroll);
-      await t.enterText(rake, '1');
-      t.view.viewInsets = const FakeViewPadding(bottom: 220);
-      await t.pumpAndSettle();
-      final previous = find.widgetWithText(TextButton, 'Previous');
-      final error = find.byKey(const Key('act0_manual_hand_error'));
-      void expectAboveKeyboard(Finder control) {
-        expect(control.hitTestable(), findsOneWidget);
-        expect(t.getTopLeft(control).dy, greaterThanOrEqualTo(0));
-        expect(t.getBottomRight(control).dy, lessThanOrEqualTo(348.01));
-      }
-
-      expect(t.takeException(), isNull);
-      expectAboveKeyboard(primary);
-      expectAboveKeyboard(previous);
-      await t.tap(primary);
-      await t.pumpAndSettle();
-      expect(t.takeException(), isNull);
-      expect(saved, isNull);
-      expect(error, findsOneWidget);
-      expect(t.getTopLeft(error).dy, greaterThanOrEqualTo(0));
-      expect(t.getBottomRight(error).dy, lessThanOrEqualTo(348.01));
-      expect(find.textContaining('Payouts plus rake'), findsOneWidget);
-      expectAboveKeyboard(primary);
-      await t.scrollUntilVisible(rake, 90, scrollable: formScroll);
-      await t.enterText(rake, '0');
-      await t.pumpAndSettle();
-      await t.tap(primary);
-      await t.pumpAndSettle();
-      expect(t.takeException(), isNull);
-      expect(saved?.sourceKey, previousHand.sourceKey);
-      expect(saved?.actions, previousHand.actions);
-      expect(saved?.payouts, previousHand.payouts);
     },
     variant: const TargetPlatformVariant({TargetPlatform.iOS}),
   );
