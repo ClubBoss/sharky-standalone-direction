@@ -85,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           flutter pub get
-          flutter build web --debug
+          flutter build web --debug --minify-js
 
       - name: Checkout Wave A baseline for matched-state evidence
         if: github.event_name == 'pull_request' && env.SHARKY_PR_VISUAL_EVIDENCE == '1'
