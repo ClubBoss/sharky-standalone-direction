@@ -175,8 +175,9 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 400));
           await tester.pump(const Duration(milliseconds: 2500));
-          tester.takeException();
+          final thrown = tester.takeException();
           final tag = '$label $id $name';
+          if (thrown != null) out.add('$tag threw $thrown');
 
           // Source state -> drawn cards (rank, suit, owner).
           final cards = <String, Rect>{};

@@ -270,6 +270,35 @@ class _Act0TableV1 extends StatelessWidget {
             // (the plate is painted later). One pixel-space rule moves only the
             // colliding commitments; the registered master table, the hybrid
             // shell and every seat anchor keep their own geometry.
+            final emergencySeatCards = <Act0CommitmentSeatCardsV1>[
+              for (final seat in seats)
+                if (seat.isHero ||
+                    !seat.isOccupied ||
+                    !seat.isInHand ||
+                    seat.isFolded ||
+                    seat.holeCards.isEmpty)
+                  Act0CommitmentSeatCardsV1.none
+                else if (seat.cardsVisibleMode == Act0CardsVisibleModeV1.faceUp)
+                  Act0CommitmentSeatCardsV1.faceUp
+                else if (seat.cardsVisibleMode ==
+                    Act0CardsVisibleModeV1.faceDown)
+                  Act0CommitmentSeatCardsV1.faceDown
+                else
+                  Act0CommitmentSeatCardsV1.none,
+            ];
+            // Emergency table only: keep plates off the board cards' corners.
+            final boardClearance =
+                integratedPerspectivePrototype && academyFallback
+                ? act0BoardCornerClearanceV1(
+                    table: Size(width, height),
+                    inset: _act0SceneRailWidthV1,
+                    seatCentres: seatSlots,
+                    heroFlags: [for (final slot in sceneSeatSlots) slot.isHero],
+                    seatCards: emergencySeatCards,
+                    boardCards: table.boardCards.length,
+                    textScale: MediaQuery.textScalerOf(context).scale(1),
+                  )
+                : Offset.zero;
             final clearedCommitments =
                 integratedPerspectivePrototype && academyFallback
                 ? act0ClearCommitmentAnchorsV1(
@@ -283,23 +312,7 @@ class _Act0TableV1 extends StatelessWidget {
                     inset: _act0SceneRailWidthV1,
                     heroCardsShown: table.heroCards.isNotEmpty,
                     boardCards: table.boardCards.length,
-                    seatCards: [
-                      for (final seat in seats)
-                        if (seat.isHero ||
-                            !seat.isOccupied ||
-                            !seat.isInHand ||
-                            seat.isFolded ||
-                            seat.holeCards.isEmpty)
-                          Act0CommitmentSeatCardsV1.none
-                        else if (seat.cardsVisibleMode ==
-                            Act0CardsVisibleModeV1.faceUp)
-                          Act0CommitmentSeatCardsV1.faceUp
-                        else if (seat.cardsVisibleMode ==
-                            Act0CardsVisibleModeV1.faceDown)
-                          Act0CommitmentSeatCardsV1.faceDown
-                        else
-                          Act0CommitmentSeatCardsV1.none,
-                    ],
+                    seatCards: emergencySeatCards,
                   )
                 : null;
             final commitmentAnchors =
@@ -355,10 +368,12 @@ class _Act0TableV1 extends StatelessWidget {
                     child: Transform.translate(
                       // The callout owns the upper-center teaching lane; keep
                       // the context/street stack in its reserved middle lane.
-                      offset: TableGeometryV1.proceduralCenterOffset(
-                        height,
-                        hasRepairCallout,
-                      ),
+                      offset:
+                          TableGeometryV1.proceduralCenterOffset(
+                            height,
+                            hasRepairCallout,
+                          ) +
+                          boardClearance,
                       child: _CenterPotV1(
                         clueMotion: sceneMotion,
                         table: table,
