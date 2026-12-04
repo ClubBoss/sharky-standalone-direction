@@ -509,7 +509,9 @@ class _SeatNodeV1 extends StatelessWidget {
       stack: stackLabel,
       toAct: active || seatVisualState == _SeatVisualStateV1.activeFocus,
       target: answered && seatVisualState == _SeatVisualStateV1.targetFocus,
-      choosable: offeredLook,
+      // Once the answer exists no seat can be chosen any more, not even the
+      // one that was picked.
+      choosable: offeredLook && !answered,
       includeName: onTap == null,
       result: switch (seatVisualState) {
         _SeatVisualStateV1.wrongSelected => 'incorrect choice',
@@ -528,9 +530,10 @@ class _SeatNodeV1 extends StatelessWidget {
           seatVisualState == _SeatVisualStateV1.wrongSelected ||
           seatVisualState == _SeatVisualStateV1.confirmedSelected,
       label: identityPolicy == Act0TableIdentityPolicyV1.learnerOnly
-          ? 'Select $seatName'
-          : 'Select ${seat.seatLabel}',
+          ? (answered ? seatName : 'Select $seatName')
+          : (answered ? seat.seatLabel : 'Select ${seat.seatLabel}'),
       onTap: activate,
+      enabled: !answered,
       child: node,
     );
   }
@@ -544,7 +547,12 @@ class _SeatAnswerButtonV1 extends StatefulWidget {
     required this.onTap,
     required this.child,
     this.summary = '',
+    this.enabled = true,
   });
+
+  /// False once the answer exists: the 44 pt hit area keeps its place, but it
+  /// stops being a button for assistive technology and takes no focus or tap.
+  final bool enabled;
 
   final String summary;
   final String seatId;
@@ -579,14 +587,15 @@ class _SeatAnswerButtonV1State extends State<_SeatAnswerButtonV1> {
       key: Key('act0_shell_seat_button_${widget.seatId}'),
       container: true,
       explicitChildNodes: true,
-      button: true,
-      focusable: true,
-      focused: _focused,
+      button: widget.enabled,
+      focusable: widget.enabled,
+      focused: widget.enabled && _focused,
       selected: widget.selected,
       label: widget.label,
       value: widget.summary.isEmpty ? null : widget.summary,
-      onTap: widget.onTap,
+      onTap: widget.enabled ? widget.onTap : null,
       child: FocusableActionDetector(
+        enabled: widget.enabled,
         includeFocusSemantics: false,
         onFocusChange: (focused) => setState(() => _focused = focused),
         onShowFocusHighlight: (show) =>
@@ -603,7 +612,7 @@ class _SeatAnswerButtonV1State extends State<_SeatAnswerButtonV1> {
           excludeFromSemantics: true,
           key: Key('act0_shell_seat_tap_${widget.seatId}'),
           behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
+          onTap: widget.enabled ? widget.onTap : null,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             child: target,
