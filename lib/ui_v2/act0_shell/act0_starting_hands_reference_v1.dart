@@ -90,9 +90,10 @@ class _Act0StartingHandsReferenceV1State
                 color: Act0SkinTokensV1.muted,
               ),
             ),
-            if (widget.taskSeat == null)
+            if (widget.taskSeat == null) ...[
               Wrap(
                 spacing: Act0SkinTokensV1.gapSm,
+                runSpacing: Act0SkinTokensV1.gapXs,
                 children: [
                   for (final seat in Act0ChartSeatV1.values)
                     Act0SkinChipV1(
@@ -106,6 +107,8 @@ class _Act0StartingHandsReferenceV1State
                     ),
                 ],
               ),
+              const SizedBox(height: Act0SkinTokensV1.gapSm),
+            ],
             Flexible(
               child: ListView(
                 shrinkWrap: true,
@@ -181,7 +184,10 @@ class _Act0StartingHandsReferenceV1State
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Table(
-                          defaultColumnWidth: const FixedColumnWidth(54),
+                          defaultColumnWidth: FixedColumnWidth(
+                            (54 * MediaQuery.textScalerOf(context).scale(1.0))
+                                .clamp(54.0, 76.0),
+                          ),
                           children: [
                             for (var row = 0; row < ranks.length; row++)
                               TableRow(

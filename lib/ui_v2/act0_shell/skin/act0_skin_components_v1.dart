@@ -170,11 +170,24 @@ class Act0SkinChipV1 extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: selected ? fg : _T.academyLine.withValues(alpha: 0.45),
+          width: selected ? 1.5 : 1,
+        ),
       ),
-      child: Text(
-        label,
-        semanticsLabel: semanticLabel,
-        style: _T.tag.copyWith(color: fg),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (selected) ...[
+            Icon(Icons.check_rounded, size: 12, color: fg),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            semanticsLabel: semanticLabel,
+            style: _T.tag.copyWith(color: fg),
+          ),
+        ],
       ),
     );
     if (onPressed == null) return chip;

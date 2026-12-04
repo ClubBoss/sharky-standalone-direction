@@ -4806,9 +4806,14 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           : isReview
           ? switch (runner.reviewQuality) {
               Act0FeedbackQualityV1.wrong =>
-                isRu
-                    ? '\u041F\u0420\u041E\u041F\u0423\u0429\u0415\u041D\u041D\u0410\u042F \u041F\u041E\u0414\u0421\u041A\u0410\u0417\u041A\u0410'
-                    : 'MISSED CLUE',
+                widget.onTryAnotherExample != null ||
+                        widget.feedbackForwardCtaLabel == 'Continue lesson'
+                    ? (isRu
+                          ? '\u041F\u041E\u0412\u0422\u041E\u0420\u041D\u0410\u042F \u041E\u0428\u0418\u0411\u041A\u0410 \u00B7 \u0412 \u0420\u0410\u0417\u0411\u041E\u0420'
+                          : 'STILL MISSED · SAVED FOR REVIEW')
+                    : (isRu
+                          ? '\u041F\u0420\u041E\u041F\u0423\u0429\u0415\u041D\u041D\u0410\u042F \u041F\u041E\u0414\u0421\u041A\u0410\u0417\u041A\u0410'
+                          : 'MISSED CLUE'),
               Act0FeedbackQualityV1.suboptimal =>
                 isRu
                     ? '\u0420\u0410\u0417\u0411\u0415\u0420\u0401\u041C \u041F\u041E\u0414\u0421\u041A\u0410\u0417\u041A\u0423'

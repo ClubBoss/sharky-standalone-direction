@@ -268,6 +268,22 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
                 ),
                 const SizedBox(width: 7),
               ],
+              if (feedbackGrade case final grade?) ...[
+                Icon(
+                  switch (grade) {
+                    Act0SkinFeedbackGradeV1.wrong => Icons.close_rounded,
+                    Act0SkinFeedbackGradeV1.correct =>
+                      Icons.check_circle_outline_rounded,
+                    Act0SkinFeedbackGradeV1.repaired => Icons.verified_rounded,
+                    Act0SkinFeedbackGradeV1.assisted =>
+                      Icons.lightbulb_outline_rounded,
+                  },
+                  key: const Key('act0_learning_scene_v3_grade_icon'),
+                  size: showSpokenSurface ? 12.5 : 13.5,
+                  color: grade.tone,
+                ),
+                const SizedBox(width: 4),
+              ],
               Expanded(
                 child: eyebrow.isEmpty
                     ? const SizedBox.shrink()
