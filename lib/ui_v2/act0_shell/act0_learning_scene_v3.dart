@@ -152,6 +152,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
     this.academyComposition = false,
     this.focusLabel,
     this.progressLabel,
+    this.scrollResetKey,
   });
 
   final Act0LearningScenePhaseV3 phase;
@@ -177,6 +178,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
   final bool academyComposition;
   final String? focusLabel;
   final String? progressLabel;
+  final String? scrollResetKey;
 
   @override
   Widget build(BuildContext context) {
@@ -325,9 +327,9 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
         ] else
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: scaler.scale(54)),
-            child: SingleChildScrollView(
-              key: const Key('act0_learning_scene_v3_prompt_scroll'),
-              primary: false,
+            child: Act0ResettableSingleChildScrollViewV1(
+              scrollKey: const Key('act0_learning_scene_v3_prompt_scroll'),
+              resetIdentity: scrollResetKey,
               child: prompt,
             ),
           ),
@@ -363,12 +365,13 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: SingleChildScrollView(
-                          key: Key(
+                        child: Act0ResettableSingleChildScrollViewV1(
+                          scrollKey: Key(
                             scrollSupport
                                 ? 'act0_learning_scene_v3_model_support_scroll'
                                 : 'act0_learning_scene_v3_theory_support_scroll',
                           ),
+                          resetIdentity: scrollResetKey,
                           physics: const ClampingScrollPhysics(),
                           child: Text(
                             support,
@@ -520,6 +523,65 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
               ),
         child: guideBody,
       ),
+    );
+  }
+}
+
+/// Keeps scroll position across ordinary redraws and resets to 0.0 only when
+/// [resetIdentity] changes (e.g., advancing to a new theory page or task).
+class Act0ResettableSingleChildScrollViewV1 extends StatefulWidget {
+  const Act0ResettableSingleChildScrollViewV1({
+    super.key,
+    required this.scrollKey,
+    required this.child,
+    this.resetIdentity,
+    this.physics,
+    this.reverse = false,
+  });
+
+  final Key scrollKey;
+  final Widget child;
+  final String? resetIdentity;
+  final ScrollPhysics? physics;
+  final bool reverse;
+
+  @override
+  State<Act0ResettableSingleChildScrollViewV1> createState() =>
+      _Act0ResettableSingleChildScrollViewV1State();
+}
+
+class _Act0ResettableSingleChildScrollViewV1State
+    extends State<Act0ResettableSingleChildScrollViewV1> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void didUpdateWidget(
+    covariant Act0ResettableSingleChildScrollViewV1 oldWidget,
+  ) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resetIdentity != widget.resetIdentity &&
+        widget.resetIdentity != null &&
+        _controller.hasClients &&
+        _controller.offset != 0.0) {
+      _controller.jumpTo(0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: widget.scrollKey,
+      controller: _controller,
+      primary: false,
+      reverse: widget.reverse,
+      physics: widget.physics,
+      child: widget.child,
     );
   }
 }

@@ -681,7 +681,23 @@ class Act0SkinDarkAreaV1 extends StatelessWidget {
             ),
         inputDecorationTheme: InputDecorationTheme(
           labelStyle: _T.secondary.copyWith(color: _T.academyMuted),
+          floatingLabelStyle: _T.secondary.copyWith(
+            color: _T.academyAccentSoft,
+          ),
           helperStyle: _T.secondary.copyWith(color: _T.academyMuted),
+          errorStyle: _T.secondary.copyWith(color: _T.bad),
+          enabledBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: _T.academyLine, width: 1.5),
+          ),
+          focusedBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: _T.accent, width: 2.0),
+          ),
+          errorBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: _T.bad, width: 1.5),
+          ),
+          focusedErrorBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: _T.bad, width: 2.0),
+          ),
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
