@@ -479,11 +479,25 @@ class _SeatNodeV1 extends StatelessWidget {
         ),
       ),
     );
+    // One spoken line per seat: who, stack, position marks, status, and
+    // whether it is the seat to act or the seat to choose. The drawn plate
+    // carries the same facts in pieces (name, stack, tag, ring).
+    final summary = act0SeatSemanticSummaryV1(
+      name: identityPolicy == Act0TableIdentityPolicyV1.learnerOnly
+          ? seatName
+          : seat.seatLabel,
+      seat: seat,
+      stack: stackLabel,
+      toAct: active || seatVisualState == _SeatVisualStateV1.activeFocus,
+      target: seatVisualState == _SeatVisualStateV1.targetFocus,
+      choosable: offeredLook,
+    );
     final activate = onTap;
     if (activate == null) {
-      return node;
+      return Semantics(container: true, label: summary, child: node);
     }
     return _SeatAnswerButtonV1(
+      summary: summary,
       seatId: seat.seatId,
       selected:
           seatVisualState == _SeatVisualStateV1.wrongSelected ||
@@ -504,8 +518,10 @@ class _SeatAnswerButtonV1 extends StatefulWidget {
     required this.label,
     required this.onTap,
     required this.child,
+    this.summary = '',
   });
 
+  final String summary;
   final String seatId;
   final bool selected;
   final String label;
@@ -543,6 +559,7 @@ class _SeatAnswerButtonV1State extends State<_SeatAnswerButtonV1> {
       focused: _focused,
       selected: widget.selected,
       label: widget.label,
+      value: widget.summary.isEmpty ? null : widget.summary,
       onTap: widget.onTap,
       child: FocusableActionDetector(
         includeFocusSemantics: false,
@@ -2987,4 +3004,30 @@ String _displaySuit(String suit) {
     default:
       return suit.toUpperCase();
   }
+}
+
+/// Spoken summary of a seat plate (screen readers): name, stack, position
+/// marks, status and whose turn / which seat to choose it is.
+@visibleForTesting
+String act0SeatSemanticSummaryV1({
+  required String name,
+  required Act0SeatStateV1 seat,
+  required String stack,
+  bool toAct = false,
+  bool target = false,
+  bool choosable = false,
+}) {
+  final parts = <String>[
+    name,
+    if (stack.isNotEmpty) 'stack $stack',
+    if (seat.isDealerButton) 'dealer button',
+    if (seat.isSmallBlind) 'small blind',
+    if (seat.isBigBlind) 'big blind',
+    if (seat.isLastAggressor) 'last aggressor',
+    if (seat.isFolded) 'folded',
+    if (toAct) 'to act',
+    if (target) 'seat to find',
+    if (choosable) 'can be chosen',
+  ];
+  return parts.join(', ');
 }
