@@ -31,7 +31,17 @@ abstract interface class TableSkinV1 {
     required VoidCallback onTap,
   });
   Widget cardBack();
-  Widget chipStack({required Act0SeatBetStateV1 bet, required bool compact});
+
+  /// [ownerLabel] names the seat that owns the bet when its position alone
+  /// would read as a neighbour's; it replaces the hidden blind label.
+  /// [ownerInsteadOfIcon] lets a named blind drop its stack icon for the tag,
+  /// so a seat name fits where the chip has no room to grow.
+  Widget chipStack({
+    required Act0SeatBetStateV1 bet,
+    required bool compact,
+    String? ownerLabel,
+    bool ownerInsteadOfIcon = false,
+  });
   Widget potLabel({
     required Key key,
     required Key legacyKey,
@@ -301,8 +311,17 @@ class ModernTableSkinV1 implements TableSkinV1 {
   Widget cardBack() => const _MiniCardBackV1();
 
   @override
-  Widget chipStack({required Act0SeatBetStateV1 bet, required bool compact}) =>
-      _BetChipV1(bet: bet, compact: compact);
+  Widget chipStack({
+    required Act0SeatBetStateV1 bet,
+    required bool compact,
+    String? ownerLabel,
+    bool ownerInsteadOfIcon = false,
+  }) => _BetChipV1(
+    bet: bet,
+    compact: compact,
+    ownerLabel: ownerLabel,
+    ownerInsteadOfIcon: ownerInsteadOfIcon,
+  );
 
   @override
   Widget potLabel({
