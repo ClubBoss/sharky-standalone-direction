@@ -121,7 +121,7 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 400));
           await tester.pump(const Duration(milliseconds: 2500));
-          tester.takeException();
+          expect(tester.takeException(), isNull, reason: '$w $id frame $i');
           final mode =
               find
                   .byKey(const Key('act0_f7_dealer_anchor_utg'))
