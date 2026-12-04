@@ -85,6 +85,11 @@ class _Act0PokerReferenceToolsV1State extends State<Act0PokerReferenceToolsV1> {
   double? _amount;
   double? _chipsPerBlind;
   int? _outs;
+  String _potRaw = '';
+  String _callRaw = '';
+  String _amountRaw = '';
+  String _chipsPerBlindRaw = '';
+  String _outsRaw = '';
   bool _toChips = true;
   late bool _fromFlop = widget.initialFromFlop;
 
@@ -102,10 +107,17 @@ class _Act0PokerReferenceToolsV1State extends State<Act0PokerReferenceToolsV1> {
     String label,
     ValueChanged<String> onChanged, {
     bool integer = false,
+    String? errorText,
+    TextInputAction textInputAction = TextInputAction.next,
   }) => TextField(
     key: Key(key),
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(
+      labelText: label,
+      errorText: errorText,
+      errorMaxLines: 2,
+    ),
     keyboardType: TextInputType.numberWithOptions(decimal: !integer),
+    textInputAction: textInputAction,
     onChanged: (value) => setState(() => onChanged(value.trim())),
   );
 
@@ -149,12 +161,29 @@ class _Act0PokerReferenceToolsV1State extends State<Act0PokerReferenceToolsV1> {
               _input(
                 'act0_tool_pot',
                 'Contestable pot before your call',
-                (v) => _pot = double.tryParse(v),
+                (v) {
+                  _potRaw = v;
+                  _pot = double.tryParse(v);
+                },
+                errorText:
+                    _potRaw.isNotEmpty &&
+                        (_pot == null || !_pot!.isFinite || _pot! <= 0)
+                    ? 'Enter a positive pot amount.'
+                    : null,
               ),
               _input(
                 'act0_tool_call',
                 'Call you can pay',
-                (v) => _call = double.tryParse(v),
+                (v) {
+                  _callRaw = v;
+                  _call = double.tryParse(v);
+                },
+                errorText:
+                    _callRaw.isNotEmpty &&
+                        (_call == null || !_call!.isFinite || _call! < 0)
+                    ? 'Enter zero or a positive call amount.'
+                    : null,
+                textInputAction: TextInputAction.done,
               ),
               const Text(
                 'Break-even equity = call ÷ (contestable pot + call).',
@@ -190,12 +219,31 @@ class _Act0PokerReferenceToolsV1State extends State<Act0PokerReferenceToolsV1> {
               _input(
                 'act0_tool_blind_amount',
                 'Amount in $inputUnit',
-                (v) => _amount = double.tryParse(v),
+                (v) {
+                  _amountRaw = v;
+                  _amount = double.tryParse(v);
+                },
+                errorText:
+                    _amountRaw.isNotEmpty &&
+                        (_amount == null || !_amount!.isFinite || _amount! < 0)
+                    ? 'Enter zero or a positive amount.'
+                    : null,
               ),
               _input(
                 'act0_tool_blind_rate',
                 'Chips per 1 BB',
-                (v) => _chipsPerBlind = double.tryParse(v),
+                (v) {
+                  _chipsPerBlindRaw = v;
+                  _chipsPerBlind = double.tryParse(v);
+                },
+                errorText:
+                    _chipsPerBlindRaw.isNotEmpty &&
+                        (_chipsPerBlind == null ||
+                            !_chipsPerBlind!.isFinite ||
+                            _chipsPerBlind! <= 0)
+                    ? 'Enter a positive chips-per-BB rate.'
+                    : null,
+                textInputAction: TextInputAction.done,
               ),
               Text(
                 _toChips
@@ -228,8 +276,17 @@ class _Act0PokerReferenceToolsV1State extends State<Act0PokerReferenceToolsV1> {
               _input(
                 'act0_tool_outs',
                 'Clean outs (0–$unseen)',
-                (v) => _outs = int.tryParse(v),
+                (v) {
+                  _outsRaw = v;
+                  _outs = int.tryParse(v);
+                },
                 integer: true,
+                errorText:
+                    _outsRaw.isNotEmpty &&
+                        (_outs == null || _outs! < 0 || _outs! > unseen)
+                    ? 'Enter a whole number from 0 to $unseen.'
+                    : null,
+                textInputAction: TextInputAction.done,
               ),
               Text(
                 nextCard == null
