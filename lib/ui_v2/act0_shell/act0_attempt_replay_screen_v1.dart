@@ -334,6 +334,7 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
               ),
               Wrap(
                 spacing: _T.gapXs,
+                runSpacing: _T.gapXs,
                 children: [
                   for (final (id, label, action)
                       in <(String, String, VoidCallback?)>[
@@ -398,6 +399,7 @@ class _Act0AttemptReplayScreenV1State extends State<Act0AttemptReplayScreenV1>
               ),
               Wrap(
                 spacing: _T.gapXs,
+                runSpacing: _T.gapXs,
                 children: [
                   for (final speed in [0.5, 1.0, 2.0])
                     ConstrainedBox(
