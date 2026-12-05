@@ -1691,7 +1691,33 @@ class Act0MistakeCardV1 {
     this.completionState,
     this.qualityLine = '',
     this.sourceRetriedCorrectly = false,
+    this.originLabel = '',
   });
+
+  /// Where the decision came from ("Lesson title · step 2 of 4"), built only
+  /// from lesson data. It never names the answer. Empty when unknown.
+  final String originLabel;
+
+  Act0MistakeCardV1 withOriginLabel(String label) => Act0MistakeCardV1(
+    taskId: taskId,
+    lessonId: lessonId,
+    worldId: worldId,
+    title: title,
+    weaknessLabel: weaknessLabel,
+    selectedOptionId: selectedOptionId,
+    selectedLabel: selectedLabel,
+    betterLabel: betterLabel,
+    reason: reason,
+    attempts: attempts,
+    severityLabel: severityLabel,
+    contextLabels: contextLabels,
+    repairActionLabel: repairActionLabel,
+    resolved: resolved,
+    completionState: completionState,
+    qualityLine: qualityLine,
+    sourceRetriedCorrectly: sourceRetriedCorrectly,
+    originLabel: label,
+  );
 
   final String taskId;
   final String lessonId;

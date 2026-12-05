@@ -437,9 +437,19 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
           Text(
             mistake == input.repeatedMistake
                 ? 'This mistake came up more than once when you answered without help.'
-                : 'Saved mistake from an earlier decision.',
+                : mistake.originLabel.isEmpty
+                ? 'Saved mistake from an earlier decision.'
+                : 'From ${mistake.originLabel}.',
             style: TextStyle(color: _muted, fontSize: 13),
           ),
+          if (mistake == input.repeatedMistake &&
+              mistake.originLabel.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'From ${mistake.originLabel}.',
+              style: TextStyle(color: _muted, fontSize: 13),
+            ),
+          ],
           const SizedBox(height: 12),
           const Divider(height: 1, color: _rule),
           const SizedBox(height: 12),
@@ -524,7 +534,9 @@ class Act0AcademyReviewLeafV1 extends StatelessWidget {
                     Text(
                       replay
                           ? 'Past repair - optional replay'
-                          : 'Saved mistake - tap to review',
+                          : mistake.originLabel.isEmpty
+                          ? 'Saved mistake - tap to review'
+                          : '${mistake.originLabel} - tap to review',
                       style: const TextStyle(color: _muted, fontSize: 12),
                     ),
                   ],
