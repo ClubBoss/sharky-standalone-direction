@@ -999,6 +999,7 @@ class _SizingPresetsLaneV1 extends StatelessWidget {
 
 class _SizingConfirmPanelV1 extends StatelessWidget {
   const _SizingConfirmPanelV1({
+    super.key,
     required this.selectedPreset,
     required this.onConfirm,
   });
