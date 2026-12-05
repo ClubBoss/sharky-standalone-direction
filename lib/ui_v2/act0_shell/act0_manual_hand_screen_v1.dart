@@ -363,28 +363,45 @@ class _Act0ManualHandScreenV1State extends State<Act0ManualHandScreenV1> {
                         ),
                         const SizedBox(height: Act0SkinTokensV1.gapSm),
                       ],
-                      Row(
-                        children: [
-                          if (_step > 0) ...[
-                            TextButton(
-                              onPressed: () => setState(() {
-                                _step--;
-                                _error = null;
-                              }),
-                              child: const Text('Previous'),
-                            ),
-                            const SizedBox(width: Act0SkinTokensV1.gapSm),
-                          ],
-                          Expanded(
-                            child: Act0SkinPrimaryButtonV1(
-                              controlKey: const Key(
-                                'act0_manual_hand_primary_action',
+                      LayoutBuilder(
+                        builder: (context, constraints) => Row(
+                          children: [
+                            if (_step > 0) ...[
+                              // At large text sizes, Previous must not take
+                              // the width needed by the primary action.
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: constraints.maxWidth / 3,
+                                ),
+                                child: TextButton(
+                                  onPressed: () => setState(() {
+                                    _step--;
+                                    _error = null;
+                                  }),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Act0SkinTokensV1.gapSm,
+                                    ),
+                                  ),
+                                  child: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text('Previous', maxLines: 1),
+                                  ),
+                                ),
                               ),
-                              onPressed: _next,
-                              label: _step == 3 ? 'Save hand' : 'Next',
+                              const SizedBox(width: Act0SkinTokensV1.gapSm),
+                            ],
+                            Expanded(
+                              child: Act0SkinPrimaryButtonV1(
+                                controlKey: const Key(
+                                  'act0_manual_hand_primary_action',
+                                ),
+                                onPressed: _next,
+                                label: _step == 3 ? 'Save hand' : 'Next',
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
