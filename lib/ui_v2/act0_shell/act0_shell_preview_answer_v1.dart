@@ -103,6 +103,10 @@ extension _PreviewAnswerV1 on _Act0ShellPreviewScreenV1State {
     _clearActiveRepairLaunchV1();
     _rapidPracticeLoop = rapidPracticeLoop;
     _selectedOptionId = _multiStreetRunsV1[task.taskId]?.choiceId;
+    // A fresh task start (Review, repair, Learn) never inherits an earlier
+    // attempt's unlocked size chip.
+    _selectedPresetId = null;
+    _selectedPresetTaskId = null;
     _phase = _selectedOptionId == null
         ? task.entryPhase
         : Act0LessonPhaseV1.review;
@@ -1933,6 +1937,9 @@ extension _PreviewAnswerV1 on _Act0ShellPreviewScreenV1State {
     _lessonRunPendingRetryTaskIds.remove(selectedTask.taskId);
     _lessonRunRetriedTaskIds.add(selectedTask.taskId);
     _selectedOptionId = null;
+    // The retry is a clean attempt: the learner must pick a size again.
+    _selectedPresetId = null;
+    _selectedPresetTaskId = null;
     _phase = runner.options.isEmpty
         ? selectedTask.phase
         : Act0LessonPhaseV1.drill;
