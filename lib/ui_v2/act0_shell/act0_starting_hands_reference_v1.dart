@@ -32,54 +32,38 @@ Act0ChartSeatV1? act0StartingHandsSeatForResultV1(Act0RunnerStateV1 runner) {
   return seat;
 }
 
-/// The chart is offered only where it is the lesson's own evidence: the hero
-/// holds two cards, is first to enter the pot, and the answer marked correct is
-/// the chart's action for that hand from that seat. Tasks about reading the
-/// table, pots or blinds, and re-raise spots, do not get a chart.
+/// The chart is offered only where it is the lesson's own evidence: the task
+/// is authored as a first-in open-or-fold decision (`helpEvidence`), the hero
+/// holds two cards on a known chart seat, and no other seat has entered the
+/// pot beyond its blind. The correct answer's wording is never consulted, so
+/// stack, M-ratio, exploit or table-reading tasks that happen to share the
+/// action do not get a chart. Unknown context fails closed.
 bool _chartBacksTheAnswerV1(
   Act0RunnerStateV1 runner,
   Act0SeatStateV1 hero,
   Act0ChartSeatV1 seat,
 ) {
+  if (runner.helpEvidence != Act0HelpEvidenceV1.firstInOpen) return false;
   final cards = hero.holeCards;
   if (cards.length != 2) return false;
   String rank(String value) => value == '10' ? 'T' : value.toUpperCase();
   var high = rank(cards[0].rank);
   var low = rank(cards[1].rank);
-  if (act0ChartRanksV1.indexOf(high) > act0ChartRanksV1.indexOf(low)) {
-    (high, low) = (low, high);
-  }
+  final hi = act0ChartRanksV1.indexOf(high);
+  final lo = act0ChartRanksV1.indexOf(low);
+  if (hi < 0 || lo < 0) return false;
+  if (hi > lo) (high, low) = (low, high);
   final hand = high == low
       ? '$high$low'
       : '$high$low${cards[0].suit == cards[1].suit ? 's' : 'o'}';
   if (!act0ChartHandsV1.contains(hand)) return false;
-  double bet(Act0SeatStateV1 s) =>
-      double.tryParse(
-        RegExp(r'\d+(\.\d+)?').firstMatch(s.currentBetLabel ?? '')?.group(0) ??
-            '',
-      ) ??
-      0;
   for (final other in runner.table.seats.where((s) => !s.isHero)) {
-    final limit = other.isBigBlind
-        ? 1.0
-        : other.isSmallBlind
-        ? 0.5
-        : 0.0;
-    if (other.isLastAggressor || bet(other) > limit) return false;
+    if (other.isLastAggressor) return false;
+    final bet = other.bet;
+    if (bet != null && bet.kind != Act0SeatBetKindV1.post) return false;
   }
   final action = act0ChartActionV1(hand, seat, Act0ChartPrefixV1.unopened);
-  final correct = runner.options
-      .where((o) => o.isCorrect)
-      .map((o) => o.label.toLowerCase())
-      .toList();
-  return switch (action) {
-    Act0ChartActionV1.raise => correct.any(
-      (l) =>
-          (l.contains('raise') && !l.contains('reraise')) || l.contains('open'),
-    ),
-    Act0ChartActionV1.fold => correct.any((l) => l.contains('fold')),
-    _ => false,
-  };
+  return action == Act0ChartActionV1.raise || action == Act0ChartActionV1.fold;
 }
 
 Future<void> showAct0StartingHandsReferenceV1(

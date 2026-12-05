@@ -96,6 +96,16 @@ enum Act0CardToneV1 { dark, red }
 
 enum Act0SeatBetKindV1 { post, call, bet, raise, allIn }
 
+/// Authored teaching intent that decides which Help reference backs a result.
+/// `firstInOpen` marks a decision that teaches the first-in (unopened pot)
+/// open-or-fold choice for the hero's seat and hand. Stack, M-ratio, exploit
+/// and table-reading decisions stay `none` even when their answer coincides.
+enum Act0HelpEvidenceV1 { none, firstInOpen }
+
+/// Marks a first-in open-or-fold decision as backed by the starting chart.
+Act0RunnerStateV1 act0WithFirstInHelpV1(Act0RunnerStateV1 runner) =>
+    runner.copyWith(helpEvidence: Act0HelpEvidenceV1.firstInOpen);
+
 enum Act0CardsVisibleModeV1 { none, faceDown, faceUp }
 
 enum Act0PlacementResultLevelV1 { newPlayer, rustyBeginner, readyForBasics }
@@ -864,6 +874,7 @@ class Act0RunnerStateV1 {
     this.selectedPresetId,
     this.sharky = Act0SharkyCueV1.beginner,
     this.feedbackSignalId,
+    this.helpEvidence = Act0HelpEvidenceV1.none,
   });
 
   final String lessonId;
@@ -891,6 +902,7 @@ class Act0RunnerStateV1 {
   final String? selectedPresetId;
   final Act0SharkyCueV1 sharky;
   final String? feedbackSignalId;
+  final Act0HelpEvidenceV1 helpEvidence;
 
   bool get supportsLearnerTable =>
       table.supportsLearnerTable &&
@@ -928,6 +940,7 @@ class Act0RunnerStateV1 {
     String? selectedPresetId,
     Act0SharkyCueV1? sharky,
     String? feedbackSignalId,
+    Act0HelpEvidenceV1? helpEvidence,
   }) {
     return Act0RunnerStateV1(
       lessonId: lessonId ?? this.lessonId,
@@ -955,6 +968,7 @@ class Act0RunnerStateV1 {
       selectedPresetId: selectedPresetId ?? this.selectedPresetId,
       sharky: sharky ?? this.sharky,
       feedbackSignalId: feedbackSignalId ?? this.feedbackSignalId,
+      helpEvidence: helpEvidence ?? this.helpEvidence,
     );
   }
 

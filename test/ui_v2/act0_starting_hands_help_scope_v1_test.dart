@@ -34,12 +34,31 @@ void main() {
     return got != null;
   }
 
-  test('chart is offered only where it backs the lesson answer', () {
-    expect(
-      offered('button_advantage_button_open', seat: Act0ChartSeatV1.btn),
-      isTrue,
-    );
-    expect(offered('apply_utg_fold', seat: Act0ChartSeatV1.utg), isTrue);
+  test('chart follows the authored first-in teaching goal, not the answer', () {
+    // Authored first-in open/fold decisions.
+    for (final (id, seat) in [
+      ('button_advantage_button_open', Act0ChartSeatV1.btn),
+      ('apply_utg_fold', Act0ChartSeatV1.utg),
+      ('apply_hj_decision', Act0ChartSeatV1.hj),
+      ('same_hand_different_seat_w3_same_hand_open', Act0ChartSeatV1.co),
+    ]) {
+      expect(offered(id, seat: seat), isTrue, reason: id);
+    }
+    // Real cases where the correct action equals the chart's action but the
+    // lesson teaches something else (stack, M-ratio, exploit, tilt, theory).
+    for (final id in [
+      'actions_raise_drill',
+      'w7_6max_wider',
+      'w9_m_ratio_green_zone',
+      'w9_m_ratio_yellow_zone',
+      'w9_big_stack_leverage',
+      'w10_guardrail_sample_size',
+      'w12_after_mistake_reset',
+    ]) {
+      final k = find1(id).k.runner;
+      expect(k.helpEvidence, Act0HelpEvidenceV1.none, reason: id);
+      expect(offered(id), isFalse, reason: id);
+    }
     // find-the-cards, pots, blinds and position-reading tasks
     for (final id in [
       'what_poker_is_find_hero',
@@ -51,7 +70,7 @@ void main() {
     ]) {
       expect(offered(id), isFalse, reason: id);
     }
-    // hero faces an open, so a first-in chart would be the wrong evidence
+    // hero faces an open: a first-in chart would be the wrong evidence
     for (final id in [
       'first_table_guide_first_decision',
       'cards_ranks_suits_premium_decision',
@@ -60,6 +79,19 @@ void main() {
     ]) {
       expect(offered(id), isFalse, reason: id);
     }
+    // even if mislabelled first-in, an already-opened pot fails closed
+    final facing = normalizeAct0SeatTapRunnerV1(
+      find1('w2_narrow_three_bet_premium').k.runner,
+    ).copyWith(helpEvidence: Act0HelpEvidenceV1.firstInOpen);
+    expect(
+      act0StartingHandsSeatForResultV1(
+        facing.copyWith(
+          phase: Act0LessonPhaseV1.review,
+          selectedOptionId: facing.options.first.id,
+        ),
+      ),
+      isNull,
+    );
     // blind seats are not covered by the first-in chart
     expect(offered('w3_play_from_blinds_small_blind_fold'), isFalse);
   });
