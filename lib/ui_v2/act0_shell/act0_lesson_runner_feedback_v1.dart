@@ -696,8 +696,15 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                   if (hasBoundedHeight)
                     Expanded(child: resultBody)
                   else if (showAnswerContrast)
+                    // The two answer rows must stay fully readable when the
+                    // reader enlarges text, so the 42 px cap only applies at
+                    // the default text size.
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 42),
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.textScalerOf(context).scale(1) > 1
+                            ? double.infinity
+                            : 42,
+                      ),
                       child: resultBody,
                     )
                   else
