@@ -1895,11 +1895,18 @@ class _BetChipPlacementV1 extends StatelessWidget {
     final seatPoint = seatSlots[safeSlot.clamp(0, seatSlots.length - 1)];
     final child = KeyedSubtree(
       key: Key('act0_shell_bet_chip_owner_${seat.seatId}'),
-      child: TableSkinScopeV1.of(context).chipStack(
-        bet: bet,
-        compact: visualVariant == Act0ShellTableVisualVariantV1.refinedDev2,
-        ownerLabel: ownerLabel,
-        ownerInsteadOfIcon: ownerInsteadOfIcon,
+      // A screen reader hears whose chip it is, what it did and how much, as
+      // one node: the drawn chip says its owner only where position is unclear.
+      child: Semantics(
+        container: true,
+        excludeSemantics: true,
+        label: act0BetChipSemanticLabelV1(seat.seatLabel, bet),
+        child: TableSkinScopeV1.of(context).chipStack(
+          bet: bet,
+          compact: visualVariant == Act0ShellTableVisualVariantV1.refinedDev2,
+          ownerLabel: ownerLabel,
+          ownerInsteadOfIcon: ownerInsteadOfIcon,
+        ),
       ),
     );
     if (!animateMotion || MediaQuery.disableAnimationsOf(context)) {
@@ -2097,3 +2104,10 @@ class _R58FoldedPortraitsV1 extends StatelessWidget {
     );
   }
 }
+
+/// Spoken form of a bet chip: owner first, then the action and the amount.
+@visibleForTesting
+String act0BetChipSemanticLabelV1(String ownerLabel, Act0SeatBetStateV1 bet) =>
+    bet.kind == Act0SeatBetKindV1.post
+    ? '$ownerLabel, blind ${bet.amountLabel}'
+    : '$ownerLabel, ${bet.label} ${bet.amountLabel}';

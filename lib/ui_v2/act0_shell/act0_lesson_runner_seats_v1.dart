@@ -246,252 +246,294 @@ class _SeatNodeV1 extends StatelessWidget {
               ),
               SizedBox(height: cardPlateGap),
             ],
-            if (folded && !registeredScene) ...[
-              skin.foldedBadge(),
-              SizedBox(height: cardPlateGap),
-            ],
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                skin.seatPlate(
-                  key: hero
-                      ? Key('act0_shell_hero_identity_${seat.seatId}')
-                      : Key('act0_shell_seat_identity_${seat.seatId}'),
-                  padding: EdgeInsets.symmetric(
-                    // Without the glyph the plate would shrink-wrap to its
-                    // label and read as a chip. A nameplate has to stay
-                    // plate-shaped, so the reclaimed width goes back as
-                    // padding rather than being given up.
-                    horizontal: registeredScene
-                        ? 9
-                        : (compact
-                                  ? (refined ? 5 : 7)
-                                  : (useSlimRefinedSeat
-                                        ? 7
-                                        : (refined ? 9 : 8))) +
-                              (showsSeatGlyph ? 0 : 6),
-                    vertical: registeredScene
-                        ? 5
-                        : (useSlimRefinedSeat ? 5 : (refined ? 6 : 5)) -
-                              plateVerticalPad,
-                  ),
-                  stateTone: shouldShowRing ? borderColor : null,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+            // Cards keep their own semantics; the seat summary reads the
+            // plate, badges and ring once instead of repeating their text.
+            ExcludeSemantics(
+              child: Column(
+                key: Key('act0_shell_seat_plate_a11y_${seat.seatId}'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (folded && !registeredScene) ...[
+                    skin.foldedBadge(),
+                    SizedBox(height: cardPlateGap),
+                  ],
+                  Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      if (showsSeatGlyph) ...[
-                        Container(
-                          width: compact
-                              ? (refined ? 18 : 22)
-                              : (useSlimRefinedSeat ? 22 : (refined ? 26 : 24)),
-                          height: compact
-                              ? (refined ? 18 : 22)
-                              : (useSlimRefinedSeat ? 22 : (refined ? 26 : 24)),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            gradient: hero
-                                ? const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: <Color>[
-                                      Act0ShellTokensV1.runnerTagBlue,
-                                      Act0ShellTokensV1.runnerSharkBlueDark,
-                                    ],
-                                  )
-                                : null,
-                            color: hero
-                                ? null
-                                : refined
-                                ? (seatVisualState ==
-                                          _SeatVisualStateV1.selectable
-                                      ? Act0ShellTokensV1.info.withValues(
-                                          alpha: 0.10,
+                      skin.seatPlate(
+                        key: hero
+                            ? Key('act0_shell_hero_identity_${seat.seatId}')
+                            : Key('act0_shell_seat_identity_${seat.seatId}'),
+                        padding: EdgeInsets.symmetric(
+                          // Without the glyph the plate would shrink-wrap to its
+                          // label and read as a chip. A nameplate has to stay
+                          // plate-shaped, so the reclaimed width goes back as
+                          // padding rather than being given up.
+                          horizontal: registeredScene
+                              ? 9
+                              : (compact
+                                        ? (refined ? 5 : 7)
+                                        : (useSlimRefinedSeat
+                                              ? 7
+                                              : (refined ? 9 : 8))) +
+                                    (showsSeatGlyph ? 0 : 6),
+                          vertical: registeredScene
+                              ? 5
+                              : (useSlimRefinedSeat ? 5 : (refined ? 6 : 5)) -
+                                    plateVerticalPad,
+                        ),
+                        stateTone: shouldShowRing ? borderColor : null,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (showsSeatGlyph) ...[
+                              Container(
+                                width: compact
+                                    ? (refined ? 18 : 22)
+                                    : (useSlimRefinedSeat
+                                          ? 22
+                                          : (refined ? 26 : 24)),
+                                height: compact
+                                    ? (refined ? 18 : 22)
+                                    : (useSlimRefinedSeat
+                                          ? 22
+                                          : (refined ? 26 : 24)),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  gradient: hero
+                                      ? const LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: <Color>[
+                                            Act0ShellTokensV1.runnerTagBlue,
+                                            Act0ShellTokensV1
+                                                .runnerSharkBlueDark,
+                                          ],
                                         )
-                                      : Act0ShellTokensV1.surface2)
-                                : Act0ShellTokensV1.surface3,
-                            borderRadius: BorderRadius.circular(
-                              refined
-                                  ? Act0ShellTokensV1.radiusXs
-                                  : Act0ShellTokensV1.radiusPill,
-                            ),
-                            border: Border.all(
-                              color: hero
-                                  ? Act0ShellTokensV1.gold.withValues(
-                                      alpha: 0.86,
-                                    )
-                                  : refined
-                                  ? Act0ShellTokensV1.border.withValues(
-                                      alpha: 0.72,
-                                    )
-                                  : Colors.transparent,
-                              width: hero ? 1.2 : 1.0,
-                            ),
-                            boxShadow: hero
-                                ? const <BoxShadow>[
-                                    BoxShadow(
-                                      color: Act0ShellTokensV1.shadowSoftStrong,
-                                      blurRadius: 3,
-                                      offset: Offset(0, 1.5),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: hero
-                              ? KeyedSubtree(
-                                  key: const Key(
-                                    'act0_shell_wave1_hero_you_badge',
+                                      : null,
+                                  color: hero
+                                      ? null
+                                      : refined
+                                      ? (seatVisualState ==
+                                                _SeatVisualStateV1.selectable
+                                            ? Act0ShellTokensV1.info.withValues(
+                                                alpha: 0.10,
+                                              )
+                                            : Act0ShellTokensV1.surface2)
+                                      : Act0ShellTokensV1.surface3,
+                                  borderRadius: BorderRadius.circular(
+                                    refined
+                                        ? Act0ShellTokensV1.radiusXs
+                                        : Act0ShellTokensV1.radiusPill,
                                   ),
-                                  child: FittedBox(
-                                    key: const Key(
-                                      'act0_shell_wave1b_hero_badge',
+                                  border: Border.all(
+                                    color: hero
+                                        ? Act0ShellTokensV1.gold.withValues(
+                                            alpha: 0.86,
+                                          )
+                                        : refined
+                                        ? Act0ShellTokensV1.border.withValues(
+                                            alpha: 0.72,
+                                          )
+                                        : Colors.transparent,
+                                    width: hero ? 1.2 : 1.0,
+                                  ),
+                                  boxShadow: hero
+                                      ? const <BoxShadow>[
+                                          BoxShadow(
+                                            color: Act0ShellTokensV1
+                                                .shadowSoftStrong,
+                                            blurRadius: 3,
+                                            offset: Offset(0, 1.5),
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: hero
+                                    ? KeyedSubtree(
+                                        key: const Key(
+                                          'act0_shell_wave1_hero_you_badge',
+                                        ),
+                                        child: FittedBox(
+                                          key: const Key(
+                                            'act0_shell_wave1b_hero_badge',
+                                          ),
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            'You',
+                                            style: Act0ShellTokensV1.label
+                                                .copyWith(
+                                                  color: Act0ShellTokensV1
+                                                      .onPrimary,
+                                                  fontSize: refined ? 7.2 : 7.6,
+                                                  fontWeight: FontWeight.w900,
+                                                  letterSpacing: 0,
+                                                ),
+                                          ),
+                                        ),
+                                      )
+                                    : Icon(
+                                        seatGlyph.icon,
+                                        key: Key(
+                                          'act0_shell_seat_glyph_${seat.seatId}_${seatGlyph.name}',
+                                        ),
+                                        size: useSlimRefinedSeat
+                                            ? 11
+                                            : (refined ? 12 : 13),
+                                        color:
+                                            seatGlyph.color ??
+                                            (refined
+                                                ? Act0ShellTokensV1.textDim
+                                                : Act0ShellTokensV1.textMuted),
+                                      ),
+                              ),
+                              SizedBox(width: useSlimRefinedSeat ? 4 : 5),
+                            ],
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (showsSeatName)
+                                  Text(
+                                    seatName,
+                                    maxLines: 2,
+                                    style: Act0ShellTokensV1.label.copyWith(
+                                      color: primaryLabelColor,
+                                      fontSize: registeredScene
+                                          ? 9.0
+                                          : useSlimRefinedSeat
+                                          ? 8.5
+                                          : (refined ? 9.0 : 10),
+                                      letterSpacing: refined ? 0.1 : 0.4,
                                     ),
-                                    fit: BoxFit.scaleDown,
+                                  ),
+                                if (markerDisplay.subLabel != null)
+                                  KeyedSubtree(
+                                    key: showsOpponentStack
+                                        ? Key(
+                                            'act0_shell_opponent_stack_${seat.seatId}',
+                                          )
+                                        : null,
                                     child: Text(
-                                      'You',
-                                      style: Act0ShellTokensV1.label.copyWith(
-                                        color: Act0ShellTokensV1.onPrimary,
-                                        fontSize: refined ? 7.2 : 7.6,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0,
+                                      markerDisplay.subLabel!,
+                                      key: Key(
+                                        'act0_shell_seat_sublabel_${seat.seatId}',
+                                      ),
+                                      style: Act0ShellTokensV1.muted.copyWith(
+                                        fontSize: registeredScene
+                                            ? 8.5
+                                            : useSlimRefinedSeat
+                                            ? 8.0
+                                            : (refined ? 8.5 : 9),
+                                        color: subLabelColor,
                                       ),
                                     ),
                                   ),
-                                )
-                              : Icon(
-                                  seatGlyph.icon,
-                                  key: Key(
-                                    'act0_shell_seat_glyph_${seat.seatId}_${seatGlyph.name}',
-                                  ),
-                                  size: useSlimRefinedSeat
-                                      ? 11
-                                      : (refined ? 12 : 13),
-                                  color:
-                                      seatGlyph.color ??
-                                      (refined
-                                          ? Act0ShellTokensV1.textDim
-                                          : Act0ShellTokensV1.textMuted),
-                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        SizedBox(width: useSlimRefinedSeat ? 4 : 5),
-                      ],
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (showsSeatName)
-                            Text(
-                              seatName,
-                              maxLines: 2,
-                              style: Act0ShellTokensV1.label.copyWith(
-                                color: primaryLabelColor,
-                                fontSize: registeredScene
-                                    ? 9.0
-                                    : useSlimRefinedSeat
-                                    ? 8.5
-                                    : (refined ? 9.0 : 10),
-                                letterSpacing: refined ? 0.1 : 0.4,
-                              ),
-                            ),
-                          if (markerDisplay.subLabel != null)
-                            KeyedSubtree(
-                              key: showsOpponentStack
-                                  ? Key(
-                                      'act0_shell_opponent_stack_${seat.seatId}',
-                                    )
-                                  : null,
-                              child: Text(
-                                markerDisplay.subLabel!,
-                                key: Key(
-                                  'act0_shell_seat_sublabel_${seat.seatId}',
-                                ),
-                                style: Act0ShellTokensV1.muted.copyWith(
-                                  fontSize: registeredScene
-                                      ? 8.5
-                                      : useSlimRefinedSeat
-                                      ? 8.0
-                                      : (refined ? 8.5 : 9),
-                                  color: subLabelColor,
-                                ),
-                              ),
-                            ),
-                        ],
                       ),
+                      if (markerDisplay.markers.isNotEmpty)
+                        _SeatMarkerPlacementV1(
+                          seatId: seat.seatId,
+                          leftSide: _seatMarkersOnLeftV1(seat),
+                          markers: markerDisplay.markers
+                              .where(
+                                (m) =>
+                                    showDealerMarker ||
+                                    m != _SeatMarkerKindV1.dealer,
+                              )
+                              .toList(),
+                          hero: hero,
+                          visualVariant: visualVariant,
+                        ),
+                      if (shouldShowRing)
+                        Positioned.fill(
+                          child: skin.turnHighlight(seat.seatId, ringColor),
+                        ),
+                      if (showsTurnTag)
+                        Positioned(
+                          top: -7,
+                          left: 0,
+                          right: 0,
+                          child: IgnorePointer(
+                            child: Center(
+                              child: _SeatTurnTagV1(
+                                seatId: seat.seatId,
+                                label: toActLabel,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (heroAnswerMark != null)
+                        Positioned(
+                          top: -6,
+                          left: -6,
+                          child: IgnorePointer(
+                            child: _HeroAnswerMarkV1(
+                              seatId: seat.seatId,
+                              right: heroAnswerMark == 'right',
+                            ),
+                          ),
+                        ),
+                      if (seatVisualState != _SeatVisualStateV1.passive)
+                        Positioned(
+                          child: SizedBox(
+                            key: Key(
+                              'act0_shell_seat_state_${seat.seatId}_${seatVisualState.name}',
+                            ),
+                          ),
+                        ),
                     ],
                   ),
-                ),
-                if (markerDisplay.markers.isNotEmpty)
-                  _SeatMarkerPlacementV1(
-                    seatId: seat.seatId,
-                    leftSide: _seatMarkersOnLeftV1(seat),
-                    markers: markerDisplay.markers
-                        .where(
-                          (m) =>
-                              showDealerMarker || m != _SeatMarkerKindV1.dealer,
-                        )
-                        .toList(),
-                    hero: hero,
-                    visualVariant: visualVariant,
-                  ),
-                if (shouldShowRing)
-                  Positioned.fill(
-                    child: skin.turnHighlight(seat.seatId, ringColor),
-                  ),
-                if (showsTurnTag)
-                  Positioned(
-                    top: -7,
-                    left: 0,
-                    right: 0,
-                    child: IgnorePointer(
-                      child: Center(
-                        child: _SeatTurnTagV1(
-                          seatId: seat.seatId,
-                          label: toActLabel,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (heroAnswerMark != null)
-                  Positioned(
-                    top: -6,
-                    left: -6,
-                    child: IgnorePointer(
-                      child: _HeroAnswerMarkV1(
-                        seatId: seat.seatId,
-                        right: heroAnswerMark == 'right',
-                      ),
-                    ),
-                  ),
-                if (seatVisualState != _SeatVisualStateV1.passive)
-                  Positioned(
-                    child: SizedBox(
-                      key: Key(
-                        'act0_shell_seat_state_${seat.seatId}_${seatVisualState.name}',
-                      ),
-                    ),
-                  ),
-              ],
+                  if (folded && registeredScene) ...[
+                    const SizedBox(height: 2),
+                    skin.foldedBadge(),
+                  ],
+                ],
+              ),
             ),
-            if (folded && registeredScene) ...[
-              const SizedBox(height: 2),
-              skin.foldedBadge(),
-            ],
           ],
         ),
       ),
     );
+    // One spoken line per seat: who, stack, position marks, status, and
+    // whether it is the seat to act or the seat to choose. The drawn plate
+    // carries the same facts in pieces (name, stack, tag, ring).
+    final summary = act0SeatSemanticSummaryV1(
+      name: identityPolicy == Act0TableIdentityPolicyV1.learnerOnly
+          ? seatName
+          : seat.seatLabel,
+      seat: seat,
+      stack: stackLabel,
+      toAct: active || seatVisualState == _SeatVisualStateV1.activeFocus,
+      target: answered && seatVisualState == _SeatVisualStateV1.targetFocus,
+      // Once the answer exists no seat can be chosen any more, not even the
+      // one that was picked.
+      choosable: offeredLook && !answered,
+      includeName: onTap == null,
+      result: switch (seatVisualState) {
+        _SeatVisualStateV1.wrongSelected => 'incorrect choice',
+        _SeatVisualStateV1.confirmedSelected => 'correct choice',
+        _ => null,
+      },
+    );
     final activate = onTap;
     if (activate == null) {
-      return node;
+      return Semantics(container: true, label: summary, child: node);
     }
     return _SeatAnswerButtonV1(
+      summary: summary,
       seatId: seat.seatId,
       selected:
           seatVisualState == _SeatVisualStateV1.wrongSelected ||
           seatVisualState == _SeatVisualStateV1.confirmedSelected,
       label: identityPolicy == Act0TableIdentityPolicyV1.learnerOnly
-          ? 'Select $seatName'
-          : 'Select ${seat.seatLabel}',
+          ? (answered ? seatName : 'Select $seatName')
+          : (answered ? seat.seatLabel : 'Select ${seat.seatLabel}'),
       onTap: activate,
+      enabled: !answered,
       child: node,
     );
   }
@@ -504,8 +546,15 @@ class _SeatAnswerButtonV1 extends StatefulWidget {
     required this.label,
     required this.onTap,
     required this.child,
+    this.summary = '',
+    this.enabled = true,
   });
 
+  /// False once the answer exists: the 44 pt hit area keeps its place, but it
+  /// stops being a button for assistive technology and takes no focus or tap.
+  final bool enabled;
+
+  final String summary;
   final String seatId;
   final bool selected;
   final String label;
@@ -538,13 +587,15 @@ class _SeatAnswerButtonV1State extends State<_SeatAnswerButtonV1> {
       key: Key('act0_shell_seat_button_${widget.seatId}'),
       container: true,
       explicitChildNodes: true,
-      button: true,
-      focusable: true,
-      focused: _focused,
+      button: widget.enabled,
+      focusable: widget.enabled,
+      focused: widget.enabled && _focused,
       selected: widget.selected,
       label: widget.label,
-      onTap: widget.onTap,
+      value: widget.summary.isEmpty ? null : widget.summary,
+      onTap: widget.enabled ? widget.onTap : null,
       child: FocusableActionDetector(
+        enabled: widget.enabled,
         includeFocusSemantics: false,
         onFocusChange: (focused) => setState(() => _focused = focused),
         onShowFocusHighlight: (show) =>
@@ -561,7 +612,7 @@ class _SeatAnswerButtonV1State extends State<_SeatAnswerButtonV1> {
           excludeFromSemantics: true,
           key: Key('act0_shell_seat_tap_${widget.seatId}'),
           behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
+          onTap: widget.enabled ? widget.onTap : null,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             child: target,
@@ -775,6 +826,15 @@ _SeatMarkerDisplayV1 _resolveSeatMarkerDisplayV1(
     }
     final toActAmountLabel =
         (seat.currentBetLabel ?? seat.blindAmountLabel ?? '').trim();
+    // With no amount to show, the exact stack stays on the plate and the
+    // turn tag overlay says To act; the text never replaces the stack.
+    // A 320 pt table has no room for the tag beside the dealer button and
+    // bet chips, so only there the To act wording still replaces the stack.
+    if (toActAmountLabel.isEmpty &&
+        stackLabel.isNotEmpty &&
+        MediaQuery.sizeOf(context).width >= 360) {
+      return _SeatMarkerDisplayV1(markers: markers, subLabel: stackLabel);
+    }
     final toAct = _localizedSeatRoleLabelV1(
       context,
       atomId: 'table_word_to_act',
@@ -2987,4 +3047,33 @@ String _displaySuit(String suit) {
     default:
       return suit.toUpperCase();
   }
+}
+
+/// Spoken summary of a seat plate (screen readers): name, stack, position
+/// marks, status and whose turn / which seat to choose it is.
+@visibleForTesting
+String act0SeatSemanticSummaryV1({
+  required String name,
+  required Act0SeatStateV1 seat,
+  required String stack,
+  bool toAct = false,
+  bool target = false,
+  bool choosable = false,
+  bool includeName = true,
+  String? result,
+}) {
+  final parts = <String>[
+    if (includeName) name,
+    if (stack.isNotEmpty) 'stack $stack',
+    if (seat.isDealerButton) 'dealer button',
+    if (seat.isSmallBlind) 'small blind',
+    if (seat.isBigBlind) 'big blind',
+    if (seat.isLastAggressor) 'last aggressor',
+    if (seat.isFolded) 'folded',
+    if (toAct) 'to act',
+    if (target) 'seat to find',
+    if (choosable) 'can be chosen',
+    if (result != null) result,
+  ];
+  return parts.join(', ');
 }
