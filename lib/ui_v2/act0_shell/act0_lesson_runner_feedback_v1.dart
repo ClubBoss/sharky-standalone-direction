@@ -378,26 +378,12 @@ class Act0FeedbackShellV1 extends StatelessWidget {
         repairResultReceiptLine?.trim() ==
             'This spot still needs one more careful rep.';
     Widget buildContinueAction() {
-      return Row(
+      final primaryRow = Row(
         children: [
           if (onBack != null) ...[
             _DockBackButtonV1(
               key: const Key('act0_shell_interaction_back_cta'),
               onPressed: onBack!,
-            ),
-            const SizedBox(width: Act0ShellTokensV1.gapSm),
-          ],
-          if (onTryAnotherExample != null) ...[
-            Expanded(
-              child: TextButton(
-                key: const Key('act0_shell_feedback_another_example'),
-                onPressed: onTryAnotherExample,
-                style: TextButton.styleFrom(
-                  foregroundColor: Act0ShellTokensV1.info,
-                  minimumSize: const Size(48, 48),
-                ),
-                child: const Text('Try another example'),
-              ),
             ),
             const SizedBox(width: Act0ShellTokensV1.gapSm),
           ],
@@ -447,6 +433,27 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                             : 'Next hand')),
             ),
           ),
+        ],
+      );
+      if (onTryAnotherExample == null) return primaryRow;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextButton(
+            key: const Key('act0_shell_feedback_another_example'),
+            onPressed: onTryAnotherExample,
+            style: TextButton.styleFrom(
+              foregroundColor: Act0ShellTokensV1.info,
+              minimumSize: const Size(double.infinity, 44),
+            ),
+            child: const Text(
+              'Try another example',
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: Act0ShellTokensV1.gapXs),
+          primaryRow,
         ],
       );
     }
@@ -1272,13 +1279,19 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                       if (pinsAllocatedFeedbackCta)
                         const SizedBox.shrink()
                       else if (pinsF1FeedbackCta)
-                        SizedBox(height: 48, child: buildContinueAction())
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: buildContinueAction(),
+                        )
                       else if (usesCohesiveShortOutcome) ...[
                         const SizedBox(height: 16),
                         buildContinueAction(),
                       ] else if (usesSharedAccessibilitySurface &&
                           reservesFullCtaGeometry) ...[
-                        SizedBox(height: 48, child: buildContinueAction()),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: buildContinueAction(),
+                        ),
                       ] else if (usesSharedAccessibilitySurface)
                         Expanded(
                           child: Align(
@@ -1312,7 +1325,10 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                         child: feedbackBody,
                       ),
                     ),
-                    SizedBox(height: 48, child: buildContinueAction()),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: buildContinueAction(),
+                    ),
                   ],
                 );
               },

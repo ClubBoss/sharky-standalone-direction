@@ -133,6 +133,7 @@ Widget act0AcademyPracticeRuntimeV1(
   required Act0PlayShellV1 legacy,
   Act0AcademyHomeNextActionV1? nextAction,
   VoidCallback? onOpenReview,
+  VoidCallback? onOpenLearn,
   required bool Function() isCurrent,
 }) {
   if (!act0AcademyRuntimeEnabledV1(context, Act0ShellTabV1.play)) return legacy;
@@ -141,6 +142,7 @@ Widget act0AcademyPracticeRuntimeV1(
       groups: legacy.groups,
       nextAction: nextAction,
       onOpenReview: _guard(isCurrent, onOpenReview),
+      onOpenLearn: _guard(isCurrent, onOpenLearn),
       recommendedGroupId: legacy.recommendedGroupId,
       recommendedTitle: legacy.recommendedTitle,
       recommendedSubtitle: legacy.recommendedSubtitle,
