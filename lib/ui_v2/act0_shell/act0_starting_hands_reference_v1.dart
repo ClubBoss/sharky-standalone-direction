@@ -25,9 +25,45 @@ Act0ChartSeatV1? act0StartingHandsSeatForResultV1(Act0RunnerStateV1 runner) {
   final heroes = table.seats.where((seat) => seat.isHero && seat.isOccupied);
   if (heroes.length != 1) return null;
   final hero = heroes.single;
-  return Act0ChartSeatV1.values
+  final seat = Act0ChartSeatV1.values
       .where((seat) => seat.name == hero.seatLabel.trim().toLowerCase())
       .firstOrNull;
+  if (seat == null || !_chartBacksTheAnswerV1(runner, hero, seat)) return null;
+  return seat;
+}
+
+/// The chart is offered only where it is the lesson's own evidence: the task
+/// is authored as a first-in open-or-fold decision (`helpEvidence`), the hero
+/// holds two cards on a known chart seat, and no other seat has entered the
+/// pot beyond its blind. The correct answer's wording is never consulted, so
+/// stack, M-ratio, exploit or table-reading tasks that happen to share the
+/// action do not get a chart. Unknown context fails closed.
+bool _chartBacksTheAnswerV1(
+  Act0RunnerStateV1 runner,
+  Act0SeatStateV1 hero,
+  Act0ChartSeatV1 seat,
+) {
+  if (runner.helpEvidence != Act0HelpEvidenceV1.firstInOpen) return false;
+  final cards = hero.holeCards;
+  if (cards.length != 2) return false;
+  String rank(String value) => value == '10' ? 'T' : value.toUpperCase();
+  var high = rank(cards[0].rank);
+  var low = rank(cards[1].rank);
+  final hi = act0ChartRanksV1.indexOf(high);
+  final lo = act0ChartRanksV1.indexOf(low);
+  if (hi < 0 || lo < 0) return false;
+  if (hi > lo) (high, low) = (low, high);
+  final hand = high == low
+      ? '$high$low'
+      : '$high$low${cards[0].suit == cards[1].suit ? 's' : 'o'}';
+  if (!act0ChartHandsV1.contains(hand)) return false;
+  for (final other in runner.table.seats.where((s) => !s.isHero)) {
+    if (other.isLastAggressor) return false;
+    final bet = other.bet;
+    if (bet != null && bet.kind != Act0SeatBetKindV1.post) return false;
+  }
+  final action = act0ChartActionV1(hand, seat, Act0ChartPrefixV1.unopened);
+  return action == Act0ChartActionV1.raise || action == Act0ChartActionV1.fold;
 }
 
 Future<void> showAct0StartingHandsReferenceV1(

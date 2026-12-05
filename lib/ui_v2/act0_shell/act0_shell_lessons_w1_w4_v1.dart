@@ -3605,12 +3605,14 @@ final _preflopBasicsLessons = <Act0LessonCardV1>[
         taskId: 'w3_same_hand_open',
         title: 'Open frame',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(_world3CutoffOpenRunner, const {
-          'call':
-              'Limping 1 BB from CO with AJo into the 1.5 BB pot instead of raising to 2.5 BB loses fold pressure and invites BTN and the blinds in cheaply.',
-          'fold':
-              'Folding AJo from CO into an unopened 1.5 BB pot gives up a profitable late-position open with only BTN and the blinds left behind you.',
-        }),
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(_world3CutoffOpenRunner, const {
+            'call':
+                'Limping 1 BB from CO with AJo into the 1.5 BB pot instead of raising to 2.5 BB loses fold pressure and invites BTN and the blinds in cheaply.',
+            'fold':
+                'Folding AJo from CO into an unopened 1.5 BB pot gives up a profitable late-position open with only BTN and the blinds left behind you.',
+          }),
+        ),
         rewardXp: 8,
         stepKind: Act0LessonStepKindV1.practice,
       ),
@@ -4000,24 +4002,26 @@ final _handDisciplineLessons = <Act0LessonCardV1>[
         taskId: 'early_fold',
         title: 'Early weak hand',
         phase: Act0LessonPhaseV1.drill,
-        runner: _w2WithDistractor(
-          _act0WithWrongFeedbackReasonsV1(
-            _world3EarlyFoldRunner.copyWith(
-              options: _act0AuthoredCorrectOptionAtV1(
-                _world3EarlyFoldRunner.options,
-                correctOptionId: 'fold',
-                correctIndex: 1,
+        runner: act0WithFirstInHelpV1(
+          _w2WithDistractor(
+            _act0WithWrongFeedbackReasonsV1(
+              _world3EarlyFoldRunner.copyWith(
+                options: _act0AuthoredCorrectOptionAtV1(
+                  _world3EarlyFoldRunner.options,
+                  correctOptionId: 'fold',
+                  correctIndex: 1,
+                ),
               ),
+              const {
+                'raise':
+                    'Raising J8o from UTG into the 1.5 BB pot risks chips from an early seat with five players still to act behind a weak offsuit hand.',
+              },
             ),
-            const {
-              'raise':
-                  'Raising J8o from UTG into the 1.5 BB pot risks chips from an early seat with five players still to act behind a weak offsuit hand.',
-            },
+            id: 'call',
+            label: 'Call',
+            reason:
+                'Limping J8o from UTG pays 1 BB while five players remain free to raise. Folding saves that blind.',
           ),
-          id: 'call',
-          label: 'Call',
-          reason:
-              'Limping J8o from UTG pays 1 BB while five players remain free to raise. Folding saves that blind.',
         ),
         rewardXp: 8,
         stepKind: Act0LessonStepKindV1.practice,
@@ -4228,20 +4232,22 @@ final _handDisciplineLessons = <Act0LessonCardV1>[
         taskId: 'medium_open',
         title: 'Medium hand opens',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _w1MediumOpenRunner.copyWith(
-            options: _act0AuthoredCorrectOptionAtV1(
-              _w1MediumOpenRunner.options,
-              correctOptionId: 'raise',
-              correctIndex: 1,
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(
+            _w1MediumOpenRunner.copyWith(
+              options: _act0AuthoredCorrectOptionAtV1(
+                _w1MediumOpenRunner.options,
+                correctOptionId: 'raise',
+                correctIndex: 1,
+              ),
             ),
+            const {
+              'fold':
+                  'Folding KQo from BTN passes up the chart’s first-in raise and the chance to collect the blinds if SB and BB both fold.',
+              'call':
+                  'Limping 1 BB on BTN with KQo into the 1.5 BB pot instead of raising to 2.5 BB gives up fold pressure and lets the blinds see a cheap flop.',
+            },
           ),
-          const {
-            'fold':
-                'Folding KQo from BTN passes up the chart’s first-in raise and the chance to collect the blinds if SB and BB both fold.',
-            'call':
-                'Limping 1 BB on BTN with KQo into the 1.5 BB pot instead of raising to 2.5 BB gives up fold pressure and lets the blinds see a cheap flop.',
-          },
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.practice,
@@ -4496,18 +4502,20 @@ final _handDisciplineLessons = <Act0LessonCardV1>[
         taskId: 'apply_utg_fold',
         title: 'UTG, trash hand',
         phase: Act0LessonPhaseV1.drill,
-        runner: _w2WithDistractor(
-          _act0WithWrongFeedbackReasonsV1(
-            _w1DisciplineApplyEarlyFoldRunner,
-            const {
-              'raise':
-                  'Raising 84o from UTG risks chips in a 1.5 BB pot while five players can still act behind you.',
-            },
+        runner: act0WithFirstInHelpV1(
+          _w2WithDistractor(
+            _act0WithWrongFeedbackReasonsV1(
+              _w1DisciplineApplyEarlyFoldRunner,
+              const {
+                'raise':
+                    'Raising 84o from UTG risks chips in a 1.5 BB pot while five players can still act behind you.',
+              },
+            ),
+            id: 'call',
+            label: 'Call',
+            reason:
+                'Limping from UTG costs 1 BB with 84o and leaves five players the chance to raise. Folding keeps that chip.',
           ),
-          id: 'call',
-          label: 'Call',
-          reason:
-              'Limping from UTG costs 1 BB with 84o and leaves five players the chance to raise. Folding keeps that chip.',
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.fixMistakes,
@@ -4516,14 +4524,13 @@ final _handDisciplineLessons = <Act0LessonCardV1>[
         taskId: 'apply_btn_open',
         title: 'BTN, medium hand',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _w1DisciplineApplyLateOpenRunner,
-          const {
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(_w1DisciplineApplyLateOpenRunner, const {
             'fold':
                 "Folding AJo on BTN gives up a raise that can win the blind pot or get paid by a weaker ace.",
             'call':
                 'Limping 1 BB on BTN with AJo into the 1.5 BB pot instead of raising to 3 BB gives up fold pressure and invites SB and BB in cheaply.',
-          },
+          }),
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.fixMistakes,
@@ -4532,14 +4539,13 @@ final _handDisciplineLessons = <Act0LessonCardV1>[
         taskId: 'apply_hj_decision',
         title: 'HJ, medium hand',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _w1DisciplineApplyHjMediumRunner,
-          const {
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(_w1DisciplineApplyHjMediumRunner, const {
             'fold':
                 'Folding KQo from HJ into an unopened 1.5 BB pot is too tight and gives up a profitable first-in open from middle position.',
             'call':
                 'Limping 1 BB from HJ with KQo into the 1.5 BB pot instead of raising to 2.5 BB loses fold pressure and lets CO, BTN, and the blinds enter cheaply.',
-          },
+          }),
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.fixMistakes,
@@ -5102,12 +5108,14 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'button_open',
         title: 'BTN first-in open',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(_world3ButtonOpenRunner, const {
-          'fold':
-              "Folding KTs on BTN gives up the blinds you could collect if both players fold to a raise.",
-          'call':
-              'Limping 1 BB on BTN with KTs into the 1.5 BB pot instead of raising to 3 BB loses fold pressure and lets SB and BB see a cheap flop.',
-        }),
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(_world3ButtonOpenRunner, const {
+            'fold':
+                "Folding KTs on BTN gives up the blinds you could collect if both players fold to a raise.",
+            'call':
+                'Limping 1 BB on BTN with KTs into the 1.5 BB pot instead of raising to 3 BB loses fold pressure and lets SB and BB see a cheap flop.',
+          }),
+        ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.practice,
       ),
@@ -5352,18 +5360,20 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'same_hand_early_fold',
         title: 'Early seat fold',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _w3AddAlternative(
-            _world3PositionDisciplineRunner,
-            id: 'call',
-            label: 'Call',
-            reason:
-                "Limping ATo from UTG costs 1 BB while five players can still raise. Folding saves that chip.",
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(
+            _w3AddAlternative(
+              _world3PositionDisciplineRunner,
+              id: 'call',
+              label: 'Call',
+              reason:
+                  "Limping ATo from UTG costs 1 BB while five players can still raise. Folding saves that chip.",
+            ),
+            const {
+              "raise":
+                  "Raising ATo from UTG costs 2.5 BB with five players ready to respond. The Sharky starting chart folds here to save that wager.",
+            },
           ),
-          const {
-            "raise":
-                "Raising ATo from UTG costs 2.5 BB with five players ready to respond. The Sharky starting chart folds here to save that wager.",
-          },
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.practice,
@@ -5372,26 +5382,28 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'same_hand_late_open',
         title: 'Late seat open',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _w3AddAlternative(
-            _world3LateOpenRunner.copyWith(
-              options: _act0AuthoredCorrectOptionAtV1(
-                _world3LateOpenRunner.options,
-                correctOptionId: 'raise',
-                correctIndex: 1,
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(
+            _w3AddAlternative(
+              _world3LateOpenRunner.copyWith(
+                options: _act0AuthoredCorrectOptionAtV1(
+                  _world3LateOpenRunner.options,
+                  correctOptionId: 'raise',
+                  correctIndex: 1,
+                ),
               ),
+              id: 'fold',
+              label: 'Fold',
+              reason:
+                  'ATo on BTN is in the HJ–BTN opening row. Folding gives up a chance to contest the 1.5 BB in blinds.',
             ),
-            id: 'fold',
-            label: 'Fold',
-            reason:
-                'ATo on BTN is in the HJ–BTN opening row. Folding gives up a chance to contest the 1.5 BB in blinds.',
+            const {
+              "call":
+                  "A 1 BB limp from BTN lets both blinds see a cheap flop and gives up the fold pressure of a 2.5 BB raise.",
+              "fold":
+                  "Folding from BTN gives up a chance to win the 1.5 BB in blinds with only SB and BB left to act.",
+            },
           ),
-          const {
-            "call":
-                "A 1 BB limp from BTN lets both blinds see a cheap flop and gives up the fold pressure of a 2.5 BB raise.",
-            "fold":
-                "Folding from BTN gives up a chance to win the 1.5 BB in blinds with only SB and BB left to act.",
-          },
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.practice,
@@ -5442,20 +5454,22 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'position_apply_btn_open',
         title: "BTN: open playable hand",
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _world3ButtonOpenQtsRunner.copyWith(
-            options: _act0AuthoredCorrectOptionAtV1(
-              _world3ButtonOpenQtsRunner.options,
-              correctOptionId: 'raise',
-              correctIndex: 1,
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(
+            _world3ButtonOpenQtsRunner.copyWith(
+              options: _act0AuthoredCorrectOptionAtV1(
+                _world3ButtonOpenQtsRunner.options,
+                correctOptionId: 'raise',
+                correctIndex: 1,
+              ),
             ),
+            const {
+              'fold':
+                  "Folding QTs on BTN misses the 1.5 BB you could collect if both blinds fold to a raise.",
+              'call':
+                  'Limping 1 BB on BTN with QTs into the 1.5 BB pot instead of raising to 3 BB gives up fold pressure and lets the blinds see a cheap flop.',
+            },
           ),
-          const {
-            'fold':
-                "Folding QTs on BTN misses the 1.5 BB you could collect if both blinds fold to a raise.",
-            'call':
-                'Limping 1 BB on BTN with QTs into the 1.5 BB pot instead of raising to 3 BB gives up fold pressure and lets the blinds see a cheap flop.',
-          },
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.practice,
@@ -5464,32 +5478,34 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'position_apply_late_open',
         title: 'Late: open or limp?',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _w3AddAlternative(
-            _world3LateOpenRunner.copyWith(
-              caption: 'Folded to BTN with KTo.',
-              hint: 'Find your hand and seat in the chart.',
-              table: _world3LateOpenRunner.table.copyWith(
-                heroCards: const <Act0CardStateV1>[
-                  Act0CardStateV1(rank: 'K', suit: 'd'),
-                  Act0CardStateV1(rank: 'T', suit: 'c'),
-                ],
-                centerLabel: 'No one has raised',
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(
+            _w3AddAlternative(
+              _world3LateOpenRunner.copyWith(
+                caption: 'Folded to BTN with KTo.',
+                hint: 'Find your hand and seat in the chart.',
+                table: _world3LateOpenRunner.table.copyWith(
+                  heroCards: const <Act0CardStateV1>[
+                    Act0CardStateV1(rank: 'K', suit: 'd'),
+                    Act0CardStateV1(rank: 'T', suit: 'c'),
+                  ],
+                  centerLabel: 'No one has raised',
+                ),
+                options: _additionalLateOpenChoices,
+                teachingSteps: const <Act0TeachingStepV1>[],
               ),
-              options: _additionalLateOpenChoices,
-              teachingSteps: const <Act0TeachingStepV1>[],
+              id: 'fold',
+              label: 'Fold',
+              reason:
+                  'KTo on BTN belongs to the CO–BTN opening row. Folding gives up a chance to contest the 1.5 BB in blinds.',
             ),
-            id: 'fold',
-            label: 'Fold',
-            reason:
-                'KTo on BTN belongs to the CO–BTN opening row. Folding gives up a chance to contest the 1.5 BB in blinds.',
+            const {
+              "call":
+                  "Calling 1 BB from BTN lets the blinds see a cheap flop and gives up the pressure of a 3 BB open.",
+              "fold":
+                  "Folding KTo on BTN misses the blinds you could collect if both players fold to a raise.",
+            },
           ),
-          const {
-            "call":
-                "Calling 1 BB from BTN lets the blinds see a cheap flop and gives up the pressure of a 3 BB open.",
-            "fold":
-                "Folding KTo on BTN misses the blinds you could collect if both players fold to a raise.",
-          },
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.practice,
@@ -5498,53 +5514,59 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'position_apply_early_fold',
         title: 'Early: AQo first in',
         phase: Act0LessonPhaseV1.drill,
-        runner: _w3AddAlternative(
-          _world3PositionDisciplineRunner.copyWith(
-            caption: 'You are first to act with AQo.',
-            question:
-                'With AQo under the gun, what does the Sharky starting chart say to do?',
-            hint: 'Find the first seat that opens this hand in the chart.',
-            table: _world3PositionDisciplineRunner.table.copyWith(
-              centerLabel: 'Before the first raise',
-              heroCards: const [
-                Act0CardStateV1(rank: 'A', suit: 'd', tone: Act0CardToneV1.red),
-                Act0CardStateV1(rank: 'Q', suit: 'c'),
+        runner: act0WithFirstInHelpV1(
+          _w3AddAlternative(
+            _world3PositionDisciplineRunner.copyWith(
+              caption: 'You are first to act with AQo.',
+              question:
+                  'With AQo under the gun, what does the Sharky starting chart say to do?',
+              hint: 'Find the first seat that opens this hand in the chart.',
+              table: _world3PositionDisciplineRunner.table.copyWith(
+                centerLabel: 'Before the first raise',
+                heroCards: const [
+                  Act0CardStateV1(
+                    rank: 'A',
+                    suit: 'd',
+                    tone: Act0CardToneV1.red,
+                  ),
+                  Act0CardStateV1(rank: 'Q', suit: 'c'),
+                ],
+              ),
+              options: const [
+                Act0RunnerOptionV1(
+                  id: 'fold',
+                  label: 'Fold',
+                  isCorrect: true,
+                  preferredLabel: 'Fold',
+                  quality: Act0FeedbackQualityV1.correct,
+                  feedbackTitle: 'UTG is before HJ.',
+                  feedbackReason:
+                      "The Sharky starting chart folds AQo at UTG because five players can still raise or call with strong hands. Limping risks 1 BB before they act.",
+                ),
+                Act0RunnerOptionV1(
+                  id: 'raise',
+                  label: 'Raise',
+                  isCorrect: false,
+                  preferredLabel: 'Fold',
+                  quality: Act0FeedbackQualityV1.wrong,
+                  feedbackTitle: 'Find the first seat for AQo.',
+                  feedbackReason:
+                      'Raising AQo from UTG into the 1.5 BB pot risks chips with five players still to act behind you, before HJ, where the Sharky starting chart first opens AQo.',
+                ),
+              ],
+              teachingSteps: const <Act0TeachingStepV1>[
+                Act0TeachingStepV1(
+                  title: 'Check the seat and the hand.',
+                  body:
+                      'Find where you sit, then read across the chart for your hand.',
+                ),
               ],
             ),
-            options: const [
-              Act0RunnerOptionV1(
-                id: 'fold',
-                label: 'Fold',
-                isCorrect: true,
-                preferredLabel: 'Fold',
-                quality: Act0FeedbackQualityV1.correct,
-                feedbackTitle: 'UTG is before HJ.',
-                feedbackReason:
-                    "The Sharky starting chart folds AQo at UTG because five players can still raise or call with strong hands. Limping risks 1 BB before they act.",
-              ),
-              Act0RunnerOptionV1(
-                id: 'raise',
-                label: 'Raise',
-                isCorrect: false,
-                preferredLabel: 'Fold',
-                quality: Act0FeedbackQualityV1.wrong,
-                feedbackTitle: 'Find the first seat for AQo.',
-                feedbackReason:
-                    'Raising AQo from UTG into the 1.5 BB pot risks chips with five players still to act behind you, before HJ, where the Sharky starting chart first opens AQo.',
-              ),
-            ],
-            teachingSteps: const <Act0TeachingStepV1>[
-              Act0TeachingStepV1(
-                title: 'Check the seat and the hand.',
-                body:
-                    'Find where you sit, then read across the chart for your hand.',
-              ),
-            ],
+            id: 'call',
+            label: 'Call',
+            reason:
+                'Calling AQo costs 1 BB from UTG, with five players behind who can raise and make you pay more.',
           ),
-          id: 'call',
-          label: 'Call',
-          reason:
-              'Calling AQo costs 1 BB from UTG, with five players behind who can raise and make you pay more.',
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.fixMistakes,
@@ -5553,27 +5575,29 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'position_apply_hj_fold',
         title: 'HJ: discipline hold',
         phase: Act0LessonPhaseV1.drill,
-        runner: _w3AddAlternative(
-          _act0WithWrongFeedbackReasonsV1(
-            _world3HijDisciplineRunner.copyWith(
-              table: _world3HijDisciplineRunner.table.copyWith(
-                highlightedSeatIds: const ['hj'],
+        runner: act0WithFirstInHelpV1(
+          _w3AddAlternative(
+            _act0WithWrongFeedbackReasonsV1(
+              _world3HijDisciplineRunner.copyWith(
+                table: _world3HijDisciplineRunner.table.copyWith(
+                  highlightedSeatIds: const ['hj'],
+                ),
+                options: _act0AuthoredCorrectOptionAtV1(
+                  _world3HijDisciplineRunner.options,
+                  correctOptionId: 'fold',
+                  correctIndex: 1,
+                ),
               ),
-              options: _act0AuthoredCorrectOptionAtV1(
-                _world3HijDisciplineRunner.options,
-                correctOptionId: 'fold',
-                correctIndex: 1,
-              ),
+              const {
+                'raise':
+                    'Raising KTo from HJ into the 1.5 BB pot risks chips with CO, BTN, and both blinds still behind you, one seat too early for KTo in the Sharky starting chart.',
+              },
             ),
-            const {
-              'raise':
-                  'Raising KTo from HJ into the 1.5 BB pot risks chips with CO, BTN, and both blinds still behind you, one seat too early for KTo in the Sharky starting chart.',
-            },
+            id: 'call',
+            label: 'Call',
+            reason:
+                "Limping KTo from HJ costs 1 BB before CO, BTN and the blinds decide. Folding keeps that chip.",
           ),
-          id: 'call',
-          label: 'Call',
-          reason:
-              "Limping KTo from HJ costs 1 BB before CO, BTN and the blinds decide. Folding keeps that chip.",
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.fixMistakes,
@@ -5973,30 +5997,32 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'position_checkpoint_late_open',
         title: 'Late: open or limp?',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _w3AddAlternative(
-            _world3LateOpenRunner.copyWith(
-              caption: 'Folded to BTN with QTo.',
-              hint: 'Find your hand and seat in the chart.',
-              table: _world3LateOpenRunner.table.copyWith(
-                heroCards: const <Act0CardStateV1>[
-                  Act0CardStateV1(rank: 'Q', suit: 'd'),
-                  Act0CardStateV1(rank: 'T', suit: 'c'),
-                ],
-                centerLabel: 'No one has raised',
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(
+            _w3AddAlternative(
+              _world3LateOpenRunner.copyWith(
+                caption: 'Folded to BTN with QTo.',
+                hint: 'Find your hand and seat in the chart.',
+                table: _world3LateOpenRunner.table.copyWith(
+                  heroCards: const <Act0CardStateV1>[
+                    Act0CardStateV1(rank: 'Q', suit: 'd'),
+                    Act0CardStateV1(rank: 'T', suit: 'c'),
+                  ],
+                  centerLabel: 'No one has raised',
+                ),
+                options: _additionalLateOpenChoices,
+                teachingSteps: const <Act0TeachingStepV1>[],
               ),
-              options: _additionalLateOpenChoices,
-              teachingSteps: const <Act0TeachingStepV1>[],
+              id: 'fold',
+              label: 'Fold',
+              reason:
+                  'The chart opens QTo in BTN. Folding from this seat passes up an open into the 1.5 BB blinds.',
             ),
-            id: 'fold',
-            label: 'Fold',
-            reason:
-                'The chart opens QTo in BTN. Folding from this seat passes up an open into the 1.5 BB blinds.',
+            const {
+              'call':
+                  'Limping QTo from BTN stakes 1 BB and offers BB a free check. A 3 BB open gives the blinds a fold decision.',
+            },
           ),
-          const {
-            'call':
-                'Limping QTo from BTN stakes 1 BB and offers BB a free check. A 3 BB open gives the blinds a fold decision.',
-          },
         ),
         rewardXp: 9,
         stepKind: Act0LessonStepKindV1.practice,
@@ -6005,30 +6031,32 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'position_checkpoint_early_fold',
         title: 'Early: A9o first in',
         phase: Act0LessonPhaseV1.drill,
-        runner: _act0WithWrongFeedbackReasonsV1(
-          _w3AddAlternative(
-            _act0WithWrongFeedbackReasonsV1(
-              _world3CheckpointEarlyFoldRunner.copyWith(
-                options: _act0AuthoredCorrectOptionAtV1(
-                  _world3CheckpointEarlyFoldRunner.options,
-                  correctOptionId: 'fold',
-                  correctIndex: 1,
+        runner: act0WithFirstInHelpV1(
+          _act0WithWrongFeedbackReasonsV1(
+            _w3AddAlternative(
+              _act0WithWrongFeedbackReasonsV1(
+                _world3CheckpointEarlyFoldRunner.copyWith(
+                  options: _act0AuthoredCorrectOptionAtV1(
+                    _world3CheckpointEarlyFoldRunner.options,
+                    correctOptionId: 'fold',
+                    correctIndex: 1,
+                  ),
                 ),
+                const {
+                  'raise':
+                      'Raising A9o from UTG into the 1.5 BB pot risks chips with five players still to act. The Sharky starting chart folds A9o here because stronger aces can dominate it.',
+                },
               ),
-              const {
-                'raise':
-                    'Raising A9o from UTG into the 1.5 BB pot risks chips with five players still to act. The Sharky starting chart folds A9o here because stronger aces can dominate it.',
-              },
+              id: 'call',
+              label: 'Call',
+              reason:
+                  'Calling 1 BB with A9o from UTG invites players behind to raise. Folding keeps that blind.',
             ),
-            id: 'call',
-            label: 'Call',
-            reason:
-                'Calling 1 BB with A9o from UTG invites players behind to raise. Folding keeps that blind.',
+            const {
+              "call":
+                  "Limping A9o from UTG costs 1 BB before any of the five seats behind have acted.",
+            },
           ),
-          const {
-            "call":
-                "Limping A9o from UTG costs 1 BB before any of the five seats behind have acted.",
-          },
         ),
         rewardXp: 10,
         stepKind: Act0LessonStepKindV1.practice,
@@ -6080,40 +6108,42 @@ final _positionThinkingLessons = <Act0LessonCardV1>[
         taskId: 'position_checkpoint_review',
         title: 'Position recap',
         phase: Act0LessonPhaseV1.review,
-        runner: _act0WithWrongFeedbackReasonsV1(
+        runner: act0WithFirstInHelpV1(
           _act0WithWrongFeedbackReasonsV1(
-            _w3AddAlternative(
-              _world3LateOpenRunner.copyWith(
-                caption: 'Folded to BTN with ATs.',
-                hint: 'Find your hand and seat in the chart.',
-                table: _world3LateOpenRunner.table.copyWith(
-                  heroCards: const <Act0CardStateV1>[
-                    Act0CardStateV1(rank: 'A', suit: 'h'),
-                    Act0CardStateV1(rank: 'T', suit: 'h'),
-                  ],
-                  centerLabel: 'No one has raised',
+            _act0WithWrongFeedbackReasonsV1(
+              _w3AddAlternative(
+                _world3LateOpenRunner.copyWith(
+                  caption: 'Folded to BTN with ATs.',
+                  hint: 'Find your hand and seat in the chart.',
+                  table: _world3LateOpenRunner.table.copyWith(
+                    heroCards: const <Act0CardStateV1>[
+                      Act0CardStateV1(rank: 'A', suit: 'h'),
+                      Act0CardStateV1(rank: 'T', suit: 'h'),
+                    ],
+                    centerLabel: 'No one has raised',
+                  ),
+                  options: _act0AuthoredCorrectOptionAtV1(
+                    _additionalLateOpenChoices,
+                    correctOptionId: 'raise',
+                    correctIndex: 0,
+                  ),
+                  teachingSteps: const <Act0TeachingStepV1>[],
                 ),
-                options: _act0AuthoredCorrectOptionAtV1(
-                  _additionalLateOpenChoices,
-                  correctOptionId: 'raise',
-                  correctIndex: 0,
-                ),
-                teachingSteps: const <Act0TeachingStepV1>[],
+                id: 'fold',
+                label: 'Fold',
+                reason:
+                    'ATs on BTN is in the HJ–BTN opening row. Folding gives up a chance to raise for the 1.5 BB already posted.',
               ),
-              id: 'fold',
-              label: 'Fold',
-              reason:
-                  'ATs on BTN is in the HJ–BTN opening row. Folding gives up a chance to raise for the 1.5 BB already posted.',
+              const {
+                'call':
+                    'A 1 BB limp with ATs from BTN keeps SB and BB in cheaply. A 3 BB raise can win the 1.5 BB already posted.',
+              },
             ),
             const {
-              'call':
-                  'A 1 BB limp with ATs from BTN keeps SB and BB in cheaply. A 3 BB raise can win the 1.5 BB already posted.',
+              "call":
+                  "Limping ATs on BTN costs 1 BB, gives BB a free check and misses the chance to take the blind pot with a raise.",
             },
           ),
-          const {
-            "call":
-                "Limping ATs on BTN costs 1 BB, gives BB a free check and misses the chance to take the blind pot with a raise.",
-          },
         ),
         rewardXp: 15,
         stepKind: Act0LessonStepKindV1.proveIt,
