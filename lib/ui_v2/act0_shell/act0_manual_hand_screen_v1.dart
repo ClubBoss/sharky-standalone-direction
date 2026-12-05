@@ -378,9 +378,14 @@ class _Act0ManualHandScreenV1State extends State<Act0ManualHandScreenV1> {
                                     _step--;
                                     _error = null;
                                   }),
-                                  child: const Text(
-                                    'Previous',
-                                    textAlign: TextAlign.center,
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Act0SkinTokensV1.gapSm,
+                                    ),
+                                  ),
+                                  child: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text('Previous', maxLines: 1),
                                   ),
                                 ),
                               ),

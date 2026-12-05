@@ -2,6 +2,7 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poker_analyzer/models/poker_street.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_attempt_archive_v1.dart';
@@ -9,6 +10,14 @@ import 'package:poker_analyzer/ui_v2/act0_shell/act0_attempt_archive_screen_v1.d
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_attempt_replay_screen_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_imported_hand_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_manual_hand_screen_v1.dart';
+
+void _expectPreviousOnOneLine(WidgetTester tester) {
+  final paragraph = tester.renderObject<RenderParagraph>(find.text('Previous'));
+  final boxes = paragraph.getBoxesForSelection(
+    const TextSelection(baseOffset: 0, extentOffset: 8),
+  );
+  expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+}
 
 void main() {
   final fixture = File(
@@ -273,6 +282,7 @@ void main() {
         expect(t.takeException(), isNull);
         expectAboveKeyboard(primary);
         expectAboveKeyboard(previous);
+        _expectPreviousOnOneLine(t);
         phase = 'validation';
         await t.tap(primary);
         await t.pumpAndSettle();
@@ -306,10 +316,11 @@ void main() {
 
   for (final (size, scale, keyboardInset) in [
     (const Size(393, 852), 1.0, 320.0),
+    (const Size(393, 852), 1.3, 320.0),
     (const Size(375, 667), 1.3, 280.0),
   ]) {
     testWidgets(
-      'rejects incomplete betting, saves and edits at ${size.width.toInt()} pt',
+      'rejects incomplete betting, saves and edits at ${size.width.toInt()} pt / ${scale}x',
       (t) async {
         t.view.physicalSize = size;
         t.platformDispatcher.textScaleFactorTestValue = scale;
@@ -520,6 +531,7 @@ void main() {
         expect(archive.importedHands, isEmpty);
         expect(find.byType(Act0AttemptReplayScreenV1), findsNothing);
 
+        _expectPreviousOnOneLine(t);
         await tap(find.text('Previous'));
         t.view.viewInsets = const FakeViewPadding();
         await t.pumpAndSettle();
