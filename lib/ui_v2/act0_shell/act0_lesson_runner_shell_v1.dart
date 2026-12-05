@@ -5028,9 +5028,21 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
               (dockSourceSeatGuide && registeredScene));
 
       Widget buildIntegratedLowerSurface() {
-        final actionDock = buildRunnerActionDock(
+        final dockBudget =
+            isReview &&
+                !isExplicitAnswer &&
+                decisionShelfMaxHeight != null &&
+                media.textScaler.scale(1) > 1
+            ? decisionShelfMaxHeight - (dockIntegratedFeedbackGuide ? 88.0 : 0)
+            : null;
+        final rawDock = buildRunnerActionDock(
           sceneAttachedShelf: usesSceneAttachedShelfV1,
         );
+        // Enlarged text: bound the feedback card by the hero-anchored budget
+        // instead of letting it grow over the table. Default text unchanged.
+        final actionDock = dockBudget == null
+            ? rawDock
+            : _Act0FeedbackShelfBudgetV1(maxHeight: dockBudget, child: rawDock);
         if (dockLongDecision) {
           return Column(
             mainAxisSize: MainAxisSize.min,
