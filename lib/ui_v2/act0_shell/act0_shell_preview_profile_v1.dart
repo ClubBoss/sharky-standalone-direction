@@ -349,15 +349,36 @@ extension _PreviewProfileV1 on _Act0ShellPreviewScreenV1State {
     return open.isEmpty ? null : open.first;
   }
 
+  /// Same-category open mistakes read identically ("Practice"). Add the
+  /// lesson title and step position, which are already known and never hint at
+  /// the answer.
+  Act0MistakeCardV1 _withOriginLabelV1(Act0MistakeCardV1 card) {
+    for (final world in _catalogStateV1.worlds) {
+      for (final lesson in world.lessons) {
+        if (lesson.lessonId != card.lessonId) continue;
+        final tasks = lesson.taskList;
+        final index = tasks.indexWhere((task) => task.taskId == card.taskId);
+        final title = lesson.title.trim();
+        if (index < 0 || title.isEmpty) return card;
+        return card.withOriginLabel(
+          '$title \u00B7 step ${index + 1} of ${tasks.length}',
+        );
+      }
+    }
+    return card;
+  }
+
   List<Act0MistakeCardV1> _openMistakes() {
     final open = <Act0MistakeCardV1>[
       for (final record in _mistakeRecords.values)
         if (!_isMistakeDischargedV1(record.taskId))
-          record.toCard(
-            repairActionLabelOverride: _repairIntentSurfaceCopyLineV1(
-              record.taskId,
+          _withOriginLabelV1(
+            record.toCard(
+              repairActionLabelOverride: _repairIntentSurfaceCopyLineV1(
+                record.taskId,
+              ),
+              sourceRetriedCorrectly: _owesMappedRepairV1(record.taskId),
             ),
-            sourceRetriedCorrectly: _owesMappedRepairV1(record.taskId),
           ),
     ];
     open.sort((a, b) {
