@@ -1464,6 +1464,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
   final ScrollController _decisionShelfScrollController = ScrollController();
   final ScrollController _feedbackGuideScrollController = ScrollController();
   final GlobalKey _theoryRecallPeekAnchorKey = GlobalKey();
+  final GlobalKey _sizingConfirmAnchorKeyV1 = GlobalKey();
   bool _coachAssetWarmupRequested = false;
   late Act0RunnerCompositionFamilyV1 _compositionFamily;
   late String _compositionTaskKey;
@@ -2603,6 +2604,22 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       return;
     }
     widget.onSelectSizingPreset?.call(preset);
+    // The size lane and its Lock button share a scrolling shelf. On compact
+    // phones, at large text and on tall phones with system insets the button
+    // sits below the fold, so a chosen size would leave the next action out of
+    // sight. Bring it into view only when it is not already visible.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final anchor = _sizingConfirmAnchorKeyV1.currentContext;
+      if (!mounted || anchor == null) return;
+      Scrollable.ensureVisible(
+        anchor,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: MediaQuery.disableAnimationsOf(anchor)
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   void _handleConfirmSizingPreset() {
@@ -4370,6 +4387,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                       child: _showTheoryPeek && anchoredTheoryRecallPeek != null
                           ? anchoredTheoryRecallPeek
                           : _SizingConfirmPanelV1(
+                              key: _sizingConfirmAnchorKeyV1,
                               selectedPreset: runner.selectedPreset,
                               onConfirm: _heroDecisionReady
                                   ? _handleConfirmSizingPreset
