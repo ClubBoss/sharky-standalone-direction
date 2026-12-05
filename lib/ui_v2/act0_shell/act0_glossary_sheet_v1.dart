@@ -146,11 +146,10 @@ class Act0GlossarySheetV1 extends StatelessWidget {
         ],
       ),
     );
+    // Term-only help sizes to its content (scrolling past the cap); only
+    // interactive references (tools, ranks, chart) get the tall draggable sheet.
     final isLongReference =
-        tools.isNotEmpty ||
-        showRanks ||
-        startingHandsSeat != null ||
-        inTask.length > 2;
+        tools.isNotEmpty || showRanks || startingHandsSeat != null;
     final sheetHeader = Act0SkinSheetHeaderV1(
       title: 'Help',
       trailing: IconButton(
@@ -162,7 +161,8 @@ class Act0GlossarySheetV1 extends StatelessWidget {
       ),
     );
     if (!isLongReference) {
-      final maxCompactHeight = MediaQuery.sizeOf(context).height * 0.45;
+      final maxCompactHeight =
+          MediaQuery.sizeOf(context).height * (inTask.length > 2 ? 0.68 : 0.45);
       return Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
