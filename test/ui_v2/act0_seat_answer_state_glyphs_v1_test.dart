@@ -359,11 +359,6 @@ void main() {
                 );
               }
               if (tag.evaluate().isNotEmpty) {
-                expect(
-                  masterTable,
-                  isTrue,
-                  reason: 'tag only on the master table',
-                );
                 expect(word, isFalse);
                 final stack = tester.widget<Text>(sub).data;
                 expect(stack, matches(RegExp(r'^\d+(\.\d+)? BB$')));

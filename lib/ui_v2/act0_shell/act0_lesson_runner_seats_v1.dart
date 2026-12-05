@@ -826,6 +826,15 @@ _SeatMarkerDisplayV1 _resolveSeatMarkerDisplayV1(
     }
     final toActAmountLabel =
         (seat.currentBetLabel ?? seat.blindAmountLabel ?? '').trim();
+    // With no amount to show, the exact stack stays on the plate and the
+    // turn tag overlay says To act; the text never replaces the stack.
+    // A 320 pt table has no room for the tag beside the dealer button and
+    // bet chips, so only there the To act wording still replaces the stack.
+    if (toActAmountLabel.isEmpty &&
+        stackLabel.isNotEmpty &&
+        MediaQuery.sizeOf(context).width >= 360) {
+      return _SeatMarkerDisplayV1(markers: markers, subLabel: stackLabel);
+    }
     final toAct = _localizedSeatRoleLabelV1(
       context,
       atomId: 'table_word_to_act',
