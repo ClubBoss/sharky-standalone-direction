@@ -25,9 +25,61 @@ Act0ChartSeatV1? act0StartingHandsSeatForResultV1(Act0RunnerStateV1 runner) {
   final heroes = table.seats.where((seat) => seat.isHero && seat.isOccupied);
   if (heroes.length != 1) return null;
   final hero = heroes.single;
-  return Act0ChartSeatV1.values
+  final seat = Act0ChartSeatV1.values
       .where((seat) => seat.name == hero.seatLabel.trim().toLowerCase())
       .firstOrNull;
+  if (seat == null || !_chartBacksTheAnswerV1(runner, hero, seat)) return null;
+  return seat;
+}
+
+/// The chart is offered only where it is the lesson's own evidence: the hero
+/// holds two cards, is first to enter the pot, and the answer marked correct is
+/// the chart's action for that hand from that seat. Tasks about reading the
+/// table, pots or blinds, and re-raise spots, do not get a chart.
+bool _chartBacksTheAnswerV1(
+  Act0RunnerStateV1 runner,
+  Act0SeatStateV1 hero,
+  Act0ChartSeatV1 seat,
+) {
+  final cards = hero.holeCards;
+  if (cards.length != 2) return false;
+  String rank(String value) => value == '10' ? 'T' : value.toUpperCase();
+  var high = rank(cards[0].rank);
+  var low = rank(cards[1].rank);
+  if (act0ChartRanksV1.indexOf(high) > act0ChartRanksV1.indexOf(low)) {
+    (high, low) = (low, high);
+  }
+  final hand = high == low
+      ? '$high$low'
+      : '$high$low${cards[0].suit == cards[1].suit ? 's' : 'o'}';
+  if (!act0ChartHandsV1.contains(hand)) return false;
+  double bet(Act0SeatStateV1 s) =>
+      double.tryParse(
+        RegExp(r'\d+(\.\d+)?').firstMatch(s.currentBetLabel ?? '')?.group(0) ??
+            '',
+      ) ??
+      0;
+  for (final other in runner.table.seats.where((s) => !s.isHero)) {
+    final limit = other.isBigBlind
+        ? 1.0
+        : other.isSmallBlind
+        ? 0.5
+        : 0.0;
+    if (other.isLastAggressor || bet(other) > limit) return false;
+  }
+  final action = act0ChartActionV1(hand, seat, Act0ChartPrefixV1.unopened);
+  final correct = runner.options
+      .where((o) => o.isCorrect)
+      .map((o) => o.label.toLowerCase())
+      .toList();
+  return switch (action) {
+    Act0ChartActionV1.raise => correct.any(
+      (l) =>
+          (l.contains('raise') && !l.contains('reraise')) || l.contains('open'),
+    ),
+    Act0ChartActionV1.fold => correct.any((l) => l.contains('fold')),
+    _ => false,
+  };
 }
 
 Future<void> showAct0StartingHandsReferenceV1(
