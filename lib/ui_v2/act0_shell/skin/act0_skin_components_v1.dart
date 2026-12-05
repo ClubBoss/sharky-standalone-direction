@@ -261,6 +261,18 @@ class Act0SkinSharkyExpressionV1 extends StatelessWidget {
   final bool useApprovedReaction;
   final double size;
 
+  /// Larger on tall phones when the explanation has room beside the portrait.
+  static double coachSizeOf(
+    BuildContext context, {
+    double compactSize = _T.ringSmall,
+  }) {
+    final viewport = MediaQuery.sizeOf(context);
+    final textIsLarge = MediaQuery.textScalerOf(context).scale(16) >= 20;
+    return viewport.width >= 390 && viewport.height >= 780 && !textIsLarge
+        ? _T.ringCoach
+        : compactSize;
+  }
+
   static Color ringColorFor(Act0SkinSharkyMomentV1 moment) {
     return switch (moment) {
       Act0SkinSharkyMomentV1.hint || Act0SkinSharkyMomentV1.idle => _T.lineRing,
@@ -286,6 +298,21 @@ class Act0SkinSharkyExpressionV1 extends StatelessWidget {
             Act0SkinSharkyMomentV1.idle => null,
           };
     final crop = large ? 120 : 56;
+    final portrait = Image.asset(
+      reaction == null
+          ? _T.sharkyHintAsset
+          : 'assets/images/mascot/r59/sharky-$reaction-${crop}pt@3x.png',
+      fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
+      excludeFromSemantics: true,
+      errorBuilder: (_, __, ___) => reaction == null
+          ? const SizedBox.shrink()
+          : Image.asset(
+              _T.sharkyHintAsset,
+              fit: BoxFit.cover,
+              excludeFromSemantics: true,
+            ),
+    );
     return Semantics(
       label: 'Sharky',
       image: true,
@@ -298,21 +325,12 @@ class Act0SkinSharkyExpressionV1 extends StatelessWidget {
           border: Border.all(color: ringColorFor(moment), width: border),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Image.asset(
-          reaction == null
-              ? _T.sharkyHintAsset
-              : 'assets/images/mascot/r59/sharky-$reaction-${crop}pt@3x.png',
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          excludeFromSemantics: true,
-          errorBuilder: (_, __, ___) => reaction == null
-              ? const SizedBox.shrink()
-              : Image.asset(
-                  _T.sharkyHintAsset,
-                  fit: BoxFit.cover,
-                  excludeFromSemantics: true,
-                ),
-        ),
+        child: reaction == 'self-repair'
+            ? Padding(
+                padding: EdgeInsets.all(large ? 2.0 : 1.5),
+                child: ClipOval(child: portrait),
+              )
+            : portrait,
       ),
     );
   }

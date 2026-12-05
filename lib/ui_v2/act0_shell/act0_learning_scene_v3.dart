@@ -80,7 +80,13 @@ Act0SharkyCompanionStateV1 act0SharkySceneCoachStateV1({
 /// state carries real evidence, so it can never assert a claim the
 /// resolver did not back.
 class _Act0SharkySpokenSurfaceV1 extends StatelessWidget {
-  const _Act0SharkySpokenSurfaceV1({required this.tone, required this.child});
+  const _Act0SharkySpokenSurfaceV1({
+    required this.tone,
+    required this.child,
+    required this.showNotch,
+  });
+
+  final bool showNotch;
 
   final Color tone;
   final Widget child;
@@ -90,24 +96,25 @@ class _Act0SharkySpokenSurfaceV1 extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned(
-          left: -7,
-          top: 24,
-          child: Transform.rotate(
-            angle: 0.2,
-            child: Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                color: Act0ShellTokensV1.surface.withValues(alpha: 0.98),
-                border: Border(
-                  left: BorderSide(color: tone.withValues(alpha: 0.34)),
-                  bottom: BorderSide(color: tone.withValues(alpha: 0.34)),
+        if (showNotch)
+          Positioned(
+            left: -7,
+            top: 24,
+            child: Transform.rotate(
+              angle: 0.2,
+              child: Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: Act0ShellTokensV1.surface.withValues(alpha: 0.98),
+                  border: Border(
+                    left: BorderSide(color: tone.withValues(alpha: 0.34)),
+                    bottom: BorderSide(color: tone.withValues(alpha: 0.34)),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         Container(
           key: const Key('act0_shell_learning_scene_sharky_spoken_surface'),
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -148,6 +155,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
     this.scrollSupport = false,
     this.theorySupportMaxLines = 4,
     this.showCoach = true,
+    this.coachSize,
     this.focusPointsUp = false,
     this.academyComposition = false,
     this.focusLabel,
@@ -174,6 +182,7 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
   // Keep the shared guide compact unless one reviewed route needs more room.
   final int theorySupportMaxLines;
   final bool showCoach;
+  final double? coachSize;
   final bool focusPointsUp;
   final bool academyComposition;
   final String? focusLabel;
@@ -458,13 +467,18 @@ class Act0LearningSceneGuideV3 extends StatelessWidget {
           Act0SkinSharkyExpressionV1(
             key: const Key('act0_shell_learning_scene_sharky_avatar'),
             moment: sharkyMoment,
+            size: coachSize ?? Act0SkinSharkyExpressionV1.coachSizeOf(context),
             useApprovedReaction: approvedReaction != null,
           ),
           const SizedBox(width: Act0SkinTokensV1.gapSm),
         ],
         Expanded(
           child: showSpokenSurface && !compactFeedback
-              ? _Act0SharkySpokenSurfaceV1(tone: tone, child: content)
+              ? _Act0SharkySpokenSurfaceV1(
+                  tone: tone,
+                  showNotch: approvedReaction != Act0SkinSharkyMomentV1.selfFix,
+                  child: content,
+                )
               : content,
         ),
       ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:poker_analyzer/ui_v2/act0_shell/act0_glossary_sheet_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_learning_scene_v3.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_lesson_runner_shell_v1.dart';
 import 'package:poker_analyzer/ui_v2/act0_shell/act0_sharky_coach_phrase_contract_v1.dart';
@@ -137,6 +138,71 @@ void main() {
       expectSlot(tester, slot);
     }
   });
+
+  for (final (viewport, scale, feedbackSize, helpSize) in [
+    (const Size(393, 852), 1.0, 72.0, 72.0),
+    (const Size(375, 667), 1.0, 56.0, 48.0),
+    (const Size(393, 852), 1.3, 56.0, 48.0),
+    (const Size(375, 667), 1.3, 56.0, 48.0),
+  ]) {
+    testWidgets('Coach presence fits $viewport at $scale×', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = viewport;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Act0LearningSceneGuideV3(
+              phase: Act0LearningScenePhaseV3.feedbackCorrect,
+              sharkyState: Act0SharkyCompanionStateV1.confirm,
+              feedbackGrade: Act0SkinFeedbackGradeV1.correct,
+              approvedReaction: Act0SkinSharkyMomentV1.selfFix,
+              eyebrow: 'Correct read',
+              headline: 'Recheck confirmed',
+              support: 'The same clue is marked.',
+            ),
+          ),
+        ),
+      );
+      expectSlot(tester, Act0SkinSharkyMomentV1.selfFix);
+      expect(tester.getSize(expression), Size.square(feedbackSize));
+      final reason = find.text('The same clue is marked.');
+      expect(reason.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(reason).left,
+        greaterThan(tester.getRect(expression).right),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAct0GlossarySheetV1(
+                  context,
+                  taskText: 'On the flop',
+                  tools: const {},
+                ),
+                child: const Text('Open help'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open help'));
+      await tester.pumpAndSettle();
+      expectSlot(tester, Act0SkinSharkyMomentV1.hint);
+      expect(tester.getSize(expression), Size.square(helpSize));
+      expect(find.text('Flop').hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const Key('act0_glossary_close')));
+      await tester.pumpAndSettle();
+      expectSlot(tester, null);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('A source-confirmed recheck can use the repair reaction', (
     tester,

@@ -304,7 +304,7 @@ extension _PreviewW1RulesV1 on _Act0ShellPreviewScreenV1State {
                                     widthFactor: .59,
                                     heightFactor: .79,
                                     child: Image.asset(
-                                      Act0SkinTokensV1.sharkyHintAsset,
+                                      'assets/images/mascot/sharky_welcome_r41_evolution.png',
                                       errorBuilder: (_, _, _) =>
                                           const SizedBox.shrink(),
                                     ),

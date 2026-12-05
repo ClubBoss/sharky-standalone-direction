@@ -773,6 +773,9 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                           Act0SkinSharkyExpressionV1(
                             key: feedbackSharkySlotKey,
                             moment: approvedReaction ?? sharkyMoment,
+                            size: Act0SkinSharkyExpressionV1.coachSizeOf(
+                              context,
+                            ),
                             useApprovedReaction: approvedReaction != null,
                           ),
                           const SizedBox(width: Act0SkinTokensV1.gapSm),

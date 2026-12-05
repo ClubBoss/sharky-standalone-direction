@@ -57,6 +57,7 @@ class Act0SkinTokensV1 {
   static const double controlHeight = 56;
   static const double minTouch = 44;
   static const double ringSmall = 56;
+  static const double ringCoach = 72;
   static const double ringLarge = 120;
   static const double maxTextScale = 1.3;
 
