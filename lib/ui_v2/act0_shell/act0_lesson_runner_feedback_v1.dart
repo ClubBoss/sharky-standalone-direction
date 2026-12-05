@@ -1,5 +1,24 @@
 part of 'act0_lesson_runner_shell_v1.dart';
 
+/// The hero-anchored height the feedback shelf may use before it would cover
+/// the table (same budget the decision shelf uses). Only set at enlarged text.
+class _Act0FeedbackShelfBudgetV1 extends InheritedWidget {
+  const _Act0FeedbackShelfBudgetV1({
+    required this.maxHeight,
+    required super.child,
+  });
+
+  final double maxHeight;
+
+  static double? of(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_Act0FeedbackShelfBudgetV1>()
+      ?.maxHeight;
+
+  @override
+  bool updateShouldNotify(_Act0FeedbackShelfBudgetV1 old) =>
+      maxHeight != old.maxHeight;
+}
+
 class Act0FeedbackShellV1 extends StatelessWidget {
   const Act0FeedbackShellV1({
     super.key,
@@ -697,12 +716,21 @@ class Act0FeedbackShellV1 extends StatelessWidget {
                     Expanded(child: resultBody)
                   else if (showAnswerContrast)
                     // The two answer rows must stay fully readable when the
-                    // reader enlarges text, so the 42 px cap only applies at
-                    // the default text size.
+                    // reader enlarges text. At default size the old 42 px box
+                    // stays. Enlarged, the rows take what they need but never
+                    // more than the shelf budget (card padding 18, gap 7 and
+                    // the 44 px button are reserved); beyond it they scroll.
                     ConstrainedBox(
                       constraints: BoxConstraints(
                         maxHeight: MediaQuery.textScalerOf(context).scale(1) > 1
-                            ? double.infinity
+                            ? math.max(
+                                42.0,
+                                (_Act0FeedbackShelfBudgetV1.of(context) ??
+                                        double.infinity) -
+                                    18 -
+                                    7 -
+                                    Act0ShellTokensV1.compactCtaHeight,
+                              )
                             : 42,
                       ),
                       child: resultBody,

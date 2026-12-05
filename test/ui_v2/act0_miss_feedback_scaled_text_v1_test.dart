@@ -132,6 +132,7 @@ bool _confirmEnabled(WidgetTester t) {
 
 void main() {
   for (final (size, scale) in const [
+    (Size(393, 852), 1.0),
     (Size(393, 852), 1.3),
     (Size(430, 932), 1.3),
     (Size(375, 667), 1.3),
@@ -144,10 +145,16 @@ void main() {
         await _open(t, id, size, textScale: scale);
         await _pick(t, correct: false);
         await _tap(t, 'act0_shell_sizing_confirm_cta');
+        // The shelf is bounded by the table: when the rows do not fit, they
+        // scroll inside it. Either way the right amount can be brought into
+        // view and the main button stays on screen and tappable.
+        final rightFinder = find.textContaining('Right answer');
+        await Scrollable.ensureVisible(t.element(rightFinder));
+        await t.pumpAndSettle();
         final scroll = t.getRect(
           find.byKey(const Key('act0_shell_feedback_allocated_body_scroll')),
         );
-        final right = t.getRect(find.textContaining('Right answer'));
+        final right = t.getRect(rightFinder);
         final cta = t.getRect(
           find.byKey(const Key('act0_shell_feedback_continue_cta')),
         );
@@ -155,6 +162,14 @@ void main() {
         expect(right.bottom, lessThanOrEqualTo(scroll.bottom + 0.5));
         expect(right.bottom, lessThanOrEqualTo(cta.top));
         expect(cta.bottom, lessThanOrEqualTo(size.height));
+        expect(
+          t
+              .getRect(
+                find.byKey(const Key('act0_shell_feedback_continue_cta')),
+              )
+              .height,
+          greaterThanOrEqualTo(40),
+        );
         expect(t.takeException(), isNull);
       },
     );
