@@ -1908,6 +1908,75 @@ class _StreetReplayInlineV1 extends StatelessWidget {
   }
 }
 
+/// "How we got here" folded by default: the history stays one tap away but no
+/// longer pushes the decision out of a compact shelf.
+class _CollapsibleStreetReplayV1 extends StatefulWidget {
+  const _CollapsibleStreetReplayV1({super.key, required this.replay});
+
+  final Act0StreetReplayV1 replay;
+
+  @override
+  State<_CollapsibleStreetReplayV1> createState() =>
+      _CollapsibleStreetReplayStateV1();
+}
+
+class _CollapsibleStreetReplayStateV1
+    extends State<_CollapsibleStreetReplayV1> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: _expanded,
+          label: 'How we got here',
+          child: InkWell(
+            key: const Key('act0_shell_street_replay_toggle'),
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: BorderRadius.circular(Act0ShellTokensV1.radiusMd),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Act0ShellTokensV1.gapSm,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: Text(
+                          'How we got here',
+                          style: Act0ShellTokensV1.label.copyWith(
+                            color: Act0ShellTokensV1.info,
+                            fontSize: 10.4,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      _expanded
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      size: 20,
+                      color: Act0ShellTokensV1.info,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_expanded) _StreetReplayInlineV1(replay: widget.replay),
+      ],
+    );
+  }
+}
+
 class _StreetReplayCurrentDecisionMarkerV1 extends StatelessWidget {
   const _StreetReplayCurrentDecisionMarkerV1({required this.replay});
 

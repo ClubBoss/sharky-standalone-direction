@@ -925,6 +925,61 @@ class _BoundedLowerStageScrollV1 extends StatelessWidget {
   }
 }
 
+/// Compact safety shelf for a long sizing decision: the explanation scrolls in
+/// the body while the sizing lane and its confirm action stay pinned below it,
+/// so the learner never has to scroll under the table to act. The body always
+/// keeps a small readable window; the footer scrolls only if the phone is too
+/// short to hold the decision itself.
+class _PinnedSizingShelfV1 extends StatelessWidget {
+  const _PinnedSizingShelfV1({
+    super.key,
+    required this.maxHeight,
+    required this.controller,
+    required this.body,
+    required this.footer,
+  });
+
+  static const double _minBodyHeight = 56;
+
+  final double maxHeight;
+  final ScrollController controller;
+  final Widget body;
+  final Widget footer;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              key: const Key('act0_shell_pinned_shelf_body'),
+              controller: controller,
+              primary: false,
+              physics: const ClampingScrollPhysics(),
+              child: body,
+            ),
+          ),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.max(0.0, maxHeight - _minBodyHeight),
+            ),
+            child: SingleChildScrollView(
+              key: const Key('act0_shell_pinned_shelf_footer'),
+              primary: false,
+              physics: const ClampingScrollPhysics(),
+              child: footer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CompactAnswerListDecisionScopeV1 extends InheritedWidget {
   const _CompactAnswerListDecisionScopeV1({
     required this.compact,

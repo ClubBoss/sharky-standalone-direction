@@ -4204,7 +4204,13 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           '${runner.lessonId}|${runner.beatIndex}|${runner.phase.name}|${runner.selectedOptionId ?? ''}',
       onContinue: widget.onContinueReview,
     );
-    Widget buildRunnerActionDock({bool sceneAttachedShelf = false}) {
+    Widget buildRunnerActionDock({
+      bool sceneAttachedShelf = false,
+      // Compact safety: the sizing lane and the confirm action stay pinned
+      // under a scrolling explanation, so the story rides in the body and the
+      // dock keeps only the decision.
+      bool pinSizingFooter = false,
+    }) {
       // The integrated scene owns its standard question chrome, but the
       // Placement quick-check must expose each distinct source-owned prompt.
       final actionDockQuestion =
@@ -4358,8 +4364,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                   ? _ActionPromptPanelV1(
                       taskLabel: taskRailLabel,
                       questionBadgeLabel: bottomContext.questionBadgeLabel,
-                      contextLine: promptContextLine,
-                      trailingContext: showStreetReplayInline
+                      contextLine: pinSizingFooter ? null : promptContextLine,
+                      trailingContext:
+                          showStreetReplayInline && !pinSizingFooter
                           ? _StreetReplayInlineV1(replay: streetReplay!)
                           : null,
                       embedChildInSurface: bottomContext.isTrailHistory,
@@ -5030,6 +5037,15 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                   // Leave room for the nameplate and the shelf's upper fade.
                   44.0,
             );
+      // A long decision on a short or enlarged-text phone keeps the sizing
+      // lane and its confirm action pinned under the scrolling explanation.
+      final pinSizingShelf =
+          dockLongDecision &&
+          decisionShelfMaxHeight != null &&
+          !widget.betSize &&
+          runner.sizingConfig.isEnabled &&
+          !_showTheoryPeek &&
+          widget.lowerSurfacePrototypeState == null;
       // Source premises must remain readable without covering an answer seat.
       // Reuse the existing scrollable guide shelf; the registered table stays
       // at its source-owned camera/seat anchors.
@@ -5053,6 +5069,59 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 media.textScaler.scale(1) > 1
             ? decisionShelfMaxHeight - (dockIntegratedFeedbackGuide ? 88.0 : 0)
             : null;
+        if (pinSizingShelf) {
+          final replay = showStreetReplayInline
+              ? _CollapsibleStreetReplayV1(
+                  key: ValueKey(
+                    'act0_pinned_replay_${_compositionTaskIdentity(widget)}',
+                  ),
+                  replay: streetReplay!,
+                )
+              : null;
+          final contextText = promptContextLine?.trim() ?? '';
+          return _PinnedSizingShelfV1(
+            key: const Key('act0_r55_long_question_shelf'),
+            maxHeight: decisionShelfMaxHeight,
+            controller: _decisionShelfScrollController,
+            body: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                buildIntegratedPrompt(
+                  focusPointsUp: true,
+                  masterTable: true,
+                  fullTextInShelf: true,
+                ),
+                if (replay != null) ...[
+                  const SizedBox(height: Act0ShellTokensV1.gapXs),
+                  replay,
+                ],
+                if (contextText.isNotEmpty) ...[
+                  const SizedBox(height: Act0ShellTokensV1.gapXs),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Act0ShellTokensV1.gapSm,
+                    ),
+                    child: Text(
+                      contextText,
+                      key: const Key('act0_shell_action_context_line'),
+                      style: Act0ShellTokensV1.muted.copyWith(
+                        color: Act0ShellTokensV1.textMuted,
+                        fontSize: 10.6,
+                        fontWeight: FontWeight.w700,
+                        height: 1.08,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            footer: buildRunnerActionDock(
+              sceneAttachedShelf: usesSceneAttachedShelfV1,
+              pinSizingFooter: true,
+            ),
+          );
+        }
         final rawDock = buildRunnerActionDock(
           sceneAttachedShelf: usesSceneAttachedShelfV1,
         );
@@ -5352,8 +5421,11 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                   ),
                   KeyedSubtree(
                     key: const Key('act0_shell_shared_runner_lower_surface'),
-                    child:
-                        decisionShelfMaxHeight != null && isDrill && !isTeaching
+                    child: pinSizingShelf
+                        ? buildIntegratedLowerSurface()
+                        : decisionShelfMaxHeight != null &&
+                              isDrill &&
+                              !isTeaching
                         ? ConstrainedBox(
                             constraints: BoxConstraints(
                               maxHeight: decisionShelfMaxHeight,
