@@ -5099,7 +5099,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 if (contextText.isNotEmpty) ...[
                   const SizedBox(height: Act0ShellTokensV1.gapXs),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Act0ShellTokensV1.gapSm,
+                    ),
                     child: Text(
                       contextText,
                       key: const Key('act0_shell_action_context_line'),

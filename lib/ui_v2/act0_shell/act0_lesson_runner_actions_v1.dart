@@ -1941,7 +1941,9 @@ class _CollapsibleStreetReplayStateV1
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Act0ShellTokensV1.gapSm,
+                ),
                 child: Row(
                   children: [
                     Expanded(
