@@ -283,3 +283,42 @@ List<String> _splitMeaningfulCompactSentenceV1(
 
   return <String>[normalized];
 }
+
+/// Preview switch for reading a long canonical intro one meaning block at a
+/// time. Off by default: the lesson sequence and the authored text are
+/// unchanged either way, only the presentation of one long step differs.
+abstract final class Act0LongIntroPagingPreviewV1 {
+  static bool enabled = false;
+
+  /// Intros shorter than this stay a single page.
+  static const int minLength = 240;
+
+  /// Sentences are grouped into a page up to this many characters.
+  static const int pageLength = 200;
+}
+
+/// Splits [text] into pages of whole sentences without changing a word.
+List<String> act0PagedLongIntroV1(String text) {
+  final normalized = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (!Act0LongIntroPagingPreviewV1.enabled ||
+      normalized.length < Act0LongIntroPagingPreviewV1.minLength) {
+    return <String>[text];
+  }
+  final sentences = normalized
+      .split(RegExp(r'(?<=[.!?])\s+'))
+      .where((part) => part.isNotEmpty);
+  final pages = <String>[];
+  var page = '';
+  for (final sentence in sentences) {
+    final candidate = page.isEmpty ? sentence : '$page $sentence';
+    if (page.isNotEmpty &&
+        candidate.length > Act0LongIntroPagingPreviewV1.pageLength) {
+      pages.add(page);
+      page = sentence;
+    } else {
+      page = candidate;
+    }
+  }
+  if (page.isNotEmpty) pages.add(page);
+  return pages.length > 1 ? pages : <String>[text];
+}
