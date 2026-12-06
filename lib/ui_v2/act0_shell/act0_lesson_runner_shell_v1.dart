@@ -4209,7 +4209,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
       // Compact safety: the sizing lane and the confirm action stay pinned
       // under a scrolling explanation, so the story rides in the body and the
       // dock keeps only the decision.
-      bool pinSizingFooter = false,
+      bool pinDecisionFooter = false,
     }) {
       // The integrated scene owns its standard question chrome, but the
       // Placement quick-check must expose each distinct source-owned prompt.
@@ -4364,9 +4364,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                   ? _ActionPromptPanelV1(
                       taskLabel: taskRailLabel,
                       questionBadgeLabel: bottomContext.questionBadgeLabel,
-                      contextLine: pinSizingFooter ? null : promptContextLine,
+                      contextLine: pinDecisionFooter ? null : promptContextLine,
                       trailingContext:
-                          showStreetReplayInline && !pinSizingFooter
+                          showStreetReplayInline && !pinDecisionFooter
                           ? _StreetReplayInlineV1(replay: streetReplay!)
                           : null,
                       embedChildInSurface: bottomContext.isTrailHistory,
@@ -4404,8 +4404,9 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                   : _ActionPromptPanelV1(
                       taskLabel: taskRailLabel,
                       questionBadgeLabel: bottomContext.questionBadgeLabel,
-                      contextLine: promptContextLine,
-                      trailingContext: showStreetReplayInline
+                      contextLine: pinDecisionFooter ? null : promptContextLine,
+                      trailingContext:
+                          showStreetReplayInline && !pinDecisionFooter
                           ? _StreetReplayInlineV1(replay: streetReplay!)
                           : null,
                       embedChildInSurface: bottomContext.isTrailHistory,
@@ -5039,11 +5040,13 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             );
       // A long decision on a short or enlarged-text phone keeps the sizing
       // lane and its confirm action pinned under the scrolling explanation.
-      final pinSizingShelf =
+      final pinDecisionShelf =
           dockLongDecision &&
           decisionShelfMaxHeight != null &&
           !widget.betSize &&
-          runner.sizingConfig.isEnabled &&
+          widget.numberEntry == null &&
+          !isAccessibilityDirectDecision &&
+          !bottomContext.isTrailHistory &&
           !_showTheoryPeek &&
           widget.lowerSurfacePrototypeState == null;
       // Source premises must remain readable without covering an answer seat.
@@ -5069,7 +5072,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                 media.textScaler.scale(1) > 1
             ? decisionShelfMaxHeight - (dockIntegratedFeedbackGuide ? 88.0 : 0)
             : null;
-        if (pinSizingShelf) {
+        if (pinDecisionShelf) {
           final replay = showStreetReplayInline
               ? _CollapsibleStreetReplayV1(
                   key: ValueKey(
@@ -5118,7 +5121,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             ),
             footer: buildRunnerActionDock(
               sceneAttachedShelf: usesSceneAttachedShelfV1,
-              pinSizingFooter: true,
+              pinDecisionFooter: true,
             ),
           );
         }
@@ -5421,7 +5424,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
                   ),
                   KeyedSubtree(
                     key: const Key('act0_shell_shared_runner_lower_surface'),
-                    child: pinSizingShelf
+                    child: pinDecisionShelf
                         ? buildIntegratedLowerSurface()
                         : decisionShelfMaxHeight != null &&
                               isDrill &&
