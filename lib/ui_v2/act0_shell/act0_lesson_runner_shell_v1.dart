@@ -3589,7 +3589,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
         widget.selectedTaskId == 'first_table_guide_one_clear_choice';
     final effectiveLearningRailPages =
         _usesCanonicalIntegratedLearningSceneV1 && isTheory
-        ? <String>[hint.trim().isNotEmpty ? hint : prompt]
+        ? act0PagedLongIntroV1(hint.trim().isNotEmpty ? hint : prompt)
         : usesPagedW1TableTheory
         ? learningRailSupportSegments.isNotEmpty
               ? learningRailSupportSegments
@@ -3605,6 +3605,11 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           );
     final hasNextSupportSegment =
         cappedSupportSegmentIndex < effectiveLearningRailPages.length - 1;
+    // Preview: a long canonical intro reads one meaning block at a time.
+    final pagedLongIntro =
+        _usesCanonicalIntegratedLearningSceneV1 &&
+        isTheory &&
+        effectiveLearningRailPages.length > 1;
     final hasPreviousSupportSegment = cappedSupportSegmentIndex > 0;
     final activeLearningRailPage = effectiveLearningRailPages.isEmpty
         ? hint
@@ -4337,8 +4342,12 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
             ? Act0SkinPrimaryButtonV1(
                 compact: true,
                 controlKey: const Key('act0_shell_continue_cta'),
-                onPressed: widget.onContinueTheory,
-                label: runner.primaryCtaLabel,
+                onPressed: pagedLongIntro && hasNextSupportSegment
+                    ? () => setState(() => _learningRailSupportSegmentIndex++)
+                    : widget.onContinueTheory,
+                label: pagedLongIntro && hasNextSupportSegment
+                    ? 'Next'
+                    : runner.primaryCtaLabel,
               )
             : isDrill
             ? runner.options.any((option) => option.seatId != null)
@@ -4941,7 +4950,7 @@ class _Act0LessonRunnerShellV1State extends State<Act0LessonRunnerShellV1>
           : showAsm05ModelAssumptions
           ? '${runner.caption} ${runner.hint}'
           : isTheory || isTeaching
-          ? usesPagedW1TableTheory
+          ? usesPagedW1TableTheory || pagedLongIntro
                 ? activeLearningRailPage
                 : hint
           : isReview
